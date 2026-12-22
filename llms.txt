@@ -1,0 +1,26 @@
+# Engine de interiores 3D
+
+> Imóveis navegáveis no navegador, em WebGL2 puro. Cada imóvel é um arquivo JSON com cômodos, portas, janelas, luzes e móveis de uma biblioteca de 79 peças ajustáveis. Documentação em português do Brasil.
+
+Para escrever um imóvel, leia "A planta", "Os móveis" e "Catálogo", e parta do "Modelo". Medidas em metros; x cresce para o leste e z para o sul; giro 0 olha para o sul, 90 para o leste, 180 para o norte e 270 para o oeste. Use só peças, ajustes, cores e materiais que estão no catálogo, dentro dos limites.
+
+## Escrever um imóvel
+
+- [A planta](https://victorcarvalho16.github.io/apartamento-3d/docs/planta.md): formato completo do arquivo
+- [Os móveis](https://victorcarvalho16.github.io/apartamento-3d/docs/moveis.md): como posicionar e ajustar as peças
+- [Catálogo](https://victorcarvalho16.github.io/apartamento-3d/docs/catalogo.md): todas as peças, tamanhos, limites, cores e materiais
+- [Catálogo em JSON](https://victorcarvalho16.github.io/apartamento-3d/docs/catalogo.json): os mesmos dados, para programas
+- [Modelo](https://victorcarvalho16.github.io/apartamento-3d/plantas/modelo.json): imóvel pequeno e válido, para copiar
+- [Estúdio](https://victorcarvalho16.github.io/apartamento-3d/plantas/estudio.json): exemplo completo, com cozinha, varanda e escritório
+
+## Trabalhar no projeto
+
+- [Início](https://victorcarvalho16.github.io/apartamento-3d/docs/inicio.md): como rodar e comandos
+- [Regras para agentes](https://victorcarvalho16.github.io/apartamento-3d/AGENTS.md): ciclo de trabalho e regras do código
+- [Usar com IA](https://victorcarvalho16.github.io/apartamento-3d/docs/ia.md): configuração por ferramenta
+
+## Optional
+
+- [Situação da engine](https://victorcarvalho16.github.io/apartamento-3d/docs/engine.md)
+- [Rede e escala](https://victorcarvalho16.github.io/apartamento-3d/docs/rede-e-escala.md)
+- [Exportação](https://victorcarvalho16.github.io/apartamento-3d/docs/exportacao.md)

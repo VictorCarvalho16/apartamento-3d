@@ -50,6 +50,9 @@ O projeto traz instruções (`AGENTS.md`) e Skills (`.claude/skills/`) para ferr
 
 ## Documentos
 
+Tudo também está em página, em `/docs/`: https://victorcarvalho16.github.io/apartamento-3d/docs/
+
+- [Início](docs/inicio.md): como criar um imóvel e todos os comandos.
 - [O arquivo de planta](docs/planta.md): como criar um imóvel novo.
 - [Biblioteca de móveis](docs/moveis.md): como usar as peças e criar outras.
 - [Catálogo](docs/catalogo.md): as 79 peças, com tamanhos, limites, cores e materiais.
