@@ -44,6 +44,10 @@ Na tela inicial e no Menu há cinco opções: Automática, Alta, Média, Baixa e
 
 Mudou um móvel? A página avisa que a luz ficou desatualizada até você refazer o cálculo com `npm run bake`, que leva alguns minutos (`node tools/bake.mjs apartamento 0.1` faz um rascunho rápido). Para outra planta, use o nome dela: `node tools/bake.mjs estudio`. Para mudar só o tamanho dos arquivos de luz, ajuste `LEVELS` em `tools/luz.mjs` e rode `npm run luz`, que leva 30 segundos.
 
+## Usar com IA
+
+O projeto traz instruções (`AGENTS.md`) e Skills (`.claude/skills/`) para ferramentas de IA criarem e editarem imóveis. Abra a pasta no Claude Code, Cursor, Copilot ou Codex e peça, por exemplo, "crie um apartamento de 50 m² com dois quartos". Veja [Usar com IA](docs/ia.md).
+
 ## Documentos
 
 - [O arquivo de planta](docs/planta.md): como criar um imóvel novo.
