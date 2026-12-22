@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Apartamento 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Apartamento 3D navegável"></canvas>
+<div id="hud" hidden>
+  <div id="dot"></div>
+  <div id="prompt" role="status"></div>
+  <div id="info"><b id="room"></b><span id="fps"></span></div>
+  <button id="menu">Menu</button>
+  <div id="toast" role="status"></div>
+  <div id="bar">
+    <button data-act="time"><kbd>T</kbd><span id="timeLabel">Dia</span></button>
+  </div>
+</div>
+<div id="start">
+  <h1>Apartamento</h1>
+  <p id="status">Carregando…</p>
+  <button id="enter" hidden>Entrar</button>
+  <fieldset id="quality">
+    <legend>Qualidade</legend>
+    <div>
+      <label><input type="radio" name="q" value="auto"><span>Automática</span></label>
+      <label><input type="radio" name="q" value="alta"><span>Alta</span></label>
+      <label><input type="radio" name="q" value="media"><span>Média</span></label>
+      <label><input type="radio" name="q" value="baixa"><span>Baixa</span></label>
+      <label><input type="radio" name="q" value="minima"><span>Mínima</span></label>
+    </div>
+    <p id="qinfo"></p>
+  </fieldset>
+  <dl id="touch" class="keys">
+    <div><dt>Lado esquerdo</dt><dd>arraste para andar</dd></div><div><dt>Lado direito</dt><dd>arraste para olhar</dd></div>
+    <div><dt>Toque rápido</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>Botões embaixo</dt><dd>luzes do cômodo, TV e hora do dia</dd></div>
+  </dl>
+  <dl id="keys" class="keys">
+    <div><dt>W A S D</dt><dd>andar</dd></div><div><dt>Mouse</dt><dd>olhar</dd></div>
+    <div><dt>Shift</dt><dd>andar mais rápido</dd></div><div><dt>C</dt><dd>agachar</dd></div>
+    <div><dt>E ou clique</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>T</dt><dd>dia, entardecer, noite</dd></div>
+    <div><dt>1 a 5</dt><dd>luzes do cômodo</dd></div><div><dt>H</dt><dd>esconder a interface</dd></div><div><dt>Esc</dt><dd>soltar o mouse</dd></div>
+  </dl>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+import { program, mat4, FULL_VS, track } from './gl.js';
+import * as S from './shaders.js';
+import { makeTextures } from './textures.js';
+import { V } from './geometry.js';
+import { WINDOW, BALC, MIRRORS, GLASS, PORTALS, ZONES, NUM_SLOTS, SUN_DIR, Z, zoneAt } from './layout.js';
+
+const ENV_LOD = 6, FADE = 0.7; // FADE: segundos da passagem da luz média para a detalhada quando um cômodo carrega
+const FACES = [[[0, 0, -1], [0, -1, 0], [-1, 0, 0]], [[0, 0, 1], [0, -1, 0], [1, 0, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[1, 0, 0], [0, -1, 0], [0, 0, -1]], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]];
+
+const corners = ([a, b]) => Array.from({ length: 8 }, (_, i) => [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]);
+// retângulo na tela (0..1) que cobre uma caixa, ou null se ela não aparece
+function screenRect(box, vp) {
+  const E = 0.03, c = corners(box).map((p) => [0, 1, 3].map((r) => vp[r] * p[0] + vp[4 + r] * p[1] + vp[8 + r] * p[2] + vp[12 + r])), q = [1, 1, 0, 0]; let any = false;
+  const put = (x, y, w) => { const u = x / w * 0.5 + 0.5, v = y / w * 0.5 + 0.5; any = true; q[0] = Math.min(q[0], u); q[1] = Math.min(q[1], v); q[2] = Math.max(q[2], u); q[3] = Math.max(q[3], v); };
+  for (let i = 0; i < 8; i++) {
+    const a = c[i]; if (a[2] >= E) put(...a);
+    for (const k of [1, 2, 4]) { if (i & k) continue; const b = c[i | k]; if ((a[2] < E) !== (b[2] < E)) { const t = (E - a[2]) / (b[2] - a[2]); put(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, E); } } // aresta que cruza o plano da câmera
+  }
+  if (!any || q[0] >= 1 || q[1] >= 1 || q[2] <= 0 || q[3] <= 0) return null; return [Math.max(0, q[0]), Math.max(0, q[1]), Math.min(1, q[2]), Math.min(1, q[3])];
+}
+const cross = (a, b) => { const c = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]; return c[0] < c[2] && c[1] < c[3] ? c : null; };
+
+export const openGL = (canvas) => canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
+
+export class Renderer {
+  // Q: nível de qualidade (quality.js)
+  constructor(canvas, Q) {
+    this.Q = Q; const gl = this.gl = openGL(canvas);
+    if (!gl) throw new Error('Este navegador não oferece WebGL2.');
+    track(gl); const float = gl.getExtension('EXT_color_buffer_float'); this.small = float ? gl.R11F_G11F_B10F : gl.RGBA16F; // sem a extensão completa só o formato maior aceita desenho
+    if (!float && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('A placa de vídeo não aceita renderização HDR.');
+    gl.getExtension('OES_texture_float_linear');
+    this.canvas = canvas; this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.queries = []; this.gpuMs = 0;
+    const P = (a, b) => program(gl, a, b);
+    this.p = { main: P(S.MAIN_VS, S.MAIN_FS(Q)), depth: P(S.DEPTH_VS, S.DEPTH_FS), sky: P(S.SKY_VS, S.SKY_FS), pano: P(FULL_VS, S.PANO_FS), glass: P(S.GLASS_VS, S.GLASS_FS), filter: P(FULL_VS, S.FILTER_FS), sum: P(FULL_VS, S.SUM_FS), down: P(FULL_VS, S.DOWN_FS), up: P(FULL_VS, S.UP_FS), lum: P(FULL_VS, S.LUM_FS), post: P(FULL_VS, S.POST_FS) };
+    this.exposure = 4; this.scale = 0; this.envStep = 0; this.envZone = 0; this.envDirty = ZONES.map(() => 2); this.eyeZone = 0; this.empty = gl.createVertexArray();
+  }
+
+  dispose() { const gl = this.gl; if (this.sync) gl.deleteSync(this.sync); this.queries = []; gl.bindVertexArray(null); gl.freeAll(); }
+
+  // averages[z]: luz média de cada camada (10 x RGB), usada enquanto o cômodo não carrega
+  setScene(s, averages) {
+    const gl = this.gl; this.scene = s;
+    this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, s.vertices, gl.STATIC_DRAW);
+    const at = (i, n, t, norm, o) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, s.stride, o); };
+    at(0, 3, gl.FLOAT, false, 0); at(1, 2, gl.FLOAT, false, 12); at(2, 2, gl.FLOAT, false, 20); at(3, 3, gl.SHORT, true, 28); at(5, 3, gl.UNSIGNED_BYTE, true, 36);
+    gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 1, gl.UNSIGNED_BYTE, s.stride, 34);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s.indices, gl.STATIC_DRAW); gl.bindVertexArray(null);
+    this.averages = averages; this.zoneH = ZONES.map((_, z) => s.bands[z] - (z ? s.bands[z - 1] : 0)); this.lmY = ZONES.map((_, z) => [s.atlasH / this.zoneH[z], -(z ? s.bands[z - 1] : 0) / this.zoneH[z]]);
+    this.light = ZONES.map((_, z) => this._lightRoom(z, 1, 1)); this.coming = [];
+    for (const [z, L] of this.light.entries()) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, L.lm); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, NUM_SLOTS, gl.RGB, gl.FLOAT, new Float32Array(averages[z])); }
+    this.flat = this.light.slice(); this.sumKeys = [];
+    this.tex = makeTextures(gl, this.Q.tex, this.Q.aniso); this._sun(); this._pano(); this._env();
+  }
+
+  // ---------- luz por cômodo: duas texturas, as camadas e a soma delas com as luzes de agora
+  _lightRoom(z, w, h) {
+    const gl = this.gl, clamp = (T) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(T, k, v); };
+    const lm = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, lm); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGB9_E5, w, h, NUM_SLOTS); clamp(gl.TEXTURE_2D_ARRAY);
+    const sum = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sum); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, w, h); clamp(gl.TEXTURE_2D);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sum, 0); return { lm, sum, fb, w, h, k: 1 };
+  }
+  _free(L) { const gl = this.gl; gl.deleteTexture(L.lm); gl.deleteTexture(L.sum); gl.deleteFramebuffer(L.fb); }
+  lightBytes(z) { return this.scene.atlasW * this.zoneH[z] * (4 * NUM_SLOTS + 8); }
+  beginLight(z) { this.coming[z] = this._lightRoom(z, this.scene.atlasW, this.zoneH[z]); }
+  uploadLight(z, layer, row, rows, tex) { const gl = this.gl, W = this.scene.atlasW; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.coming[z].lm); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, row, layer, W, rows, 1, gl.RGB, gl.UNSIGNED_INT_5_9_9_9_REV, tex, row * W); }
+  finishLight(z) { this.light[z] = this.coming[z]; this.coming[z] = null; this.light[z].k = 0; this.sumKeys[z] = null; }
+  cancelLight(z) { if (this.coming[z]) this._free(this.coming[z]); this.coming[z] = null; }
+  dropLight(z) { this._free(this.light[z]); this.light[z] = this.flat[z]; this.sumKeys[z] = null; }
+  skipFade() { for (const [z, L] of this.light.entries()) if (L.k < 1) { L.k = 1; this.sumKeys[z] = null; } this.envDirty.fill(2); }
+
+  _drawZone(z, cull) { // duas chamadas por cômodo: faces simples e tecidos/folhas
+    const gl = this.gl, [a, b] = this.scene.passes[z];
+    if (cull) gl.enable(gl.CULL_FACE); else gl.disable(gl.CULL_FACE);
+    gl.drawElements(gl.TRIANGLES, a[1], gl.UNSIGNED_INT, a[0] * 4); gl.disable(gl.CULL_FACE); if (b[1]) gl.drawElements(gl.TRIANGLES, b[1], gl.UNSIGNED_INT, b[0] * 4);
+  }
+
+  // cômodos visíveis: atravessa as portas cujo retângulo na tela cruza o da passagem anterior
+  visible(zone, vp, rect = [0, 0, 1, 1]) {
+    const out = this.through = new Map([[zone, rect]]); // cômodo -> parte da tela por onde ele aparece
+    const walk = (z, r, depth, from) => {
+      if (depth > 3) return;
+      for (const P of PORTALS) {
+        const n = P.a === z ? P.b : P.b === z ? P.a : -1; if (n < 0 || n === from) continue; const q = screenRect(P.box, vp); if (!q) continue;
+        const c = cross(r, q); if (!c) continue; const o = out.get(n); out.set(n, o ? [Math.min(o[0], c[0]), Math.min(o[1], c[1]), Math.max(o[2], c[2]), Math.max(o[3], c[3])] : c); walk(n, c, depth + 1, z);
+      }
+    };
+    walk(zone, rect, 0, -1); return [...out.keys()];
+  }
+
+  _sun() { // um mapa de sombra por abertura, ajustado ao feixe que entra por ela; desenhados uma única vez
+    const gl = this.gl, z = SUN_DIR, x = V.norm(V.cross([0, 1, 0], z)), y = V.cross(z, x), m = 0.12, W = WINDOW;
+    const beams = [[[W.x, W.y0 - m, W.z0 - m], [W.x + W.depth, W.y1 + m, W.z1 + m]], [[BALC.x0, -0.05, BALC.z0 - 0.05], [BALC.x1 + 0.05, BALC.h + 0.05, BALC.z1 + 0.05]]];
+    this.sunTex = gl.createTexture(); const T = gl.TEXTURE_2D_ARRAY; gl.bindTexture(T, this.sunTex); gl.texStorage3D(T, 1, gl.DEPTH_COMPONENT32F, this.Q.sun, this.Q.sun, beams.length);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(T, k, v);
+    const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.drawBuffers([gl.NONE]);
+    this.sun = beams.map((bx, i) => {
+      const c = corners(bx).map((p) => [V.dot(p, x), V.dot(p, y)]), lo = [0, 1].map((k) => Math.min(...c.map((p) => p[k]))), hi = [0, 1].map((k) => Math.max(...c.map((p) => p[k])));
+      const M = mat4.mul(mat4.ortho(lo[0], hi[0], lo[1], hi[1], -14, 14), mat4.view(x, y, z, [0, 0, 0]));
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, this.sunTex, 0, i); gl.viewport(0, 0, this.Q.sun, this.Q.sun); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
+      gl.useProgram(this.p.depth.id); gl.uniformMatrix4fv(this.p.depth.u.uVP, false, M); gl.bindVertexArray(this.vao); for (const zz of i ? [Z.SOC, Z.BALC] : [Z.BED, Z.BALC]) this._drawZone(zz, false);
+      return { M, soft: [0.0105 / (hi[0] - lo[0]), 0.0085 / (hi[1] - lo[1])] };
+    });
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
+  }
+
+  _pano() {
+    const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.bindVertexArray(this.empty);
+    for (let i = 0; i < 3; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); gl.uniform3f(p.u.uMode, +(i === 0), +(i === 1), +(i === 2)); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+
+  _env() {
+    const gl = this.gl, mk = (n) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, n, gl.RGBA16F, this.Q.env, this.Q.env); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+    this.envRaw = mk(Math.log2(this.Q.env) + 1); this.env = ZONES.map(() => mk(ENV_LOD)); this.envSpare = mk(ENV_LOD);
+    this.envDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.envDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, this.Q.env, this.Q.env);
+    this.envFB = gl.createFramebuffer(); this.filtFB = gl.createFramebuffer();
+  }
+
+  // Cada cômodo tem sua própria lista de luzes. Só soma os pedidos, e só se alguma luz mudou.
+  sumLights(st, zones) {
+    const keys = this.sumKeys, todo = zones.filter((z) => keys[z] !== st.key); if (!todo.length) return;
+    const gl = this.gl, p = this.p.sum, u = new Float32Array(NUM_SLOTS * 3); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.useProgram(p.id); gl.bindVertexArray(this.empty);
+    for (const z of todo) {
+      const L = this.light[z], avg = [0, 0, 0]; keys[z] = L.k < 1 ? null : st.key;
+      ZONES[z].slots.forEach((g, s) => { for (let c = 0; c < 3; c++) { const v = u[s * 3 + c] = st.G[g * 3 + c]; if (s < NUM_SLOTS - 1) avg[c] += v * this.averages[z][s * 3 + c]; } });
+      gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.viewport(0, 0, L.w, L.h); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, L.lm); gl.uniform3fv(p.u.uG, u); gl.uniform3fv(p.u.uAvg, avg); gl.uniform1f(p.u.uK, L.k * L.k * (3 - 2 * L.k)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+  }
+  _fade(st) { const dt = Math.min(0.1, Math.max(0, st.time - (this.t0 ?? st.time))); this.t0 = st.time; for (const L of this.light) if (L.k < 1 && (L.k = Math.min(1, L.k + dt / FADE)) === 1) this.envDirty.fill(2); }
+
+  // As sondas de reflexo são atualizadas aos poucos: uma face (ou um filtro de face) por quadro, a do cômodo atual primeiro.
+  stepEnv(st) {
+    const gl = this.gl, k = this.envStep, D = this.envDirty;
+    if (k === 0) { const near = [this.eyeZone, ...this.seen ?? [], 0, 1, 2, 3], z = near.find((q) => D[q] > 0); if (z === undefined) return; this.envZone = z; }
+    const zone = this.envZone, pr = ZONES[zone].probe;
+    if (k < 6) {
+      const [x, y, z] = FACES[k], vp = mat4.mul(mat4.persp(Math.PI / 2, 1, 0.05, 40), mat4.view(x, y, z, pr)), zones = this.visible(zone, vp); this.sumLights(st, zones);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.envFB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + k, this.envRaw, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.envDepth);
+      this._pass(st, vp, pr, this.Q.env, this.Q.env, { raw: 1, zones });
+      if (k === 5) { gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.envRaw); gl.generateMipmap(gl.TEXTURE_CUBE_MAP); }
+    } else {
+      const p = this.p.filter, dst = this.envSpare, face = k - 6; gl.useProgram(p.id); gl.bindVertexArray(this.empty); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.filtFB); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, this.envRaw); gl.uniform1i(p.u.uSrc, 0); gl.uniform1i(p.u.uFace, face); gl.uniform1f(p.u.uSz, this.Q.env);
+      for (let l = 0; l < ENV_LOD; l++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + face, dst, l); gl.viewport(0, 0, this.Q.env >> l, this.Q.env >> l); gl.uniform1f(p.u.uR, l / (ENV_LOD - 1)); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      if (face === 5) { this.envSpare = this.env[zone]; this.env[zone] = dst; D[zone]--; }
+    }
+    this.envStep = (k + 1) % 12;
+  }
+
+  resize(w, h, scale) {
+    w = Math.max(1, w); h = Math.max(1, h); if (w === this.W && h === this.H && scale === this.scale) return; const gl = this.gl;
+    if (w !== this.W || h !== this.H) { this.canvas.width = w; this.canvas.height = h; } this.W = w; this.H = h; this.scale = scale;
+    this.old?.forEach((f) => f()); this.old = [];
+    const samples = Math.min(this.Q.samples, gl.getParameter(gl.MAX_SAMPLES));
+    const target = (tw, th, ms, fmt = ms ? gl.RGB10_A2 : gl.RGBA16F) => {
+      const t = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, tw, th);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); this.old.push(() => { gl.deleteTexture(t); gl.deleteFramebuffer(fb); });
+      const o = { t, fb, w: tw, h: th };
+      if (ms) { o.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, o.ms); const rb = [[gl.COLOR_ATTACHMENT0, fmt], [gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24]].map(([a, f]) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, f, tw, th); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, r); return r; }); this.old.push(() => { rb.forEach((r) => gl.deleteRenderbuffer(r)); gl.deleteFramebuffer(o.ms); }); }
+      return o;
+    };
+    const rw = Math.max(2, Math.round(w * scale)), rh = Math.max(2, Math.round(h * scale));
+    this.hdr = target(rw, rh, true); const mk = this.Q.mirror; this.mir = mk ? target(Math.ceil(rw * mk), Math.ceil(rh * mk), true) : null; this.bloom = [];
+    let bw = Math.ceil(w / this.Q.bloom), bh = Math.ceil(h / this.Q.bloom); while (this.bloom.length < 6 && Math.min(bw, bh) > 6) { this.bloom.push(target(bw, bh, false, this.small)); bw = Math.ceil(bw / 2); bh = Math.ceil(bh / 2); }
+    this.lum = target(1, 1, false);
+  }
+
+  _bind(p, name, unit, type, tex) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(type, tex); gl.uniform1i(p.u[name], unit); }
+
+  _probe(p, z) { const gl = this.gl, q = ZONES[z]; gl.uniform3fv(p.u.uB0, q.lo); gl.uniform3fv(p.u.uB1, q.hi); gl.uniform3fv(p.u.uPR, q.probe); this._bind(p, 'uEnv', 3, gl.TEXTURE_CUBE_MAP, this.env[z]); }
+
+  _pass(st, vp, eye, w, h, { raw = 0, mirror = null, zones, skyVP = vp } = {}) {
+    const gl = this.gl, p = this.p.main; gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(p.id); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uEye, eye); gl.uniform1f(p.u.uExp, this.exposure); gl.uniform1i(p.u.uRaw, raw); gl.uniform2f(p.u.uRes, w, h); gl.uniform3fv(p.u.uE, st.E); gl.uniform1f(p.u.uTime, st.time);
+    this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
+    gl.frontFace(mirror ? gl.CW : gl.CCW); gl.bindVertexArray(this.vao);
+    for (const z of zones) {
+      const q = ZONES[z], g = q.slots[NUM_SLOTS - 1] * 3, s = this.sun[q.sun]; this._probe(p, z); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, this.light[z].lm); this._bind(p, 'uSum', 6, gl.TEXTURE_2D, this.light[z].sum); gl.uniform2fv(p.u.uLMY, this.lmY[z]); gl.uniform3fv(p.u.uTVG, st.G.subarray(g, g + 3)); gl.uniform1i(p.u.uMirOn, !raw && !mirror && this.mirror?.zone === z ? 1 : 0);
+      if (s) { gl.uniform3fv(p.u.uSunC, st.G.subarray(3, 6)); gl.uniformMatrix4fv(p.u.uSunM, false, s.M); gl.uniform2fv(p.u.uSunS, s.soft); gl.uniform1f(p.u.uSunL, q.sun); } else gl.uniform3f(p.u.uSunC, 0, 0, 0);
+      this._drawZone(z, true);
+    }
+    gl.frontFace(gl.CCW); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.empty); gl.depthMask(false); const sees = (z) => zones.includes(z);
+    const win = screenRect(PORTALS[3].box, vp);
+    if (sees(Z.BALC) || (sees(Z.BED) && win)) {
+      const k = this.p.sky; gl.useProgram(k.id); gl.uniformMatrix4fv(k.u.uInv, false, mat4.inv(skyVP)); gl.uniform3fv(k.u.uEye, eye); gl.uniform1f(k.u.uExp, this.exposure); gl.uniform1i(k.u.uRaw, raw); gl.uniform3fv(k.u.uMode, st.mode); gl.uniform1f(k.u.uSkyK, st.skyK); this._bind(k, 'uPano', 0, gl.TEXTURE_2D_ARRAY, this.pano); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    if (!raw) {
+      const g = this.p.glass; gl.useProgram(g.id); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniformMatrix4fv(g.u.uVP, false, vp); gl.uniform3fv(g.u.uEye, eye); gl.uniform1f(g.u.uExp, this.exposure); gl.uniform1i(g.u.uRaw, 0);
+      for (const G of GLASS) {
+        if (!sees(G.lo) && !sees(G.hi)) continue; const lo = [0, G.y[0], 0], hi = [0, G.y[1], 0]; lo[G.n] = hi[G.n] = G.c; lo[2 - G.n] = G.a[0]; hi[2 - G.n] = G.a[1]; if (!screenRect([lo, hi], vp)) continue;
+        this._probe(g, eye[G.n] < G.c ? G.lo : G.hi); gl.uniform4f(g.u.uQ, G.a[0], G.a[1], G.y[0], G.y[1]); gl.uniform2f(g.u.uC, G.c, G.n); gl.uniform1f(g.u.uK, G.k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      gl.disable(gl.BLEND);
+    }
+    gl.depthMask(true);
+  }
+  _resolve(t) { // descarta a profundidade antes e as amostras depois: evita gravá-las na memória
+    const gl = this.gl; gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.fb); gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+    gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+  }
+
+  render(st, cam) {
+    const gl = this.gl; let q = null;
+    if (this.timer && this.queries.length < 4) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
+    this.eyeZone = zoneAt(cam.p); this._fade(st); this.stepEnv(st);
+    const proj = mat4.persp(cam.fov, this.W / this.H, 0.04, 60), view = mat4.view(cam.x, cam.y, cam.z, cam.p), vp = mat4.mul(proj, view), zones = this.seen = this.visible(this.eyeZone, vp), through = this.through; this.need = zones; this.share = new Map([...through].map(([z, r]) => [z, (r[2] - r[0]) * (r[3] - r[1])])); this.sumLights(st, zones); // share: parte da tela de cada cômodo
+    // só um espelho por quadro: o maior na tela
+    this.mirror = null; let mr = null, best = 0.0008;
+    if (this.mir) for (const m of MIRRORS) { if (!zones.includes(m.zone) || cam.p[0] <= m.x + 0.01) continue; const f = screenRect([[m.x, m.y0, m.z0], [m.x, m.y1, m.z1]], vp), r = f && cross(f, through.get(m.zone)), a = r ? (r[2] - r[0]) * (r[3] - r[1]) : 0; if (a > best) { best = a; mr = r; this.mirror = m; } }
+    if (this.mirror) {
+      const X = this.mirror.x, refl = new Float32Array([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2 * X, 0, 0, 1]), v2 = mat4.mul(view, refl), P2 = proj.slice();
+      // plano de corte oblíquo no espelho: descarta de graça o que está atrás dele
+      const inv = mat4.inv(v2), n = [1, 0, 0, -(X + 0.012)], pl = [0, 1, 2, 3].map((c) => inv[c * 4] * n[0] + inv[c * 4 + 1] * n[1] + inv[c * 4 + 2] * n[2] + inv[c * 4 + 3] * n[3]);
+      const Q = [(Math.sign(pl[0]) + P2[8]) / P2[0], (Math.sign(pl[1]) + P2[9]) / P2[5], -1, (1 + P2[10]) / P2[14]], s = 2 / (pl[0] * Q[0] + pl[1] * Q[1] + pl[2] * Q[2] + pl[3] * Q[3]);
+      P2[2] = pl[0] * s; P2[6] = pl[1] * s; P2[10] = pl[2] * s + 1; P2[14] = pl[3] * s;
+      const M = this.mir, mz = this.visible(this.mirror.zone, mat4.mul(proj, v2), mr), x0 = Math.max(0, Math.floor(mr[0] * M.w) - 2), y0 = Math.max(0, Math.floor(mr[1] * M.h) - 2), skyVP = mat4.mul(proj, v2); this.need = [...new Set([...zones, ...mz])]; this.sumLights(st, mz);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, M.ms); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, Math.ceil(mr[2] * M.w) + 2 - x0, Math.ceil(mr[3] * M.h) + 2 - y0);
+      this._pass(st, mat4.mul(P2, v2), [2 * X - cam.p[0], cam.p[1], cam.p[2]], M.w, M.h, { mirror: this.mirror, zones: mz, skyVP }); gl.disable(gl.SCISSOR_TEST); this._resolve(M);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.hdr.ms); this._pass(st, vp, cam.p, this.hdr.w, this.hdr.h, { zones }); this._resolve(this.hdr);
+    // bloom
+    gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.empty); const { down, up, lum, post } = this.p; let src = this.hdr;
+    gl.useProgram(down.id); for (const [i, b] of this.bloom.entries()) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, b.w, b.h); this._bind(down, 'uT', 0, gl.TEXTURE_2D, src.t); gl.uniform2f(down.u.uPx, 1 / src.w, 1 / src.h); gl.uniform1i(down.u.uFirst, i === 0 ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); src = b; }
+    this._lum(lum); gl.useProgram(up.id); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.6);
+    for (let i = this.bloom.length - 1; i > 0; i--) { const s = this.bloom[i], d = this.bloom[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); this._bind(up, 'uT', 0, gl.TEXTURE_2D, s.t); gl.uniform2f(up.u.uPx, 0.5 / s.w, 0.5 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.W, this.H); gl.useProgram(post.id); this._bind(post, 'uT', 0, gl.TEXTURE_2D, this.hdr.t); this._bind(post, 'uBl', 1, gl.TEXTURE_2D, this.bloom[0].t); gl.uniform1f(post.u.uSeed, (st.time * 60 % 61) | 0); gl.uniform1f(post.u.uAsp, this.W / this.H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
+    while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const r = this.queries.shift(), ns = gl.getQueryParameter(r, gl.QUERY_RESULT); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT) && ns > 0) this.gpuMs += (ns / 1e6 - this.gpuMs) * 0.1; gl.deleteQuery(r); }
+  }
+
+  _lum(p) { // luminância média lida sem travar a GPU: um buffer novo por leitura, a cada poucos quadros
+    const gl = this.gl;
+    if (this.pbo) {
+      if (gl.clientWaitSync(this.sync, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      const f = new Float32Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteSync(this.sync); gl.deleteBuffer(this.pbo); this.pbo = null; if (isFinite(f[0]) && f[0] > 0) this.avgLum = f[0] / this.lumExp;
+    }
+    if ((this.lumTick = (this.lumTick ?? 0) + 1) % 4) return;
+    gl.useProgram(p.id); gl.bindFramebuffer(gl.FRAMEBUFFER, this.lum.fb); gl.viewport(0, 0, 1, 1); this._bind(p, 'uT', 0, gl.TEXTURE_2D, this.bloom[2 % this.bloom.length].t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.lumExp = this.exposure; this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  }
+}

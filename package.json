@@ -1,0 +1,12 @@
+{
+  "name": "apartamento-3d",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "celular": "node server.mjs --rede",
+    "bake": "node tools/bake.mjs",
+    "luz": "node tools/luz.mjs"
+  }
+}

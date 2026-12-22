@@ -1,0 +1,73 @@
+# Uso de rede e escala
+
+Quanto este projeto baixa, como ele se adapta a cada aparelho e o que esperar de um imóvel de 400 m². Medido em 22/12/2026; o que é estimativa está indicado.
+
+## Antes e depois
+
+O apartamento tem cerca de 68 m², com a varanda. "Entrar" é o que precisa chegar antes de o botão aparecer; o resto vem durante a visita.
+
+| | Antes | Alta | Média | Baixa e Mínima |
+| --- | --- | --- | --- | --- |
+| Download para entrar | 39,9 MB | 9,3 MB | 6,0 MB | 3,5 MB |
+| Download da casa toda | 39,9 MB | 20,2 MB | 13,5 MB | 7,5 MB |
+| Espera para entrar a 10 Mbps | cerca de 32 s (conta) | 9,5 s | 6,3 s | 3,5 s |
+| Segunda visita | 39,9 MB | quase zero | quase zero | quase zero |
+
+- A Alta ficou visualmente igual à versão anterior: diferença média de 0,2 em 255 por ponto da imagem, em seis vistas.
+- O código soma 0,1 MB, já comprimido. Móveis e texturas continuam sendo gerados no navegador.
+
+## Como funciona
+
+- **Cache:** o nome de cada arquivo de luz contém um código do conteúdo, então o navegador o guarda por um ano. Os outros arquivos são reconferidos a cada visita e só baixam de novo se mudaram. Em outra hospedagem, configure o mesmo: `immutable` para `assets/luz/*.bin` e `no-cache` para o resto.
+- **Luz por cômodo:** `assets/luz/` tem um arquivo por cômodo e por nível. Entram primeiro os cômodos que ocupam a tela, depois os vizinhos. Até um cômodo chegar, ele aparece com a luz média dele, e o detalhe surge em 0,7 s.
+- **Menos pontos onde a luz varia pouco:** cada superfície usa só a resolução necessária. É o passo `npm run luz`, que leva 30 s e não recalcula a luz.
+- **Teto de memória:** quando a luz passa do limite do nível, os cômodos fora de vista há mais de 4 s são soltos. Se o visitante volta, vêm do cache.
+- **Falha de rede:** cada cômodo é tentado de novo sozinho, com aviso na tela depois de três falhas.
+- **Economia de dados:** se o navegador pede economia, os vizinhos não são baixados antes da hora.
+
+## Níveis de qualidade
+
+O seletor fica na tela inicial e no botão Menu (ou Esc).
+
+| Nível | Imagem até | Memória de vídeo | Tempo por quadro no M1 | O que muda |
+| --- | --- | --- | --- | --- |
+| Alta | 1920 × 1080 | 580 MB | 6 a 10 ms | tudo ligado |
+| Média | 1600 × 900 | 333 MB | 5 a 7 ms | texturas de 512, espelho e sombra mais simples |
+| Baixa | 1280 × 720 | 150 MB | 3 a 5 ms | luz com menos pontos, antialiasing 2x |
+| Mínima | 960 × 540 | 99 MB | 2 a 3 ms | espelhos aproximados, sem relevo fino, sombra de borda dura |
+
+Os tempos são de sete vistas em uma janela 4:3; para 60 FPS, o limite é 16,7 ms.
+
+- **Automática** é o padrão. Ela mede o aparelho antes de baixar a luz e escolhe o nível. Se depois o aparelho não acompanhar nem com a resolução reduzida, desce um nível e lembra disso por uma semana.
+- Em qualquer nível, a resolução interna continua caindo e subindo sozinha para manter 60 FPS.
+- Se faltar memória de vídeo, a página recarrega na Automática, um nível abaixo.
+- Os ajustes de cada nível estão em `src/quality.js`.
+
+## O que foi testado, e o que falta
+
+- **Neste Mac (M1), em 1080p na Alta:** passeio de 40 s com todas as luzes acesas e a luz ainda chegando. 60 FPS, nenhum quadro atrasado em 2.401.
+- **Falhas:** erros do servidor, quedas no meio do download, perda da placa de vídeo e trocas rápidas de nível.
+- **Celular:** só simulado (tela, toque e carregamento). **Falta medir em aparelhos reais**, principalmente os mais fracos.
+- **Sem placa de vídeo:** abre na Mínima, mas a cerca de 2 a 4 FPS. Não é utilizável.
+
+## Estimativa para 400 m²
+
+Conta por área, a partir deste apartamento. O valor menor supõe cômodos maiores, com menos parede e móveis por m².
+
+| | Alta | Baixa |
+| --- | --- | --- |
+| Download da casa toda | 80 a 120 MB | 30 a 45 MB |
+| Download para entrar | 10 a 15 MB | 4 a 6 MB |
+| Memória de vídeo para a luz | até 400 MB, pelo teto | até 80 MB, pelo teto |
+
+- O download para entrar depende do tamanho da sala e do que se vê dela, não do imóvel inteiro.
+- Quem não visita a casa toda baixa menos: só vêm os cômodos vistos e os vizinhos deles.
+- O teto não solta o que está na tela. Uma planta muito aberta pode passar dele.
+- O cálculo da luz deve levar uns 30 minutos (aqui são 5).
+
+## Próximos passos possíveis
+
+1. Medir em dois ou três celulares reais e ajustar os níveis.
+2. Em imóveis grandes, dividir também os móveis por cômodo. Hoje a geometria da casa inteira é montada ao abrir.
+
+Veja também: [transformar o projeto em engine](engine.md).
