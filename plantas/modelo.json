@@ -1,0 +1,63 @@
+{
+  "versao": 1,
+  "id": "modelo",
+  "nome": "Modelo",
+  "tipo": "imóvel",
+  "sol": [-0.7, 0.6, 0.5],
+  "inicio": {"em": [3.7, 0.7], "giro": 235},
+  "acesas": ["banheiro"],
+  "circuitos": [
+    {"id": "teto", "nome": "Teto", "alvo": "luz da sala"},
+    {"id": "banheiro", "nome": "Banheiro", "alvo": "luz do banheiro"}
+  ],
+  "aberturas": [
+    {"id": "entrada", "tipo": "entrada", "comodo": "sala", "lado": "norte", "de": 3.4, "ate": 4.25, "altura": 2.1},
+    {"id": "janela-sala", "tipo": "janela", "comodo": "sala", "lado": "sul", "de": 1.2, "ate": 3.2, "altura": 1.3, "peitoril": 0.95},
+    {"id": "porta-banheiro", "tipo": "porta", "comodo": "banheiro", "lado": "oeste", "de": 0.3, "ate": 1.05, "altura": 2.1}
+  ],
+  "comodos": [
+    {
+      "id": "sala",
+      "nome": "Sala",
+      "x": [0, 4.4],
+      "z": [0, 3.6],
+      "altura": 2.6,
+      "piso": {"mat": "floor", "cor": "oak"},
+      "paredes": [{"lado": "norte"}, {"lado": "sul"}, {"lado": "oeste", "cor": "sage"}, {"lado": "leste"}],
+      "interruptores": [{"lado": "norte", "em": 3.2, "circuito": "teto"}],
+      "itens": [
+        {"id": "plafon", "tipo": "plafon", "em": [2.2, 1.8], "circuito": "teto"},
+        {"id": "sofa", "tipo": "sofa", "em": [0, 1.8], "giro": 90, "ajustes": {"largura": 1.9, "chaise": false, "cor": "areia"}},
+        {"id": "almofada", "tipo": "almofada", "base": "sofa", "em": [0.6, 0.68, 0.55], "giro": 190, "ajustes": {"cor": "tijolo"}},
+        {"id": "tapete", "tipo": "tapete", "em": [1.8, 1.8], "ajustes": {"largura": 1.6, "comprimento": 2.2}},
+        {"id": "mesa-centro", "tipo": "mesa-centro", "em": [1.75, 0.014, 1.8]},
+        {"id": "rack", "tipo": "rack-suspenso", "em": [4.4, 2.3], "giro": 270, "ajustes": {"largura": 1.5}},
+        {"id": "tv", "tipo": "tv", "em": [4.4, 1.25, 2.3], "giro": 270},
+        {"id": "quadro", "tipo": "quadro", "em": [0, 1.65, 1.8], "giro": 90}
+      ]
+    },
+    {
+      "id": "banheiro",
+      "nome": "Banheiro",
+      "x": [4.55, 6.15],
+      "z": [0, 2.3],
+      "altura": 2.45,
+      "piso": {"mat": "tileFloor", "cor": [0.3, 0.3, 0.3]},
+      "paredes": [
+        {"lado": "norte", "mat": "tileWall", "cor": "gelo"},
+        {"lado": "sul", "mat": "subway", "cor": "petroleo"},
+        {"lado": "oeste", "mat": "tileWall", "cor": "gelo"},
+        {"lado": "leste", "mat": "tileWall", "cor": "gelo"}
+      ],
+      "rodape": false,
+      "itens": [
+        {"id": "luz-banheiro", "tipo": "embutido", "em": [5.35, 1.1], "circuito": "banheiro", "forca": 24},
+        {"id": "gabinete", "tipo": "gabinete-banheiro", "em": [5.7, 0], "ajustes": {"largura": 0.8}},
+        {"id": "espelho", "tipo": "espelho-parede", "em": [5.7, 1.55, 0], "ajustes": {"largura": 0.7, "altura": 0.8}},
+        {"id": "vaso", "tipo": "vaso-sanitario", "em": [6.15, 1.1], "giro": 270},
+        {"id": "box", "tipo": "box-banheiro", "em": [5.35, 1.5], "giro": 180, "ajustes": {"largura": 1.6, "vidro": 0.9}},
+        {"id": "chuveiro", "tipo": "chuveiro", "em": [6.15, 1.9], "giro": 270}
+      ]
+    }
+  ]
+}

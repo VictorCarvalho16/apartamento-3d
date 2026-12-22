@@ -1,5 +1,6 @@
 .DS_Store
 node_modules/
 .claude/
+fotos/
 # a luz completa do estúdio (exemplo) é grande e pode ser refeita com "node tools/bake.mjs estudio"
 tools/luz/estudio.*

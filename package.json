@@ -7,6 +7,9 @@
     "start": "node server.mjs",
     "celular": "node server.mjs --rede",
     "bake": "node tools/bake.mjs",
-    "luz": "node tools/luz.mjs"
+    "luz": "node tools/luz.mjs",
+    "conferir": "node tools/conferir.mjs",
+    "catalogo": "node tools/catalogo.mjs",
+    "foto": "node tools/foto.mjs"
   }
 }

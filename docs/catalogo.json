@@ -1,0 +1,4009 @@
+{
+ "sobre": "Peças da biblioteca de móveis. Medidas em metros. tamanho: largura, profundidade e altura no tamanho padrão. Gerado por \"node tools/catalogo.mjs --gravar\".",
+ "pecas": {
+  "plafon": {
+   "nome": "Plafon",
+   "grupo": "Luzes",
+   "apoio": "teto",
+   "posicao": "centro",
+   "tamanho": [
+    0.5,
+    0.5,
+    0.1
+   ],
+   "luz": true,
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.25,
+     "min": 0.12,
+     "max": 0.4
+    },
+    "aro": {
+     "nome": "Aro",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.49,
+      0.47
+     ]
+    }
+   }
+  },
+  "embutido": {
+   "nome": "Luz embutida",
+   "grupo": "Luzes",
+   "apoio": "teto",
+   "posicao": "centro",
+   "tamanho": [
+    0.13,
+    0.13,
+    0.01
+   ],
+   "luz": true,
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.05,
+     "min": 0.03,
+     "max": 0.2
+    }
+   }
+  },
+  "pendente": {
+   "nome": "Pendente",
+   "grupo": "Luzes",
+   "apoio": "teto",
+   "posicao": "centro",
+   "tamanho": [
+    0.34,
+    0.34,
+    1.03
+   ],
+   "luz": true,
+   "ajustes": {
+    "fio": {
+     "nome": "Fio",
+     "tipo": "medida",
+     "padrao": 1.03,
+     "min": 0.3,
+     "max": 2
+    },
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.17,
+     "min": 0.1,
+     "max": 0.3
+    },
+    "fora": {
+     "nome": "Cúpula por fora",
+     "tipo": "cor",
+     "padrao": [
+      0.035,
+      0.05,
+      0.045
+     ]
+    },
+    "dentro": {
+     "nome": "Cúpula por dentro",
+     "tipo": "cor",
+     "padrao": [
+      0.62,
+      0.5,
+      0.33
+     ]
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "abajur": {
+   "nome": "Abajur",
+   "grupo": "Luzes",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.29,
+    0.29,
+    0.45
+   ],
+   "luz": true,
+   "ajustes": {
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.445,
+     "min": 0.3,
+     "max": 0.7
+    },
+    "base": {
+     "nome": "Base",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.46,
+      0.4
+     ]
+    },
+    "cupula": {
+     "nome": "Cúpula",
+     "tipo": "cor",
+     "padrao": [
+      0.75,
+      0.68,
+      0.56
+     ]
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "luminaria-piso": {
+   "nome": "Luminária de piso",
+   "grupo": "Luzes",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.42,
+    0.43,
+    1.62
+   ],
+   "luz": true,
+   "ajustes": {
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 1.62,
+     "min": 1.2,
+     "max": 2
+    },
+    "raio": {
+     "nome": "Raio da cúpula",
+     "tipo": "medida",
+     "padrao": 0.21,
+     "min": 0.14,
+     "max": 0.3
+    },
+    "cupula": {
+     "nome": "Cúpula",
+     "tipo": "cor",
+     "padrao": [
+      0.75,
+      0.68,
+      0.56
+     ]
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "luminaria-mesa": {
+   "nome": "Luminária de mesa",
+   "grupo": "Luzes",
+   "apoio": "mesa",
+   "posicao": "centro da base",
+   "tamanho": [
+    0.32,
+    0.42,
+    0.59
+   ],
+   "luz": true,
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.05,
+      0.052
+     ]
+    },
+    "metal": {
+     "nome": "Articulações",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "caixa": {
+   "nome": "Caixa",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.3,
+    0.3,
+    0.2
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.3,
+     "min": 0.005,
+     "max": 5
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.2,
+     "min": 0.002,
+     "max": 3
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.3,
+     "min": 0.005,
+     "max": 5
+    },
+    "material": {
+     "nome": "Material",
+     "tipo": "material",
+     "padrao": "matte",
+     "opcoes": [
+      "matte",
+      "paint",
+      "plastic",
+      "gloss",
+      "wood",
+      "uphol",
+      "cotton",
+      "metal",
+      "inox",
+      "stone",
+      "concrete",
+      "black"
+     ]
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": "white"
+    },
+    "raio": {
+     "nome": "Arredondamento",
+     "tipo": "medida",
+     "padrao": 0.004,
+     "min": 0,
+     "max": 0.1
+    }
+   }
+  },
+  "tapete": {
+   "nome": "Tapete",
+   "grupo": "Tecidos",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    2.7,
+    2,
+    0.01
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 2.7,
+     "min": 0.4,
+     "max": 5
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 2,
+     "min": 0.3,
+     "max": 5
+    },
+    "espessura": {
+     "nome": "Espessura",
+     "tipo": "medida",
+     "padrao": 0.014,
+     "min": 0.006,
+     "max": 0.03
+    },
+    "material": {
+     "nome": "Tecido",
+     "tipo": "material",
+     "padrao": "rug",
+     "opcoes": [
+      "rug",
+      "towel",
+      "knit"
+     ]
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.58,
+      0.53,
+      0.45
+     ]
+    },
+    "faixas": {
+     "nome": "Faixas nas pontas",
+     "tipo": "cor",
+     "padrao": null
+    }
+   }
+  },
+  "livro": {
+   "nome": "Livro",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.18,
+    0.25,
+    0.03
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.18,
+     "min": 0.1,
+     "max": 0.35
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 0.25,
+     "min": 0.14,
+     "max": 0.45
+    },
+    "espessura": {
+     "nome": "Espessura",
+     "tipo": "medida",
+     "padrao": 0.026,
+     "min": 0.01,
+     "max": 0.08
+    },
+    "cor": {
+     "nome": "Capa",
+     "tipo": "cor",
+     "padrao": "marinho"
+    }
+   }
+  },
+  "fileira-livros": {
+   "nome": "Fileira de livros",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.36,
+    0.2,
+    0.24
+   ],
+   "ajustes": {
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 0.4,
+     "min": 0.1,
+     "max": 2
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.2,
+     "min": 0.13,
+     "max": 0.3
+    },
+    "inclinado": {
+     "nome": "Último livro inclinado",
+     "tipo": "liga",
+     "padrao": false
+    }
+   }
+  },
+  "quadro": {
+   "nome": "Quadro",
+   "grupo": "Objetos",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.52,
+    0.03,
+    0.7
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.52,
+     "min": 0.2,
+     "max": 1.6
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.7,
+     "min": 0.2,
+     "max": 1.6
+    },
+    "gravura": {
+     "nome": "Gravura",
+     "tipo": "material",
+     "padrao": "art1",
+     "opcoes": [
+      "art1",
+      "art2",
+      "art3",
+      "art4"
+     ]
+    },
+    "moldura": {
+     "nome": "Moldura",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "vaso": {
+   "nome": "Vaso",
+   "grupo": "Plantas",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.12,
+    0.12,
+    0.18
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "modelo": {
+     "nome": "Modelo",
+     "tipo": "opcao",
+     "padrao": "bojudo",
+     "opcoes": {
+      "bojudo": "Bojudo",
+      "garrafa": "Garrafa",
+      "anfora": "Ânfora"
+     }
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": null
+    }
+   }
+  },
+  "vaso-galhos": {
+   "nome": "Vaso com galhos secos",
+   "grupo": "Plantas",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.2,
+    0.15,
+    0.49
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Vaso",
+     "tipo": "cor",
+     "padrao": [
+      0.55,
+      0.5,
+      0.43
+     ]
+    },
+    "galho": {
+     "nome": "Galhos",
+     "tipo": "cor",
+     "padrao": [
+      0.4,
+      0.29,
+      0.17
+     ]
+    },
+    "flor": {
+     "nome": "Pontas",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.48,
+      0.32
+     ]
+    }
+   }
+  },
+  "folhagem": {
+   "nome": "Folhagem",
+   "grupo": "Plantas",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.38,
+    0.45,
+    0.24
+   ],
+   "ajustes": {
+    "folhas": {
+     "nome": "Folhas",
+     "tipo": "numero",
+     "padrao": 9,
+     "min": 5,
+     "max": 60,
+     "inteiro": true
+    },
+    "comprimento": {
+     "nome": "Tamanho da folha",
+     "tipo": "medida",
+     "padrao": 0.2,
+     "min": 0.05,
+     "max": 0.5
+    },
+    "abertura": {
+     "nome": "Abertura",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.02,
+     "max": 0.4
+    },
+    "subida": {
+     "nome": "Subida",
+     "tipo": "numero",
+     "padrao": 0.9,
+     "min": 0.3,
+     "max": 1.3
+    },
+    "folha": {
+     "nome": "Folhas",
+     "tipo": "cor",
+     "padrao": [
+      0.13,
+      0.27,
+      0.08
+     ]
+    }
+   }
+  },
+  "vaso-planta": {
+   "nome": "Vaso com planta",
+   "grupo": "Plantas",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.3,
+    0.27,
+    0.21
+   ],
+   "ajustes": {
+    "raio": {
+     "nome": "Raio do vaso",
+     "tipo": "medida",
+     "padrao": 0.07,
+     "min": 0.03,
+     "max": 0.25
+    },
+    "altura": {
+     "nome": "Altura do vaso",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.05,
+     "max": 0.5
+    },
+    "vaso": {
+     "nome": "Vaso",
+     "tipo": "cor",
+     "padrao": [
+      0.62,
+      0.6,
+      0.56
+     ]
+    },
+    "estilo": {
+     "nome": "Planta",
+     "tipo": "opcao",
+     "padrao": "arbusto",
+     "opcoes": {
+      "arbusto": "Arbusto",
+      "lanca": "Folhas em lança",
+      "pendente": "Pendente"
+     }
+    },
+    "folhas": {
+     "nome": "Folhas",
+     "tipo": "numero",
+     "padrao": 20,
+     "min": 5,
+     "max": 60,
+     "inteiro": true
+    },
+    "comprimento": {
+     "nome": "Tamanho da folha",
+     "tipo": "medida",
+     "padrao": 0.13,
+     "min": 0.05,
+     "max": 0.5
+    },
+    "abertura": {
+     "nome": "Abertura",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.02,
+     "max": 0.4
+    },
+    "subida": {
+     "nome": "Subida",
+     "tipo": "numero",
+     "padrao": 0.9,
+     "min": 0.3,
+     "max": 1.3
+    },
+    "folha": {
+     "nome": "Folhas",
+     "tipo": "cor",
+     "padrao": [
+      0.13,
+      0.27,
+      0.08
+     ]
+    }
+   }
+  },
+  "jiboia": {
+   "nome": "Jiboia",
+   "grupo": "Plantas",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.32,
+    0.29,
+    0.51
+   ],
+   "ajustes": {
+    "vaso": {
+     "nome": "Vaso",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.57,
+      0.52
+     ]
+    },
+    "folha": {
+     "nome": "Folhas",
+     "tipo": "cor",
+     "padrao": [
+      0.13,
+      0.27,
+      0.07
+     ]
+    }
+   }
+  },
+  "planta-alta": {
+   "nome": "Planta alta",
+   "grupo": "Plantas",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.55,
+    0.52,
+    1.59
+   ],
+   "ajustes": {
+    "cheia": {
+     "nome": "Quantidade de folhas",
+     "tipo": "numero",
+     "padrao": 1,
+     "min": 0.5,
+     "max": 1.6
+    },
+    "vaso": {
+     "nome": "Vaso",
+     "tipo": "cor",
+     "padrao": [
+      0.62,
+      0.58,
+      0.52
+     ]
+    },
+    "folha": {
+     "nome": "Folhas",
+     "tipo": "cor",
+     "padrao": [
+      0.065,
+      0.16,
+      0.045
+     ]
+    }
+   }
+  },
+  "almofada": {
+   "nome": "Almofada",
+   "grupo": "Tecidos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.5,
+    0.25,
+    0.48
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.5,
+     "min": 0.25,
+     "max": 0.9
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.5,
+     "min": 0.2,
+     "max": 0.7
+    },
+    "espessura": {
+     "nome": "Espessura",
+     "tipo": "medida",
+     "padrao": 0.17,
+     "min": 0.08,
+     "max": 0.25
+    },
+    "material": {
+     "nome": "Tecido",
+     "tipo": "material",
+     "padrao": "cotton",
+     "opcoes": [
+      "cotton",
+      "knit",
+      "uphol"
+     ]
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": "terracotta"
+    },
+    "inclina": {
+     "nome": "Inclinação (graus)",
+     "tipo": "numero",
+     "padrao": 17,
+     "min": -90,
+     "max": 90
+    },
+    "tomba": {
+     "nome": "Tombamento (graus)",
+     "tipo": "numero",
+     "padrao": 0,
+     "min": -45,
+     "max": 45
+    }
+   }
+  },
+  "cortina": {
+   "nome": "Cortina",
+   "grupo": "Tecidos",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    2.94,
+    0.15,
+    2.45
+   ],
+   "ajustes": {
+    "trilho": {
+     "nome": "Largura do varão",
+     "tipo": "medida",
+     "padrao": 2.88,
+     "min": 0.8,
+     "max": 6
+    },
+    "altura": {
+     "nome": "Altura do varão",
+     "tipo": "medida",
+     "padrao": 2.44,
+     "min": 1.2,
+     "max": 3.2
+    },
+    "cor": {
+     "nome": "Tecido",
+     "tipo": "cor",
+     "padrao": "linen"
+    },
+    "paineis": {
+     "nome": "Folhas",
+     "tipo": "lista",
+     "padrao": null,
+     "item": "começo e fim em metros a partir do centro, número de pregas e semente"
+    }
+   }
+  },
+  "cama": {
+   "nome": "Cama",
+   "grupo": "Quarto",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.86,
+    2.14,
+    1.16
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura do colchão",
+     "tipo": "medida",
+     "padrao": 1.58,
+     "min": 0.88,
+     "max": 2.03
+    },
+    "comprimento": {
+     "nome": "Comprimento, da parede ao pé",
+     "tipo": "medida",
+     "padrao": 2.08,
+     "min": 1.9,
+     "max": 2.3
+    },
+    "altura": {
+     "nome": "Altura do colchão",
+     "tipo": "medida",
+     "padrao": 0.605,
+     "min": 0.5,
+     "max": 0.75
+    },
+    "alturaCabeceira": {
+     "nome": "Altura da cabeceira",
+     "tipo": "medida",
+     "padrao": 1.175,
+     "min": 0.95,
+     "max": 1.6
+    },
+    "sobraCabeceira": {
+     "nome": "Sobra da cabeceira de cada lado",
+     "tipo": "medida",
+     "padrao": 0.14,
+     "min": 0,
+     "max": 0.4
+    },
+    "caimento": {
+     "nome": "Caimento do edredom",
+     "tipo": "medida",
+     "padrao": 0.36,
+     "min": 0.2,
+     "max": 0.42
+    },
+    "cabeceira": {
+     "nome": "Cabeceira",
+     "tipo": "cor",
+     "padrao": [
+      0.4,
+      0.335,
+      0.265
+     ]
+    },
+    "base": {
+     "nome": "Base",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.25,
+      0.2
+     ]
+    },
+    "pes": {
+     "nome": "Pés",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "lencol": {
+     "nome": "Lençol e travesseiros de trás",
+     "tipo": "cor",
+     "padrao": "sheet"
+    },
+    "edredom": {
+     "nome": "Edredom",
+     "tipo": "cor",
+     "padrao": "duvet"
+    },
+    "travesseiros": {
+     "nome": "Travesseiros da frente",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.35,
+      0.29
+     ]
+    },
+    "manta": {
+     "nome": "Manta no pé da cama",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "corManta": {
+     "nome": "Cor da manta",
+     "tipo": "cor",
+     "padrao": [
+      0.42,
+      0.2,
+      0.11
+     ]
+    },
+    "almofada": {
+     "nome": "Almofada",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "corAlmofada": {
+     "nome": "Cor da almofada",
+     "tipo": "cor",
+     "padrao": "terracotta"
+    }
+   }
+  },
+  "criado-mudo": {
+   "nome": "Criado-mudo",
+   "grupo": "Quarto",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.45,
+    0.42,
+    0.5
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.45,
+     "min": 0.3,
+     "max": 0.8
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.4,
+     "min": 0.28,
+     "max": 0.55
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.5,
+     "min": 0.38,
+     "max": 0.75
+    },
+    "pes": {
+     "nome": "Altura dos pés",
+     "tipo": "medida",
+     "padrao": 0.14,
+     "min": 0.04,
+     "max": 0.2
+    },
+    "gavetas": {
+     "nome": "Gavetas",
+     "tipo": "numero",
+     "padrao": 2,
+     "min": 1,
+     "max": 4,
+     "inteiro": true
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "puxador": {
+     "nome": "Puxadores",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "guarda-roupa": {
+   "nome": "Guarda-roupa",
+   "grupo": "Quarto",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    2.4,
+    0.6,
+    2.4
+   ],
+   "giro": "de 90 em 90 graus",
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 2.4,
+     "min": 1.3,
+     "max": 3.2
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.4,
+     "min": 1.9,
+     "max": 2.65
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.595,
+     "min": 0.45,
+     "max": 0.7
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "puxador": {
+     "nome": "Puxadores",
+     "tipo": "cor",
+     "padrao": [
+      0.2,
+      0.19,
+      0.18
+     ]
+    },
+    "espelho": {
+     "nome": "Espelho na porta do meio",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "larguraEspelho": {
+     "nome": "Largura do espelho",
+     "tipo": "medida",
+     "padrao": 0.74,
+     "min": 0.4,
+     "max": 1.2
+    },
+    "caixilho": {
+     "nome": "Caixilho do espelho",
+     "tipo": "cor",
+     "padrao": [
+      0.35,
+      0.33,
+      0.31
+     ]
+    }
+   }
+  },
+  "painel-ripado": {
+   "nome": "Painel ripado",
+   "grupo": "Quarto",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.84,
+    0.03,
+    2.12
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.84,
+     "min": 0.4,
+     "max": 4
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.12,
+     "min": 0.6,
+     "max": 2.65
+    },
+    "ripa": {
+     "nome": "Largura da ripa",
+     "tipo": "medida",
+     "padrao": 0.03,
+     "min": 0.015,
+     "max": 0.08
+    },
+    "vao": {
+     "nome": "Vão entre ripas",
+     "tipo": "medida",
+     "padrao": 0.015,
+     "min": 0.006,
+     "max": 0.05
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "fundo": {
+     "nome": "Fundo",
+     "tipo": "cor",
+     "padrao": [
+      0.03,
+      0.022,
+      0.017
+     ]
+    }
+   }
+  },
+  "tv": {
+   "nome": "TV",
+   "grupo": "Sala e quarto",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.23,
+    0.07,
+    0.7
+   ],
+   "tv": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.232,
+     "min": 0.7,
+     "max": 2
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.697,
+     "min": 0.4,
+     "max": 1.15
+    },
+    "afastamento": {
+     "nome": "Distância da parede à tela",
+     "tipo": "medida",
+     "padrao": 0.1,
+     "min": 0.05,
+     "max": 0.3
+    },
+    "recuo": {
+     "nome": "Espessura do painel atrás",
+     "tipo": "medida",
+     "padrao": 0.034,
+     "min": 0,
+     "max": 0.1
+    },
+    "moldura": {
+     "nome": "Moldura",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "rack": {
+   "nome": "Rack com pés",
+   "grupo": "Quarto",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.8,
+    0.37,
+    0.42
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.8,
+     "min": 1,
+     "max": 2.8
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.425,
+     "min": 0.32,
+     "max": 0.7
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.374,
+     "min": 0.28,
+     "max": 0.55
+    },
+    "pes": {
+     "nome": "Altura dos pés",
+     "tipo": "medida",
+     "padrao": 0.13,
+     "min": 0.05,
+     "max": 0.2
+    },
+    "nicho": {
+     "nome": "Largura do nicho aberto",
+     "tipo": "medida",
+     "padrao": 0.56,
+     "min": 0.3,
+     "max": 1.2
+    },
+    "recuo": {
+     "nome": "Distância da parede",
+     "tipo": "medida",
+     "padrao": 0.036,
+     "min": 0,
+     "max": 0.1
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "portas": {
+     "nome": "Portas",
+     "tipo": "cor",
+     "padrao": [
+      0.66,
+      0.64,
+      0.6
+     ]
+    },
+    "corPes": {
+     "nome": "Pés",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "ar-condicionado": {
+   "nome": "Ar-condicionado",
+   "grupo": "Quarto",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.84,
+    0.19,
+    0.29
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.84,
+     "min": 0.65,
+     "max": 1.2
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.285,
+     "min": 0.24,
+     "max": 0.35
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.2,
+     "min": 0.17,
+     "max": 0.28
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.78,
+      0.78,
+      0.77
+     ]
+    }
+   }
+  },
+  "celular": {
+   "nome": "Celular",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.07,
+    0.15,
+    0.01
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Corpo",
+     "tipo": "cor",
+     "padrao": [
+      0.2,
+      0.2,
+      0.22
+     ]
+    },
+    "tela": {
+     "nome": "Tela",
+     "tipo": "cor",
+     "padrao": [
+      0.008,
+      0.008,
+      0.01
+     ]
+    }
+   }
+  },
+  "copo": {
+   "nome": "Copo",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.07,
+    0.07,
+    0.1
+   ],
+   "ajustes": {
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.1,
+     "min": 0.06,
+     "max": 0.18
+    },
+    "raio": {
+     "nome": "Raio da boca",
+     "tipo": "medida",
+     "padrao": 0.036,
+     "min": 0.025,
+     "max": 0.05
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.4,
+      0.45,
+      0.46
+     ]
+    }
+   }
+  },
+  "chinelos": {
+   "nome": "Par de chinelos",
+   "grupo": "Objetos",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.2,
+    0.27,
+    0.06
+   ],
+   "ajustes": {
+    "sola": {
+     "nome": "Sola",
+     "tipo": "cor",
+     "padrao": [
+      0.42,
+      0.36,
+      0.28
+     ]
+    },
+    "tira": {
+     "nome": "Tira",
+     "tipo": "cor",
+     "padrao": [
+      0.4,
+      0.32,
+      0.24
+     ]
+    }
+   }
+  },
+  "escrivaninha": {
+   "nome": "Escrivaninha",
+   "grupo": "Escritório",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.4,
+    0.62,
+    0.75
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.4,
+     "min": 0.8,
+     "max": 2.2
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.62,
+     "min": 0.45,
+     "max": 0.9
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.75,
+     "min": 0.65,
+     "max": 1.1
+    },
+    "tampo": {
+     "nome": "Tampo",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "pes": {
+     "nome": "Pés",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "gaveteiro": {
+   "nome": "Gaveteiro",
+   "grupo": "Escritório",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.4,
+    0.5,
+    0.62
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.4,
+     "min": 0.3,
+     "max": 0.8
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.485,
+     "min": 0.35,
+     "max": 0.6
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.62,
+     "min": 0.4,
+     "max": 0.9
+    },
+    "gavetas": {
+     "nome": "Gavetas",
+     "tipo": "numero",
+     "padrao": 3,
+     "min": 1,
+     "max": 5,
+     "inteiro": true
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.7,
+      0.69,
+      0.66
+     ]
+    },
+    "puxador": {
+     "nome": "Puxadores",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "monitor": {
+   "nome": "Monitor",
+   "grupo": "Escritório",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.62,
+    0.18,
+    0.55
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.616,
+     "min": 0.45,
+     "max": 1
+    },
+    "altura": {
+     "nome": "Altura da tela",
+     "tipo": "medida",
+     "padrao": 0.367,
+     "min": 0.27,
+     "max": 0.5
+    },
+    "centro": {
+     "nome": "Altura do centro da tela",
+     "tipo": "medida",
+     "padrao": 0.365,
+     "min": 0.25,
+     "max": 0.5
+    },
+    "moldura": {
+     "nome": "Moldura",
+     "tipo": "cor",
+     "padrao": "black"
+    },
+    "pe": {
+     "nome": "Pé",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.3,
+      0.31
+     ]
+    }
+   }
+  },
+  "teclado": {
+   "nome": "Teclado",
+   "grupo": "Escritório",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.36,
+    0.13,
+    0.02
+   ],
+   "ajustes": {
+    "corpo": {
+     "nome": "Corpo",
+     "tipo": "cor",
+     "padrao": [
+      0.45,
+      0.45,
+      0.46
+     ]
+    },
+    "teclas": {
+     "nome": "Teclas",
+     "tipo": "cor",
+     "padrao": [
+      0.62,
+      0.62,
+      0.61
+     ]
+    },
+    "especiais": {
+     "nome": "Teclas largas",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.3,
+      0.31
+     ]
+    }
+   }
+  },
+  "mouse": {
+   "nome": "Mouse",
+   "grupo": "Escritório",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.06,
+    0.11,
+    0.03
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.03,
+      0.03,
+      0.033
+     ]
+    }
+   }
+  },
+  "caneca": {
+   "nome": "Caneca",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.11,
+    0.08,
+    0.09
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.55,
+      0.47
+     ]
+    },
+    "bebida": {
+     "nome": "Bebida",
+     "tipo": "cor",
+     "padrao": [
+      0.035,
+      0.015,
+      0.007
+     ]
+    }
+   }
+  },
+  "caneta": {
+   "nome": "Caneta",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.01,
+    0.14,
+    0.01
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "porta-lapis": {
+   "nome": "Porta-lápis",
+   "grupo": "Objetos",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.07,
+    0.07,
+    0.19
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": "sage"
+    },
+    "lapis": {
+     "nome": "Lápis e canetas",
+     "tipo": "numero",
+     "padrao": 4,
+     "min": 0,
+     "max": 8,
+     "inteiro": true
+    }
+   }
+  },
+  "prateleira": {
+   "nome": "Prateleira",
+   "grupo": "Escritório",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.28,
+    0.24,
+    0.17
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.28,
+     "min": 0.4,
+     "max": 2.4
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.24,
+     "min": 0.14,
+     "max": 0.4
+    },
+    "espessura": {
+     "nome": "Espessura",
+     "tipo": "medida",
+     "padrao": 0.028,
+     "min": 0.018,
+     "max": 0.05
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "suporte": {
+     "nome": "Suportes",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "cesto-lixo": {
+   "nome": "Cesto de lixo",
+   "grupo": "Escritório",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.26,
+    0.26,
+    0.28
+   ],
+   "ajustes": {
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.28,
+     "min": 0.2,
+     "max": 0.5
+    },
+    "raio": {
+     "nome": "Raio da boca",
+     "tipo": "medida",
+     "padrao": 0.13,
+     "min": 0.09,
+     "max": 0.2
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.06,
+      0.06,
+      0.062
+     ]
+    }
+   }
+  },
+  "cadeira-escritorio": {
+   "nome": "Cadeira de escritório",
+   "grupo": "Escritório",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.65,
+    0.65,
+    1.09
+   ],
+   "ajustes": {
+    "assento": {
+     "nome": "Altura do assento",
+     "tipo": "medida",
+     "padrao": 0.505,
+     "min": 0.42,
+     "max": 0.6
+    },
+    "bracos": {
+     "nome": "Braços",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "tecido": {
+     "nome": "Tecido",
+     "tipo": "cor",
+     "padrao": [
+      0.17,
+      0.18,
+      0.18
+     ]
+    },
+    "plastico": {
+     "nome": "Plástico",
+     "tipo": "cor",
+     "padrao": [
+      0.03,
+      0.03,
+      0.032
+     ]
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "sofa": {
+   "nome": "Sofá",
+   "grupo": "Sala",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    2.3,
+    1.63,
+    0.89
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 2.3,
+     "min": 1.5,
+     "max": 3.2
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.88,
+     "min": 0.75,
+     "max": 1.1
+    },
+    "altura": {
+     "nome": "Altura do encosto",
+     "tipo": "medida",
+     "padrao": 0.8,
+     "min": 0.7,
+     "max": 1
+    },
+    "assento": {
+     "nome": "Altura do assento",
+     "tipo": "medida",
+     "padrao": 0.455,
+     "min": 0.38,
+     "max": 0.52
+    },
+    "chaise": {
+     "nome": "Com chaise",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "comprimentoChaise": {
+     "nome": "Comprimento da chaise",
+     "tipo": "medida",
+     "padrao": 1.62,
+     "min": 1.3,
+     "max": 1.9
+    },
+    "larguraChaise": {
+     "nome": "Largura da chaise",
+     "tipo": "medida",
+     "padrao": 0.935,
+     "min": 0.6,
+     "max": 1.1
+    },
+    "tecido": {
+     "nome": "Tecido",
+     "tipo": "material",
+     "padrao": "uphol",
+     "opcoes": [
+      "uphol",
+      "cotton",
+      "knit"
+     ]
+    },
+    "cor": {
+     "nome": "Cor do tecido",
+     "tipo": "cor",
+     "padrao": [
+      0.4,
+      0.375,
+      0.335
+     ]
+    },
+    "pes": {
+     "nome": "Pés",
+     "tipo": "cor",
+     "padrao": "walnut"
+    }
+   }
+  },
+  "manta": {
+   "nome": "Manta",
+   "grupo": "Sala",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.64,
+    0.72,
+    0.41
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.6,
+     "min": 0.35,
+     "max": 0.8
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 1.05,
+     "min": 0.7,
+     "max": 1.3
+    },
+    "sobre": {
+     "nome": "Parte sobre o assento",
+     "tipo": "medida",
+     "padrao": 0.62,
+     "min": 0.3,
+     "max": 0.9
+    },
+    "tecido": {
+     "nome": "Tecido",
+     "tipo": "material",
+     "padrao": "knit",
+     "opcoes": [
+      "knit",
+      "cotton",
+      "uphol"
+     ]
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.36,
+      0.14
+     ]
+    }
+   }
+  },
+  "mesa-centro": {
+   "nome": "Mesa de centro",
+   "grupo": "Sala",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.8,
+    0.8,
+    0.36
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.4,
+     "min": 0.2,
+     "max": 0.6
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.36,
+     "min": 0.25,
+     "max": 0.6
+    },
+    "material": {
+     "nome": "Material do tampo",
+     "tipo": "material",
+     "padrao": "stone",
+     "opcoes": [
+      "stone",
+      "wood"
+     ]
+    },
+    "cor": {
+     "nome": "Cor do tampo",
+     "tipo": "cor",
+     "padrao": [
+      0.66,
+      0.645,
+      0.62
+     ]
+    },
+    "pes": {
+     "nome": "Pés",
+     "tipo": "numero",
+     "padrao": 4,
+     "min": 3,
+     "max": 6,
+     "inteiro": true
+    },
+    "metal": {
+     "nome": "Cor dos pés",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "tigela": {
+   "nome": "Tigela",
+   "grupo": "Sala",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.2,
+    0.2,
+    0.06
+   ],
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.1,
+     "min": 0.06,
+     "max": 0.16
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.056,
+     "min": 0.04,
+     "max": 0.09
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.2,
+      0.23,
+      0.2
+     ]
+    }
+   }
+  },
+  "poltrona": {
+   "nome": "Poltrona",
+   "grupo": "Sala",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.72,
+    0.85,
+    0.91
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.72,
+     "min": 0.62,
+     "max": 0.95
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.72,
+     "min": 0.64,
+     "max": 0.85
+    },
+    "assento": {
+     "nome": "Altura do assento",
+     "tipo": "medida",
+     "padrao": 0.43,
+     "min": 0.36,
+     "max": 0.5
+    },
+    "tecido": {
+     "nome": "Tecido",
+     "tipo": "material",
+     "padrao": "uphol",
+     "opcoes": [
+      "uphol",
+      "cotton",
+      "knit"
+     ]
+    },
+    "cor": {
+     "nome": "Cor do tecido",
+     "tipo": "cor",
+     "padrao": [
+      0.4,
+      0.17,
+      0.08
+     ]
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "walnut"
+    }
+   }
+  },
+  "rack-suspenso": {
+   "nome": "Rack suspenso",
+   "grupo": "Sala",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    2,
+    0.4,
+    0.3
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 2,
+     "min": 1.2,
+     "max": 2.8
+    },
+    "altura": {
+     "nome": "Altura do móvel",
+     "tipo": "medida",
+     "padrao": 0.3,
+     "min": 0.2,
+     "max": 0.5
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.4,
+     "min": 0.3,
+     "max": 0.5
+    },
+    "piso": {
+     "nome": "Distância do chão",
+     "tipo": "medida",
+     "padrao": 0.24,
+     "min": 0.1,
+     "max": 0.6
+    },
+    "vao": {
+     "nome": "Vão aberto do meio",
+     "tipo": "medida",
+     "padrao": 0.66,
+     "min": 0.4,
+     "max": 1
+    },
+    "portas": {
+     "nome": "Portas",
+     "tipo": "opcao",
+     "padrao": "ripadas",
+     "opcoes": {
+      "ripadas": "Ripadas",
+      "lisas": "Lisas"
+     }
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "walnut"
+    }
+   }
+  },
+  "estante": {
+   "nome": "Estante aberta",
+   "grupo": "Sala",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.76,
+    0.31,
+    2.08
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.75,
+     "min": 0.4,
+     "max": 1.4
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.05,
+     "min": 0.7,
+     "max": 2.4
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.32,
+     "min": 0.22,
+     "max": 0.45
+    },
+    "niveis": {
+     "nome": "Níveis",
+     "tipo": "numero",
+     "padrao": 6,
+     "min": 2,
+     "max": 8,
+     "inteiro": true
+    },
+    "madeira": {
+     "nome": "Prateleiras",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "metal": {
+     "nome": "Estrutura",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "esferas": {
+   "nome": "Esferas de madeira",
+   "grupo": "Sala",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.22,
+    0.11,
+    0.09
+   ],
+   "ajustes": {
+    "raio": {
+     "nome": "Raio da maior",
+     "tipo": "medida",
+     "padrao": 0.045,
+     "min": 0.03,
+     "max": 0.07
+    },
+    "quantidade": {
+     "nome": "Quantidade",
+     "tipo": "numero",
+     "padrao": 3,
+     "min": 1,
+     "max": 4,
+     "inteiro": true
+    },
+    "madeira1": {
+     "nome": "Madeira 1",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "madeira2": {
+     "nome": "Madeira 2",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "mesa-jantar": {
+   "nome": "Mesa de jantar",
+   "grupo": "Jantar",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.86,
+    1.7,
+    0.75
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.86,
+     "min": 0.65,
+     "max": 1.2
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 1.7,
+     "min": 0.8,
+     "max": 2.8
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.75,
+     "min": 0.7,
+     "max": 0.8
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "cadeira-jantar": {
+   "nome": "Cadeira de jantar",
+   "grupo": "Jantar",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.47,
+    0.48,
+    0.86
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "casca": {
+     "nome": "Casca",
+     "tipo": "cor",
+     "padrao": "gelo"
+    },
+    "assento": {
+     "nome": "Almofada do assento",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.27,
+      0.22
+     ]
+    },
+    "madeira": {
+     "nome": "Pés",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "metal": {
+     "nome": "Travessas",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "fruteira": {
+   "nome": "Fruteira",
+   "grupo": "Jantar",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.31,
+    0.31,
+    0.14
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "frutas": {
+     "nome": "Frutas",
+     "tipo": "numero",
+     "padrao": 5,
+     "min": 0,
+     "max": 5,
+     "inteiro": true
+    }
+   }
+  },
+  "banco-entrada": {
+   "nome": "Banco de entrada",
+   "grupo": "Entrada",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.9,
+    0.33,
+    0.51
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.9,
+     "min": 0.5,
+     "max": 1.6
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.35,
+     "min": 0.28,
+     "max": 0.5
+    },
+    "altura": {
+     "nome": "Altura do banco",
+     "tipo": "medida",
+     "padrao": 0.45,
+     "min": 0.38,
+     "max": 0.55
+    },
+    "prateleira": {
+     "nome": "Prateleira para sapatos",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "almofada": {
+     "nome": "Almofada",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "cor": {
+     "nome": "Cor da almofada",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.33,
+      0.27
+     ]
+    }
+   }
+  },
+  "cabideiro": {
+   "nome": "Cabideiro",
+   "grupo": "Entrada",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.9,
+    0.08,
+    0.1
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.9,
+     "min": 0.35,
+     "max": 1.8
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "metal": {
+     "nome": "Ganchos",
+     "tipo": "cor",
+     "padrao": "brass"
+    }
+   }
+  },
+  "bolsa": {
+   "nome": "Bolsa de pano",
+   "grupo": "Entrada",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.32,
+    0.11,
+    0.69
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.32,
+     "min": 0.22,
+     "max": 0.45
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.37,
+     "min": 0.25,
+     "max": 0.5
+    },
+    "alca": {
+     "nome": "Altura da alça",
+     "tipo": "medida",
+     "padrao": 0.32,
+     "min": 0.15,
+     "max": 0.45
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.62,
+      0.55,
+      0.43
+     ]
+    },
+    "corAlca": {
+     "nome": "Cor da alça",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.42,
+      0.3
+     ]
+    }
+   }
+  },
+  "sapatos": {
+   "nome": "Par de sapatos",
+   "grupo": "Entrada",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.21,
+    0.26,
+    0.09
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.58,
+      0.55
+     ]
+    },
+    "separacao": {
+     "nome": "Distância entre os pés",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.1,
+     "max": 0.25
+    }
+   }
+  },
+  "geladeira": {
+   "nome": "Geladeira",
+   "grupo": "Cozinha",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.76,
+    0.7,
+    2.3
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.69,
+     "min": 0.55,
+     "max": 0.95
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 1.83,
+     "min": 1.4,
+     "max": 2.05
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.66,
+     "min": 0.55,
+     "max": 0.85
+    },
+    "acabamento": {
+     "nome": "Acabamento",
+     "tipo": "material",
+     "padrao": "inox",
+     "opcoes": [
+      "inox",
+      "paint",
+      "gloss"
+     ]
+    },
+    "cor": {
+     "nome": "Cor das portas",
+     "tipo": "cor",
+     "padrao": [
+      0.52,
+      0.525,
+      0.53
+     ]
+    },
+    "corpo": {
+     "nome": "Cor das laterais",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.3,
+      0.31
+     ]
+    },
+    "puxador": {
+     "nome": "Puxadores",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.6,
+      0.6
+     ]
+    },
+    "visor": {
+     "nome": "Visor na porta",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "nicho": {
+     "nome": "Painel lateral e armário de cima",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "alturaNicho": {
+     "nome": "Altura do nicho",
+     "tipo": "medida",
+     "padrao": 2.3,
+     "min": 2.1,
+     "max": 2.6
+    },
+    "madeira": {
+     "nome": "Madeira do nicho",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "bancada-cozinha": {
+   "nome": "Bancada da cozinha",
+   "grupo": "Cozinha",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    3.79,
+    0.67,
+    2.3
+   ],
+   "luz": true,
+   "apoiaObjetos": true,
+   "ajustes": {
+    "modulos": {
+     "nome": "Módulos",
+     "tipo": "lista",
+     "padrao": [
+      {
+       "tipo": "gavetas",
+       "largura": 0.6,
+       "gavetas": 3
+      },
+      {
+       "tipo": "forno",
+       "largura": 0.6
+      },
+      {
+       "tipo": "gavetas",
+       "largura": 0.6,
+       "gavetas": 2
+      },
+      {
+       "tipo": "pia",
+       "largura": 1.305,
+       "portas": 3
+      },
+      {
+       "tipo": "vao",
+       "largura": 0.655
+      }
+     ],
+     "item": "Na ordem, a partir da direita de quem olha de frente. tipo: gavetas (gavetas: 1 a 5), portas (portas), forno, pia (portas, cuba: largura, recuo) ou vao (aberto: true se não houver máquina embaixo). largura em metros. cooktop: true põe o fogão sobre gavetas ou portas; coifa: false tira a coifa dele"
+    },
+    "altura": {
+     "nome": "Altura do tampo",
+     "tipo": "medida",
+     "padrao": 0.9,
+     "min": 0.8,
+     "max": 1
+    },
+    "profundidade": {
+     "nome": "Profundidade do tampo",
+     "tipo": "medida",
+     "padrao": 0.645,
+     "min": 0.55,
+     "max": 0.8
+    },
+    "armario": {
+     "nome": "Armários de baixo",
+     "tipo": "cor",
+     "padrao": [
+      0.2,
+      0.245,
+      0.205
+     ]
+    },
+    "puxador": {
+     "nome": "Puxadores",
+     "tipo": "cor",
+     "padrao": "brass"
+    },
+    "pedra": {
+     "nome": "Material do tampo",
+     "tipo": "material",
+     "padrao": "stone",
+     "opcoes": [
+      "stone",
+      "concrete",
+      "wood",
+      "gloss"
+     ]
+    },
+    "tampo": {
+     "nome": "Tampo",
+     "tipo": "cor",
+     "padrao": [
+      0.74,
+      0.725,
+      0.7
+     ]
+    },
+    "metais": {
+     "nome": "Torneira",
+     "tipo": "cor",
+     "padrao": "steel"
+    },
+    "revestimento": {
+     "nome": "Revestimento na parede",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "ceramica": {
+     "nome": "Material do revestimento",
+     "tipo": "material",
+     "padrao": "subway",
+     "opcoes": [
+      "subway",
+      "tileWall",
+      "stone",
+      "gloss"
+     ]
+    },
+    "corCeramica": {
+     "nome": "Cor do revestimento",
+     "tipo": "cor",
+     "padrao": [
+      0.7,
+      0.69,
+      0.65
+     ]
+    },
+    "cima": {
+     "nome": "Armários de cima",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "baseCima": {
+     "nome": "Altura da base dos armários de cima",
+     "tipo": "medida",
+     "padrao": 1.5,
+     "min": 1.4,
+     "max": 1.7
+    },
+    "topoCima": {
+     "nome": "Altura do topo dos armários de cima",
+     "tipo": "medida",
+     "padrao": 2.3,
+     "min": 2,
+     "max": 2.6
+    },
+    "profundidadeCima": {
+     "nome": "Profundidade dos armários de cima",
+     "tipo": "medida",
+     "padrao": 0.37,
+     "min": 0.3,
+     "max": 0.42
+    },
+    "portaCima": {
+     "nome": "Largura das portas de cima",
+     "tipo": "medida",
+     "padrao": 0.5,
+     "min": 0.35,
+     "max": 0.7
+    },
+    "acabamentoCima": {
+     "nome": "Acabamento de cima",
+     "tipo": "material",
+     "padrao": "wood",
+     "opcoes": [
+      "wood",
+      "paint",
+      "gloss"
+     ]
+    },
+    "madeira": {
+     "nome": "Cor dos armários de cima",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "coifa": {
+     "nome": "Coifa",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "led": {
+     "nome": "Fita de LED",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "painelInicio": {
+     "nome": "Painel na ponta do primeiro módulo (ponta à mostra)",
+     "tipo": "liga",
+     "padrao": false
+    },
+    "painelFim": {
+     "nome": "Painel na ponta do último módulo (ponta à mostra)",
+     "tipo": "liga",
+     "padrao": false
+    }
+   }
+  },
+  "chaleira": {
+   "nome": "Chaleira",
+   "grupo": "Cozinha",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.18,
+    0.23,
+    0.22
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": "terracotta"
+    },
+    "alca": {
+     "nome": "Alça",
+     "tipo": "cor",
+     "padrao": "walnut"
+    }
+   }
+  },
+  "cafeteira": {
+   "nome": "Cafeteira",
+   "grupo": "Cozinha",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.2,
+    0.26,
+    0.34
+   ],
+   "ajustes": {
+    "corpo": {
+     "nome": "Corpo",
+     "tipo": "cor",
+     "padrao": "black"
+    },
+    "topo": {
+     "nome": "Parte de cima",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.6,
+      0.6
+     ]
+    },
+    "comXicara": {
+     "nome": "Xícara",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "xicara": {
+     "nome": "Cor da xícara",
+     "tipo": "cor",
+     "padrao": "white"
+    }
+   }
+  },
+  "potes": {
+   "nome": "Potes de mantimentos",
+   "grupo": "Cozinha",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.34,
+    0.11,
+    0.21
+   ],
+   "ajustes": {
+    "quantidade": {
+     "nome": "Quantidade",
+     "tipo": "numero",
+     "padrao": 3,
+     "min": 1,
+     "max": 5,
+     "inteiro": true
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.66,
+      0.63,
+      0.57
+     ]
+    },
+    "tampa": {
+     "nome": "Tampas",
+     "tipo": "cor",
+     "padrao": "walnut"
+    }
+   }
+  },
+  "tabuas": {
+   "nome": "Tábuas de corte",
+   "grupo": "Cozinha",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.29,
+    0.1,
+    0.36
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.24,
+     "min": 0.16,
+     "max": 0.36
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.36,
+     "min": 0.24,
+     "max": 0.48
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "menor": {
+     "nome": "Segunda tábua, menor",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "madeiraMenor": {
+     "nome": "Madeira da menor",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "utensilios": {
+   "nome": "Pote de utensílios",
+   "grupo": "Cozinha",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.12,
+    0.12,
+    0.31
+   ],
+   "ajustes": {
+    "quantidade": {
+     "nome": "Colheres",
+     "tipo": "numero",
+     "padrao": 4,
+     "min": 1,
+     "max": 6,
+     "inteiro": true
+    },
+    "pote": {
+     "nome": "Pote",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.33,
+      0.29
+     ]
+    },
+    "madeira": {
+     "nome": "Madeira escura",
+     "tipo": "cor",
+     "padrao": "walnut"
+    },
+    "madeiraClara": {
+     "nome": "Madeira clara",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "detergente": {
+   "nome": "Frasco de sabão",
+   "grupo": "Cozinha",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.06,
+    0.07,
+    0.18
+   ],
+   "ajustes": {
+    "modelo": {
+     "nome": "Modelo",
+     "tipo": "opcao",
+     "padrao": "pia",
+     "opcoes": {
+      "pia": "Detergente",
+      "lavabo": "Sabonete líquido"
+     }
+    },
+    "cor": {
+     "nome": "Cor (vazio: a do modelo)",
+     "tipo": "cor",
+     "padrao": null
+    }
+   }
+  },
+  "pano-prato": {
+   "nome": "Pano de prato",
+   "grupo": "Cozinha",
+   "apoio": "parede",
+   "posicao": "centro",
+   "tamanho": [
+    0.16,
+    0.03,
+    0.29
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.16,
+     "min": 0.1,
+     "max": 0.36
+    },
+    "comprimento": {
+     "nome": "Quanto desce na frente",
+     "tipo": "medida",
+     "padrao": 0.3,
+     "min": 0.15,
+     "max": 0.45
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.66,
+      0.6,
+      0.5
+     ]
+    }
+   }
+  },
+  "lava-seca": {
+   "nome": "Lava e seca",
+   "grupo": "Cozinha",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.6,
+    0.64,
+    0.83
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.6,
+     "min": 0.45,
+     "max": 0.7
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.85,
+     "min": 0.7,
+     "max": 1
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.61,
+     "min": 0.45,
+     "max": 0.75
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.76,
+      0.76,
+      0.75
+     ]
+    },
+    "aro": {
+     "nome": "Aro da porta",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.5,
+      0.51
+     ]
+    },
+    "botao": {
+     "nome": "Botão",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "gabinete-banheiro": {
+   "nome": "Gabinete com cuba",
+   "grupo": "Banheiro",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.06,
+    0.52,
+    0.66
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.06,
+     "min": 0.5,
+     "max": 2.4
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.51,
+     "min": 0.4,
+     "max": 0.65
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.85,
+     "min": 0.75,
+     "max": 0.95
+    },
+    "corpo": {
+     "nome": "Altura do gabinete",
+     "tipo": "medida",
+     "padrao": 0.34,
+     "min": 0.2,
+     "max": 0.6
+    },
+    "gavetas": {
+     "nome": "Gavetas",
+     "tipo": "numero",
+     "padrao": 2,
+     "min": 1,
+     "max": 3,
+     "inteiro": true
+    },
+    "cubas": {
+     "nome": "Cubas",
+     "tipo": "numero",
+     "padrao": 1,
+     "min": 1,
+     "max": 2,
+     "inteiro": true
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    },
+    "pedra": {
+     "nome": "Pedra",
+     "tipo": "cor",
+     "padrao": [
+      0.64,
+      0.625,
+      0.6
+     ]
+    },
+    "louca": {
+     "nome": "Cuba",
+     "tipo": "cor",
+     "padrao": "white"
+    },
+    "metal": {
+     "nome": "Torneira e puxadores",
+     "tipo": "cor",
+     "padrao": [
+      0.025,
+      0.025,
+      0.027
+     ]
+    }
+   }
+  },
+  "espelho-parede": {
+   "nome": "Espelho de parede",
+   "grupo": "Banheiro",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.03,
+    0.04,
+    0.93
+   ],
+   "giro": "de 90 em 90 graus",
+   "ajustes": {
+    "largura": {
+     "nome": "Largura do espelho",
+     "tipo": "medida",
+     "padrao": 1,
+     "min": 0.3,
+     "max": 2.4
+    },
+    "altura": {
+     "nome": "Altura do espelho",
+     "tipo": "medida",
+     "padrao": 0.9,
+     "min": 0.3,
+     "max": 1.8
+    },
+    "moldura": {
+     "nome": "Moldura",
+     "tipo": "cor",
+     "padrao": [
+      0.025,
+      0.025,
+      0.027
+     ]
+    }
+   }
+  },
+  "escovas": {
+   "nome": "Copo com escovas",
+   "grupo": "Banheiro",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.07,
+    0.07,
+    0.19
+   ],
+   "ajustes": {
+    "quantidade": {
+     "nome": "Escovas",
+     "tipo": "numero",
+     "padrao": 2,
+     "min": 0,
+     "max": 2,
+     "inteiro": true
+    },
+    "copo": {
+     "nome": "Copo",
+     "tipo": "cor",
+     "padrao": [
+      0.32,
+      0.36,
+      0.31
+     ]
+    },
+    "escova1": {
+     "nome": "Primeira escova",
+     "tipo": "cor",
+     "padrao": [
+      0.1,
+      0.25,
+      0.3
+     ]
+    },
+    "escova2": {
+     "nome": "Segunda escova",
+     "tipo": "cor",
+     "padrao": [
+      0.55,
+      0.22,
+      0.12
+     ]
+    }
+   }
+  },
+  "cesto-toalhas": {
+   "nome": "Cesto com toalhas",
+   "grupo": "Banheiro",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.3,
+    0.3,
+    0.36
+   ],
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.15,
+     "min": 0.14,
+     "max": 0.2
+    },
+    "altura": {
+     "nome": "Altura do cesto",
+     "tipo": "medida",
+     "padrao": 0.3,
+     "min": 0.22,
+     "max": 0.45
+    },
+    "toalhas": {
+     "nome": "Toalhas",
+     "tipo": "numero",
+     "padrao": 3,
+     "min": 0,
+     "max": 3,
+     "inteiro": true
+    },
+    "cesto": {
+     "nome": "Cesto",
+     "tipo": "cor",
+     "padrao": [
+      0.46,
+      0.35,
+      0.22
+     ]
+    },
+    "toalha": {
+     "nome": "Toalhas",
+     "tipo": "cor",
+     "padrao": [
+      0.72,
+      0.7,
+      0.66
+     ]
+    },
+    "destaque": {
+     "nome": "Toalha de destaque",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.35,
+      0.29
+     ]
+    }
+   }
+  },
+  "vaso-sanitario": {
+   "nome": "Vaso sanitário",
+   "grupo": "Banheiro",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.38,
+    0.68,
+    0.8
+   ],
+   "ajustes": {
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.687,
+     "min": 0.6,
+     "max": 0.76
+    },
+    "altura": {
+     "nome": "Altura da caixa",
+     "tipo": "medida",
+     "padrao": 0.79,
+     "min": 0.7,
+     "max": 0.95
+    },
+    "louca": {
+     "nome": "Louça",
+     "tipo": "cor",
+     "padrao": "white"
+    },
+    "assento": {
+     "nome": "Assento",
+     "tipo": "cor",
+     "padrao": "white"
+    },
+    "metal": {
+     "nome": "Botão",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "papeleira": {
+   "nome": "Papeleira",
+   "grupo": "Banheiro",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.14,
+    0.13,
+    0.1
+   ],
+   "ajustes": {
+    "metal": {
+     "nome": "Suporte",
+     "tipo": "cor",
+     "padrao": [
+      0.025,
+      0.025,
+      0.027
+     ]
+    },
+    "papel": {
+     "nome": "Papel",
+     "tipo": "cor",
+     "padrao": "white"
+    }
+   }
+  },
+  "box-banheiro": {
+   "nome": "Box de vidro",
+   "grupo": "Banheiro",
+   "apoio": "chao",
+   "posicao": "meio da linha do vidro",
+   "tamanho": [
+    2.35,
+    0.06,
+    2.03
+   ],
+   "giro": "de 90 em 90 graus",
+   "ajustes": {
+    "largura": {
+     "nome": "Largura do vão",
+     "tipo": "medida",
+     "padrao": 2.35,
+     "min": 1,
+     "max": 4
+    },
+    "vidro": {
+     "nome": "Largura do vidro",
+     "tipo": "medida",
+     "padrao": 1.28,
+     "min": 0.5,
+     "max": 2
+    },
+    "altura": {
+     "nome": "Altura do vidro",
+     "tipo": "medida",
+     "padrao": 2,
+     "min": 1.8,
+     "max": 2.3
+    },
+    "soleira": {
+     "nome": "Soleira de pedra",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "metal": {
+     "nome": "Perfis",
+     "tipo": "cor",
+     "padrao": [
+      0.025,
+      0.025,
+      0.027
+     ]
+    },
+    "pedra": {
+     "nome": "Soleira",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.585,
+      0.56
+     ]
+    }
+   }
+  },
+  "chuveiro": {
+   "nome": "Chuveiro",
+   "grupo": "Banheiro",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.24,
+    0.5,
+    1.15
+   ],
+   "ajustes": {
+    "altura": {
+     "nome": "Altura da ducha",
+     "tipo": "medida",
+     "padrao": 2.04,
+     "min": 1.9,
+     "max": 2.3
+    },
+    "braco": {
+     "nome": "Braço",
+     "tipo": "medida",
+     "padrao": 0.38,
+     "min": 0.25,
+     "max": 0.6
+    },
+    "raio": {
+     "nome": "Raio da ducha",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.07,
+     "max": 0.2
+    },
+    "registros": {
+     "nome": "Registros",
+     "tipo": "numero",
+     "padrao": 2,
+     "min": 1,
+     "max": 2,
+     "inteiro": true
+    },
+    "alturaRegistro": {
+     "nome": "Altura do registro",
+     "tipo": "medida",
+     "padrao": 1.02,
+     "min": 0.8,
+     "max": 1.3
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": [
+      0.025,
+      0.025,
+      0.027
+     ]
+    }
+   }
+  },
+  "nicho-banho": {
+   "nome": "Prateleira de banho",
+   "grupo": "Banheiro",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.6,
+    0.12,
+    0.22
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.6,
+     "min": 0.4,
+     "max": 1.2
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.08,
+     "max": 0.2
+    },
+    "pedra": {
+     "nome": "Pedra",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.585,
+      0.56
+     ]
+    },
+    "frascos": {
+     "nome": "Frascos",
+     "tipo": "numero",
+     "padrao": 3,
+     "min": 0,
+     "max": 3,
+     "inteiro": true
+    },
+    "frasco1": {
+     "nome": "Primeiro frasco",
+     "tipo": "cor",
+     "padrao": "gelo"
+    },
+    "frasco2": {
+     "nome": "Segundo frasco",
+     "tipo": "cor",
+     "padrao": [
+      0.36,
+      0.17,
+      0.06
+     ]
+    },
+    "frasco3": {
+     "nome": "Terceiro frasco",
+     "tipo": "cor",
+     "padrao": [
+      0.3,
+      0.36,
+      0.3
+     ]
+    }
+   }
+  },
+  "toalheiro": {
+   "nome": "Toalheiro",
+   "grupo": "Banheiro",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.64,
+    0.09,
+    0.61
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.62,
+     "min": 0.3,
+     "max": 1.2
+    },
+    "toalha": {
+     "nome": "Toalha",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "queda": {
+     "nome": "Comprimento da toalha",
+     "tipo": "medida",
+     "padrao": 0.62,
+     "min": 0.25,
+     "max": 0.8
+    },
+    "cor": {
+     "nome": "Toalha",
+     "tipo": "cor",
+     "padrao": [
+      0.68,
+      0.66,
+      0.61
+     ]
+    },
+    "metal": {
+     "nome": "Barra",
+     "tipo": "cor",
+     "padrao": [
+      0.025,
+      0.025,
+      0.027
+     ]
+    }
+   }
+  },
+  "guarda-corpo": {
+   "nome": "Guarda-corpo de vidro",
+   "grupo": "Varanda",
+   "apoio": "chao",
+   "posicao": "meio da borda da varanda",
+   "tamanho": [
+    4.6,
+    0.14,
+    1.1
+   ],
+   "giro": "de 90 em 90 graus",
+   "ajustes": {
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 4.6,
+     "min": 0.6,
+     "max": 12
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 1.1,
+     "min": 0.9,
+     "max": 1.4
+    },
+    "mureta": {
+     "nome": "Altura da mureta",
+     "tipo": "medida",
+     "padrao": 0.12,
+     "min": 0.05,
+     "max": 0.5
+    },
+    "cor": {
+     "nome": "Perfis",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.05,
+      0.052
+     ]
+    },
+    "pedra": {
+     "nome": "Pedra",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.49,
+      0.47
+     ]
+    }
+   }
+  },
+  "cadeira-corda": {
+   "nome": "Cadeira de corda",
+   "grupo": "Varanda",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.69,
+    0.58,
+    0.78
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.686,
+     "min": 0.6,
+     "max": 0.9
+    },
+    "altura": {
+     "nome": "Altura do encosto",
+     "tipo": "medida",
+     "padrao": 0.773,
+     "min": 0.7,
+     "max": 1
+    },
+    "estrutura": {
+     "nome": "Estrutura",
+     "tipo": "cor",
+     "padrao": "black"
+    },
+    "corda": {
+     "nome": "Corda",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.45,
+      0.36
+     ]
+    },
+    "estofado": {
+     "nome": "Assento",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.56,
+      0.48
+     ]
+    },
+    "almofada": {
+     "nome": "Almofada",
+     "tipo": "liga",
+     "padrao": true
+    },
+    "corAlmofada": {
+     "nome": "Cor da almofada",
+     "tipo": "cor",
+     "padrao": "sage"
+    }
+   }
+  },
+  "mesa-lateral": {
+   "nome": "Mesa lateral",
+   "grupo": "Varanda",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.4,
+    0.4,
+    0.45
+   ],
+   "apoiaObjetos": true,
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.2,
+     "min": 0.15,
+     "max": 0.35
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.452,
+     "min": 0.3,
+     "max": 0.7
+    },
+    "madeira": {
+     "nome": "Tampo",
+     "tipo": "cor",
+     "padrao": "oak"
+    },
+    "metal": {
+     "nome": "Pé",
+     "tipo": "cor",
+     "padrao": "black"
+    }
+   }
+  },
+  "xicara": {
+   "nome": "Xícara",
+   "grupo": "Varanda",
+   "apoio": "mesa",
+   "posicao": "centro",
+   "tamanho": [
+    0.07,
+    0.07,
+    0.07
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Xícara",
+     "tipo": "cor",
+     "padrao": "gelo"
+    },
+    "bebida": {
+     "nome": "Bebida",
+     "tipo": "cor",
+     "padrao": [
+      0.03,
+      0.015,
+      0.008
+     ]
+    }
+   }
+  }
+ },
+ "cores": {
+  "white": [
+   0.78,
+   0.76,
+   0.72
+  ],
+  "wall": [
+   0.72,
+   0.68,
+   0.61
+  ],
+  "sage": [
+   0.27,
+   0.32,
+   0.27
+  ],
+  "ceil": [
+   0.82,
+   0.81,
+   0.79
+  ],
+  "oak": [
+   0.45,
+   0.3,
+   0.175
+  ],
+  "walnut": [
+   0.2,
+   0.105,
+   0.055
+  ],
+  "lightOak": [
+   0.52,
+   0.36,
+   0.22
+  ],
+  "sheet": [
+   0.8,
+   0.78,
+   0.74
+  ],
+  "duvet": [
+   0.74,
+   0.715,
+   0.67
+  ],
+  "linen": [
+   0.62,
+   0.55,
+   0.45
+  ],
+  "charcoal": [
+   0.055,
+   0.055,
+   0.06
+  ],
+  "black": [
+   0.018,
+   0.018,
+   0.02
+  ],
+  "terracotta": [
+   0.46,
+   0.17,
+   0.085
+  ],
+  "mustard": [
+   0.52,
+   0.31,
+   0.08
+  ],
+  "steel": [
+   0.62,
+   0.61,
+   0.6
+  ],
+  "brass": [
+   0.7,
+   0.48,
+   0.22
+  ],
+  "vinho": [
+   0.35,
+   0.06,
+   0.04
+  ],
+  "marinho": [
+   0.05,
+   0.11,
+   0.2
+  ],
+  "areia": [
+   0.55,
+   0.5,
+   0.42
+  ],
+  "mata": [
+   0.08,
+   0.16,
+   0.11
+  ],
+  "ocre": [
+   0.5,
+   0.28,
+   0.06
+  ],
+  "grafite": [
+   0.03,
+   0.03,
+   0.035
+  ],
+  "gelo": [
+   0.62,
+   0.6,
+   0.56
+  ],
+  "ameixa": [
+   0.2,
+   0.09,
+   0.13
+  ],
+  "petroleo": [
+   0.12,
+   0.25,
+   0.3
+  ],
+  "tijolo": [
+   0.45,
+   0.2,
+   0.14
+  ]
+ },
+ "materiais": [
+  "wall",
+  "ceil",
+  "floor",
+  "wood",
+  "paint",
+  "matte",
+  "cotton",
+  "duvet",
+  "curtain",
+  "knit",
+  "rug",
+  "uphol",
+  "metal",
+  "plastic",
+  "gloss",
+  "leaf",
+  "soil",
+  "art1",
+  "art2",
+  "screen",
+  "tv",
+  "mirror",
+  "shade",
+  "bulb",
+  "panel",
+  "spot",
+  "stone",
+  "concrete",
+  "tileFloor",
+  "tileDeck",
+  "tileWall",
+  "subway",
+  "louca",
+  "shell",
+  "inox",
+  "towel",
+  "art3",
+  "art4",
+  "black"
+ ]
+}
