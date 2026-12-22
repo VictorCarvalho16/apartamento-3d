@@ -1,13 +1,12 @@
 // Pré-cálculo da iluminação global. Sem dependências: BVH + ray tracing em JS com worker_threads.
-// Uso: node tools/bake.mjs [planta] [qualidade]   (0.15 = rascunho, 1 = final)
+// Uso: node tools/bake.mjs [planta] [qualidade]   (0.15 = rascunho, 1 = final). Usa metade dos núcleos; para mudar, NUCLEOS=2 node tools/bake.mjs ...
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import os from 'node:os';
 import { buildScene } from '../src/scene.js';
 import { montarCasa, assinatura } from '../src/planta.js';
 import { MATS, G } from '../src/materials.js';
-import { split, abrirPlanta, mestre } from './luz.mjs';
+import { split, abrirPlanta, mestre, NUCLEOS } from './luz.mjs';
 
 const ID = isMainThread ? process.argv.slice(2).find((a) => !/^[\d.]+$/.test(a)) ?? 'apartamento' : null, casa = isMainThread ? abrirPlanta(ID) : montarCasa(workerData.planta);
 const { zones: ZONES, layers: NUM_SLOTS, grupos: NUM_GROUPS } = casa, CH = NUM_GROUPS * 3;
@@ -252,7 +251,7 @@ async function main() {
     }
   }
   console.log(`${scene.numTris} triângulos, atlas ${W}x${H}, ${count} texels, BVH em ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  const workers = Array.from({ length: os.availableParallelism() }, () => new Worker(new URL(import.meta.url), { workerData: { planta: casa.planta, bvh, tex, W, H, q, patches: scene.patches.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, two: !!MATS[p.mat].two })) } }));
+  const workers = Array.from({ length: NUCLEOS }, () => new Worker(new URL(import.meta.url), { workerData: { planta: casa.planta, bvh, tex, W, H, q, patches: scene.patches.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, two: !!MATS[p.mat].two })) } }));
   const run = (msg, label, total = N, chunk = 4096) => new Promise((res) => {
     let next = 0, busy = 0; const t = performance.now();
     const feed = (w) => { if (next < total) { busy++; w.postMessage({ ...msg, from: next, to: Math.min(total, next + chunk) }); next += chunk; } else if (!busy) { workers.forEach((x) => x.removeAllListeners('message')); console.log(`${label}: ${((performance.now() - t) / 1000).toFixed(1)}s`); res(); } };

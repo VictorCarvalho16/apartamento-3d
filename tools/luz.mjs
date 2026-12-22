@@ -9,6 +9,8 @@ import { buildScene } from '../src/scene.js';
 import { montarCasa } from '../src/planta.js';
 import { SCALES, shrink, packCodes, unpackCodes, encodeLayer, zoneRects } from '../src/luz.js';
 
+// metade dos núcleos por padrão, para o computador continuar utilizável
+export const NUCLEOS = Math.max(1, Number(process.env.NUCLEOS) || os.availableParallelism() >> 1);
 // cada planta tem seu mestre em tools/luz (a luz em .bin e a descrição em .json) e sua pasta em assets/luz
 export const mestre = (id, ext) => new URL(`./luz/${id}.${ext}`, import.meta.url);
 export const abrirPlanta = (id) => montarCasa(JSON.parse(readFileSync(new URL(`../plantas/${id}.json`, import.meta.url))));
@@ -86,7 +88,7 @@ function write({ px, scene, level, zone, codes, planta }) {
 }
 const pool = (jobs, common) => new Promise((res, rej) => { // no máximo 8 processos: cada um monta a própria cena
   const out = []; let next = 0, live = 0; const launch = () => { if (next >= jobs.length) { if (!live) res(out); return; } live++; const w = new Worker(new URL(import.meta.url), { workerData: { ...common, ...jobs[next++] } }); w.on('message', (m) => out.push(m)).on('error', rej).on('exit', () => { live--; launch(); }); };
-  for (let i = 0, n = Math.min(jobs.length, 8, os.availableParallelism()); i < n; i++) launch();
+  for (let i = 0, n = Math.min(jobs.length, 8, NUCLEOS); i < n; i++) launch();
 });
 
 export async function split(id) {
