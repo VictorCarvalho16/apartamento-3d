@@ -1,14 +1,12 @@
 // Carrega a luz por cômodo: primeiro os visíveis, depois os vizinhos. Acima do teto de memória, solta os que ficaram para trás.
-import { ZONES, PORTALS, NUM_SLOTS } from './layout.js';
 import { zoneRects } from './luz.js';
 
 const SLICE = 1.5e6, KEEP = 4; // bytes enviados à placa por quadro; segundos fora de vista antes de poder soltar um cômodo
-const near = ZONES.map((_, z) => PORTALS.flatMap((p) => (p.a === z ? [p.b] : p.b === z ? [p.a] : [])));
 
 export class LightLoader {
   constructor(renderer, level, memoryMB) {
-    this.R = renderer; this.level = level; this.limit = memoryMB * 1e6; this.saveData = !!navigator.connection?.saveData; this.next = 0; this.clock = 0; this.uploads = []; this.error = null;
-    this.rooms = ZONES.map((_, z) => ({ z, state: 'fora', got: 0, bytes: level.comodos[z].bytes, seen: -1e9, retry: 0, fails: 0, id: -1 }));
+    this.R = renderer; this.casa = renderer.casa; this.level = level; this.limit = memoryMB * 1e6; this.saveData = !!navigator.connection?.saveData; this.next = 0; this.clock = 0; this.uploads = []; this.error = null;
+    this.rooms = this.casa.zones.map((_, z) => ({ z, state: 'fora', got: 0, bytes: level.comodos[z].bytes, seen: -1e9, retry: 0, fails: 0, id: -1 }));
     this.worker = new Worker(new URL('./luz-worker.js', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => this._on(data);
     this.worker.onerror = (e) => { this.error = 'Não foi possível iniciar o carregamento da luz neste navegador.'; console.error(e.message ?? e); };
   }
@@ -18,7 +16,7 @@ export class LightLoader {
 
   _start(r) {
     const s = this.R.scene; r.state = 'baixando'; r.got = 0; r.id = this.next++; this.R.beginLight(r.z);
-    this.worker.postMessage({ type: 'load', id: r.id, url: new URL(`../assets/luz/${this.level.comodos[r.z].arquivo}`, import.meta.url).href, rects: zoneRects(s, r.z), W: s.atlasW, H: this.R.zoneH[r.z], slots: NUM_SLOTS });
+    this.worker.postMessage({ type: 'load', id: r.id, url: new URL(`../assets/luz/${this.casa.id}/${this.level.comodos[r.z].arquivo}`, import.meta.url).href, rects: zoneRects(s, r.z), W: s.atlasW, H: this.R.zoneH[r.z], slots: this.R.slots });
   }
   _on(m) {
     const r = this.rooms.find((q) => q.id === m.id); if (!r || r.state !== 'baixando') return;
@@ -33,10 +31,10 @@ export class LightLoader {
     // envio em fatias, para não estourar o tempo de um quadro; na tela de carregamento vai tudo de uma vez
     for (let left = all ? Infinity : SLICE; left > 0 && this.uploads.length;) {
       const u = this.uploads[0], W = R.scene.atlasW, H = R.zoneH[u.r.z], rows = Math.min(H - u.row, Math.max(1, Math.floor(left / (W * 4)))); R.uploadLight(u.r.z, u.layer, u.row, rows, u.tex); u.row += rows; left -= rows * W * 4; if (u.row < H) break;
-      this.uploads.shift(); this.worker.postMessage({ type: 'taken', id: u.id }); if (u.layer === NUM_SLOTS - 1) { R.finishLight(u.r.z); u.r.state = 'pronto'; u.r.fails = 0; this.error = null; }
+      this.uploads.shift(); this.worker.postMessage({ type: 'taken', id: u.id }); if (u.layer === R.slots - 1) { R.finishLight(u.r.z); u.r.state = 'pronto'; u.r.fails = 0; this.error = null; }
     }
     const busy = rooms.filter((r) => r.state === 'baixando').length, free = (z) => rooms[z].state === 'fora' && this.clock >= rooms[z].retry, wanted = (only ?? seen).find(free);
-    const pick = wanted ?? (this.saveData || only ? undefined : near[room].find((z) => free(z) && this._fits(z)));
+    const pick = wanted ?? (this.saveData || only ? undefined : this.casa.near[room].find((z) => free(z) && this._fits(z)));
     if (pick !== undefined && busy < (wanted !== undefined ? 2 : 1)) { this._trim(room, seen, R.lightBytes(pick)); this._start(rooms[pick]); } else this._trim(room, seen, 0);
   }
   _used() { return this.rooms.reduce((a, r) => a + (r.state === 'fora' ? 0 : this.R.lightBytes(r.z)), 0); }

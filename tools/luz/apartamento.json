@@ -1,0 +1,71 @@
+{
+ "assinatura": 3035500725,
+ "planta": "apartamento",
+ "cena": 2334219654,
+ "largura": 2048,
+ "altura": 1840,
+ "camadas": 10,
+ "qualidade": 1,
+ "comodos": [
+  {
+   "id": "quarto",
+   "luzes": [
+    "ceu",
+    "sol",
+    "teto",
+    "abajures",
+    "mesa",
+    "sala",
+    "jantar",
+    "luminaria",
+    "cozinha",
+    "tv"
+   ]
+  },
+  {
+   "id": "sala",
+   "luzes": [
+    "ceu",
+    "sol",
+    "sala",
+    "luminaria",
+    "jantar",
+    "cozinha",
+    "teto",
+    "abajures",
+    "banheiro",
+    "tv-sala"
+   ]
+  },
+  {
+   "id": "banheiro",
+   "luzes": [
+    "ceu",
+    "sol",
+    "banheiro",
+    "sala",
+    "jantar",
+    "cozinha",
+    "luminaria",
+    "teto",
+    "abajures",
+    "tv-sala"
+   ]
+  },
+  {
+   "id": "varanda",
+   "luzes": [
+    "ceu",
+    "sol",
+    "sala",
+    "luminaria",
+    "jantar",
+    "cozinha",
+    "teto",
+    "abajures",
+    "banheiro",
+    "tv-sala"
+   ]
+  }
+ ]
+}

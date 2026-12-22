@@ -8,6 +8,7 @@ export const C = {
   oak: [0.45, 0.3, 0.175], walnut: [0.2, 0.105, 0.055], lightOak: [0.52, 0.36, 0.22],
   sheet: [0.8, 0.78, 0.74], duvet: [0.74, 0.715, 0.67], linen: [0.62, 0.55, 0.45], charcoal: [0.055, 0.055, 0.06],
   black: [0.018, 0.018, 0.02], terracotta: [0.46, 0.17, 0.085], mustard: [0.52, 0.31, 0.08], steel: [0.62, 0.61, 0.6], brass: [0.7, 0.48, 0.22],
+  vinho: [0.35, 0.06, 0.04], marinho: [0.05, 0.11, 0.2], areia: [0.55, 0.5, 0.42], mata: [0.08, 0.16, 0.11], ocre: [0.5, 0.28, 0.06], grafite: [0.03, 0.03, 0.035], gelo: [0.62, 0.6, 0.56], ameixa: [0.2, 0.09, 0.13], petroleo: [0.12, 0.25, 0.3], tijolo: [0.45, 0.2, 0.14],
 };
 
 export const ridge = (n) => Math.pow(1 - Math.min(1, Math.sqrt(n * n + 0.012)), 3); // crista suave, sem quina
@@ -32,7 +33,7 @@ export function book(b, w, h, t, col, fns) { // deitado: w(x) h(z) t(y)
     b.box([-w / 2 + 0.003, 0.003, -h / 2 + 0.004], [w / 2 - 0.004, t - 0.003, h / 2 - 0.004], M.matte, [0.7, 0.65, 0.54]);
   });
 }
-export const BOOKC = [[0.35, 0.06, 0.04], [0.05, 0.11, 0.2], [0.55, 0.5, 0.42], [0.08, 0.16, 0.11], [0.5, 0.28, 0.06], [0.03, 0.03, 0.035], [0.62, 0.6, 0.56], [0.2, 0.09, 0.13], [0.12, 0.25, 0.3], [0.45, 0.2, 0.14]];
+export const BOOKC = [C.vinho, C.marinho, C.areia, C.mata, C.ocre, C.grafite, C.gelo, C.ameixa, C.petroleo, C.tijolo];
 
 export function bookRow(b, x, y, z0, z1, depth) { // livros em pé, lombada para -x
   let z = z0, i = 0;
@@ -70,22 +71,22 @@ export function leaf(b, p, az, el, len, wid, tint, seg = 8, droop = 1.1) {
   }, 6, seg, M.leaf, col, { uv01: true, dens: 70, eps: 0.02 });
 }
 
-export function plant(b, px = 2.0, pz = -2.03, wall = -1, k = 1) { // wall: lado Z da parede mais próxima
-  b.with(T.move(px, 0, pz), () => {
-    b.lathe([[0.0005, 0.02], [0.125, 0.02], [0.135, 0.03], [0.165, 0.3], [0.168, 0.33], [0.155, 0.332], [0.15, 0.29]], 40, M.matte, [0.62, 0.58, 0.52], { crease: 1.1 });
+export function plant(b, k = 1, pote = [0.62, 0.58, 0.52], folha = [0.065, 0.16, 0.045]) { // o canto das paredes fica em +X e -Z: as folhas encolhem desse lado
+  b.with(T.move(0, 0, 0), () => {
+    b.lathe([[0.0005, 0.02], [0.125, 0.02], [0.135, 0.03], [0.165, 0.3], [0.168, 0.33], [0.155, 0.332], [0.15, 0.29]], 40, M.matte, pote, { crease: 1.1 });
     b.lathe([[0.1535, 0.29], [0.0005, 0.297]], 24, M.soil, [0.05, 0.032, 0.02]);
     b.lathe([[0.12, 0], [0.12, 0.02]], 24, M.wood, C.walnut);
   });
   const stems = [[0.02, 0.01, 1.22, 0.05, 0.02], [-0.05, 0.03, 0.95, -0.1, 0.09], [0.03, -0.04, 0.78, 0.06, -0.07]];
   let i = 0;
   for (const [ox, oz, H, lx, lz] of stems) {
-    const at = (t) => [px + ox + lx * t * t + 0.012 * Math.sin(t * 7), 0.28 + H * t, pz + oz + lz * t * t + 0.012 * Math.cos(t * 6)];
+    const at = (t) => [ox + lx * t * t + 0.012 * Math.sin(t * 7), 0.28 + H * t, oz + lz * t * t + 0.012 * Math.cos(t * 6)];
     b.tube(Array.from({ length: 12 }, (_, k) => at(k / 11)), (t) => 0.011 - 0.006 * t, 8, M.matte, [0.16, 0.1, 0.055]);
     const n = Math.round(H * 15 * k);
     for (let k = 0; k < n; k++, i++) {
-      const t = lerp(0.36, 1, k / (n - 1)), p = at(t), az = i * 2.399 + 0.5, toWall = Math.max(0, Math.cos(az)) + Math.max(0, wall * Math.sin(az));
+      const t = lerp(0.36, 1, k / (n - 1)), p = at(t), az = i * 2.399 + 0.5, toWall = Math.max(0, Math.cos(az)) + Math.max(0, -Math.sin(az));
       const L = lerp(0.27, 0.17, t) * (1 - 0.28 * toWall) * (0.85 + 0.3 * b.rnd());
-      leaf(b, V.add(p, [Math.cos(az) * 0.015, 0, Math.sin(az) * 0.015]), az, lerp(0.35, 1.05, t) + 0.35 * toWall, L, L * 0.56, [0.065, 0.16, 0.045], 9);
+      leaf(b, V.add(p, [Math.cos(az) * 0.015, 0, Math.sin(az) * 0.015]), az, lerp(0.35, 1.05, t) + 0.35 * toWall, L, L * 0.56, folha, 9);
     }
   }
 }
@@ -93,7 +94,8 @@ export function plant(b, px = 2.0, pz = -2.03, wall = -1, k = 1) { // wall: lado
 // ---------- paredes com vãos. face: +1 ou -1 (lado para onde a parede olha); vãos: [a0, a1, y0, y1]
 function wall(put, face, a0, a1, h, holes) {
   const seg = (p, q, y0, y1) => { if (q - p > 1e-4 && y1 - y0 > 1e-4) put(p, q, y0, y1); };
-  let a = a0; for (const [p, q, y0, y1] of holes) { seg(a, p, 0, h); seg(p, q, 0, y0); seg(p, q, y1, h); a = q; } seg(a, a1, 0, h);
+  // acima da porta sai junto; abaixo e acima da janela ficam para o fim. Mudar a ordem invalida a luz já calculada
+  let a = a0; const late = []; for (const [p, q, y0, y1] of holes) { seg(a, p, 0, h); if (y0 > 0) late.push([p, q, 0, y0], [p, q, y1, h]); else seg(p, q, y1, h); a = q; } seg(a, a1, 0, h); for (const l of late) seg(...l);
 }
 export const wallZ = (b, z, face, x0, x1, h, holes, mat, tint, o = {}) => wall((p, q, y0, y1) => (face > 0
   ? b.quad([p, y0, z], [q - p, 0, 0], [0, y1 - y0, 0], mat, tint, { ...o, uv0: [p - x0, y0] }) : b.quad([q, y0, z], [p - q, 0, 0], [0, y1 - y0, 0], mat, tint, { ...o, uv0: [x1 - q, y0] })), face, x0, x1, h, holes);
@@ -135,8 +137,9 @@ export function frameX(b, x, za, zb, y0, y1, t, tint, d = 0.03) { // quadro de e
 }
 export const baseboard = (b, a, c) => b.box(a, c, M.paint, C.white, { r: 0.004, k: 1, skip: '-y' });
 export const crown = (b, a, c) => b.box(a, c, M.paint, C.ceil, { r: 0.02, k: 3, skip: '+y' });
-export function plate(b, x, y, z, s) { const f = (e, g) => (s > 0 ? [z + e, z + g] : [z - g, z - e]), [a, c] = f(0, 0.008), [d, e] = f(0.008, 0.013), sk = s > 0 ? '-z' : '+z';
-  b.box([x - 0.036, y - 0.058, a], [x + 0.036, y + 0.058, c], M.plastic, C.white, { r: 0.004, skip: sk }); b.box([x - 0.013, y - 0.025, d], [x + 0.013, y + 0.025, e], M.plastic, C.white, { r: 0.002, k: 1, skip: sk }); }
+export function plate(b, x, y, z, s, verso = false) { // verso: desenha também o fundo da tecla
+  const f = (e, g) => (s > 0 ? [z + e, z + g] : [z - g, z - e]), [a, c] = f(0, 0.008), [d, e] = f(0.008, 0.013), sk = s > 0 ? '-z' : '+z';
+  b.box([x - 0.036, y - 0.058, a], [x + 0.036, y + 0.058, c], M.plastic, C.white, { r: 0.004, skip: sk }); b.box([x - 0.013, y - 0.025, d], [x + 0.013, y + 0.025, e], M.plastic, C.white, { r: 0.002, k: 1, skip: verso ? '' : sk }); }
 
 export function curtainPanel(b, x, y1, za, zb, folds, seed, mat, tint, dens = 65) {
   const at = (u, v) => {

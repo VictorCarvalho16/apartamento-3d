@@ -1,15 +1,16 @@
 // Pré-cálculo da iluminação global. Sem dependências: BVH + ray tracing em JS com worker_threads.
-// Uso: node tools/bake.mjs [qualidade]   (0.15 = rascunho, 1 = final)
+// Uso: node tools/bake.mjs [planta] [qualidade]   (0.15 = rascunho, 1 = final)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import os from 'node:os';
 import { buildScene } from '../src/scene.js';
-import { LIGHTS, ZONES, NUM_SLOTS, AIR, SKYLIGHTS, SUN_DIR } from '../src/layout.js';
-import { MATS, NUM_GROUPS, G } from '../src/materials.js';
-import { split } from './luz.mjs';
+import { montarCasa, assinatura } from '../src/planta.js';
+import { MATS, G } from '../src/materials.js';
+import { split, abrirPlanta, mestre } from './luz.mjs';
 
-const CH = NUM_GROUPS * 3;
+const ID = isMainThread ? process.argv.slice(2).find((a) => !/^[\d.]+$/.test(a)) ?? 'apartamento' : null, casa = isMainThread ? abrirPlanta(ID) : montarCasa(workerData.planta);
+const { zones: ZONES, layers: NUM_SLOTS, grupos: NUM_GROUPS } = casa, CH = NUM_GROUPS * 3;
 const shared = (T, n) => new T(new SharedArrayBuffer(n * T.BYTES_PER_ELEMENT));
 
 // ------------------------------------------------------------------ BVH (SAH com bins)
@@ -128,7 +129,7 @@ function workerMain() {
   const radical = (b) => { b = (b << 16) | (b >>> 16); b = ((b & 0x55555555) << 1) | ((b & 0xAAAAAAAA) >>> 1); b = ((b & 0x33333333) << 2) | ((b & 0xCCCCCCCC) >>> 2); b = ((b & 0x0F0F0F0F) << 4) | ((b & 0xF0F0F0F0) >>> 4); b = ((b & 0x00FF00FF) << 8) | ((b & 0xFF00FF00) >>> 8); return (b >>> 0) * 2.3283064365386963e-10; };
   const fr = (x) => x - Math.floor(x);
   const sky = (y) => (y > 0 ? 1.5 - 0.75 * Math.min(1, y * 1.6) : 0.75);
-  const sd = SUN_DIR, EPS = 1.5e-3;
+  const sd = casa.sunDir, EPS = 1.5e-3;
   let X, Y, Z, nx, ny, nz, tx, ty, tz, bx, by, bz;
   const basis = () => { const s = nz >= 0 ? 1 : -1, a = -1 / (s + nz), b = nx * ny * a; tx = 1 + s * nx * nx * a; ty = s * b; tz = -s * nx; bx = b; by = s + ny * ny * a; bz = -ny; };
   let dX, dY, dZ;
@@ -142,20 +143,24 @@ function workerMain() {
   const setT = (i, side) => { const o = i * 3; nx = nrm[o] * side; ny = nrm[o + 1] * side; nz = nrm[o + 2] * side; X = pos[o] + nx * EPS; Y = pos[o + 1] + ny * EPS; Z = pos[o + 2] + nz * EPS; basis(); };
 
   // base perpendicular à direção de cada luz, para sortear pontos na superfície dela
-  const lights = LIGHTS.map((L) => { const d = L.d ?? [0, -1, 0], u = Math.abs(d[1]) < 0.9 ? [-d[2], 0, d[0]] : [1, 0, 0], l = Math.hypot(...u); let U = u.map((x) => x / l); const k = U[0] * d[0] + U[1] * d[1] + U[2] * d[2]; U = U.map((x, i) => x - k * d[i]); const m = Math.hypot(...U); U = U.map((x) => x / m);
+  const lights = casa.lights.map((L) => { const d = L.d ?? [0, -1, 0], u = Math.abs(d[1]) < 0.9 ? [-d[2], 0, d[0]] : [1, 0, 0], l = Math.hypot(...u); let U = u.map((x) => x / l); const k = U[0] * d[0] + U[1] * d[1] + U[2] * d[2]; U = U.map((x, i) => x - k * d[i]); const m = Math.hypot(...U); U = U.map((x) => x / m);
     return { k: 1, ...L, d, U, W: [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], mask: L.zones.reduce((a, z) => a | (1 << z), 0) }; });
+  // ponto ao ar livre: a abertura ou área aberta mais próxima, que diz para que lado fica o céu. Dentro de um cômodo devolve null
+  const rooms = ZONES.filter((q) => !q.externo).map((q) => Float64Array.from([q.lo[0], -1, q.lo[2], q.hi[0], q.hi[1] + 1, q.hi[2]]));
+  const away = ([p, r]) => Math.hypot(Math.max(p[0] - X, 0, X - r[0]), Math.max(p[1] - Y, 0, Y - r[1]), Math.max(p[2] - Z, 0, Z - r[2]));
+  const openAt = (zone) => { if (!ZONES[zone].externo && rooms.some((b) => within(b, X, Y, Z))) return null; let best = null, d = ZONES[zone].externo ? Infinity : 0.03; for (const o of casa.abertos) { const e = away(o.box); if (e < d) { d = e; best = o; } } return best; };
   function directLight(i, out, wt) {
     const r1 = rnd(), r2 = rnd(), zone = zoneT[i], N = (n, min) => Math.max(min, n * q | 0); let acc = 0;
-    if (X > 2.396) { // do lado de fora ou no vão da janela: hemisfério inteiro
-      const nS = N(72, 8); for (let k = 0; k < nS; k++) { cosDir(fr((k + 0.5) / nS + r1), fr(radical(k) + r2)); if (dX > 0 && !trace(X, Y, Z, dX, dY, dZ, 1e4, true)) acc += sky(dY); }
+    const open = openAt(zone); if (open) { // do lado de fora ou no vão da janela: hemisfério inteiro
+      const nS = N(72, 8); for (let k = 0; k < nS; k++) { cosDir(fr((k + 0.5) / nS + r1), fr(radical(k) + r2)); if ((open.eixo ? dZ : dX) * open.s > 0 && !trace(X, Y, Z, dX, dY, dZ, 1e4, true)) acc += sky(dY); }
       acc /= nS;
-    } else for (const O of SKYLIGHTS) {
-      if (!O.zones.includes(zone)) continue; const nS = N(O.zones[0] === zone ? 72 : 36, 8), A = (O.y1 - O.y0) * (O.z1 - O.z0); let a = 0;
+    } else for (const O of casa.skylights) {
+      if (!O.zones.includes(zone)) continue; const nS = N(O.zones[0] === zone ? 72 : 36, 8), A = (O.y[1] - O.y[0]) * (O.a[1] - O.a[0]); let a = 0;
       for (let k = 0; k < nS; k++) {
-        const y = O.y0 + (O.y1 - O.y0) * fr((k + 0.5) / nS + r1), z = O.z0 + (O.z1 - O.z0) * fr(radical(k) + r2);
-        const x = O.x - X, dy = y - Y, dz = z - Z, d2 = x * x + dy * dy + dz * dz, d = Math.sqrt(d2), c = (x * nx + dy * ny + dz * nz) / d;
-        if (c <= 0) continue;
-        const w = c * (x / d) / Math.max(d2, 0.01); if (!trace(X, Y, Z, x / d, dy / d, dz / d, 1e4, true)) a += w * sky(dy / d);
+        const y = O.y[0] + (O.y[1] - O.y[0]) * fr((k + 0.5) / nS + r1), t = O.a[0] + (O.a[1] - O.a[0]) * fr(radical(k) + r2);
+        const x = (O.eixo ? t : O.c) - X, dy = y - Y, dz = (O.eixo ? O.c : t) - Z, out = (O.eixo ? dz : x) * O.s, d2 = x * x + dy * dy + dz * dz, d = Math.sqrt(d2), c = (x * nx + dy * ny + dz * nz) / d;
+        if (c <= 0 || out <= 0) continue;
+        const w = c * (out / d) / Math.max(d2, 0.01); if (!trace(X, Y, Z, x / d, dy / d, dz / d, 1e4, true)) a += w * sky(dy / d);
       }
       acc += a * A / nS / PI;
     }
@@ -179,8 +184,9 @@ function workerMain() {
     }
   }
   // pontos dentro das paredes (faces encostadas nelas) enxergariam o sol direto
-  const air = Float64Array.from(AIR.flat(2));
-  const outside = (x, y, z) => { for (let i = 0; i < air.length; i += 6) if (x >= air[i] && x <= air[i + 3] && y >= air[i + 1] && y <= air[i + 4] && z >= air[i + 2] && z <= air[i + 5]) return false; return true; };
+  const air = Float64Array.from(casa.ar.flat(2)), solid = Float64Array.from(casa.solido.flat(2));
+  const within = (b, x, y, z) => { for (let i = 0; i < b.length; i += 6) if (x >= b[i] && x <= b[i + 3] && y >= b[i + 1] && y <= b[i + 4] && z >= b[i + 2] && z <= b[i + 5]) return true; return false; };
+  const outside = (x, y, z) => !within(air, x, y, z) && within(solid, x, y, z);
   function sunAt(jit) {
     const c = nx * sd[0] + ny * sd[1] + nz * sd[2]; if (c <= 0) return 0;
     let s = 0; for (let k = 0; k < 4; k++) { const a = (rnd() - 0.5) * jit, b = (rnd() - 0.5) * jit; const x = X + tx * a + bx * b, y = Y + ty * a + by * b, z = Z + tz * a + bz * b; if (!outside(x, y, z) && !trace(x, y, z, sd[0], sd[1], sd[2], 1e4, true)) s++; } return c * s / 4 / PI;
@@ -191,7 +197,9 @@ function workerMain() {
     for (let k = 0; k < n; k++) {
       cosDir(fr((k + 0.5) / n + r1), fr(radical(k) + r2)); let ox = X, oy = Y, oz = Z;
       if (!trace(ox, oy, oz, dX, dY, dZ, 1e4, false)) continue;
-      if (tmat[hI] === MIR && !hBack) { ox = X + dX * hT + 1e-3; oy = Y + dY * hT; oz = Z + dZ * hT; dX = -dX; if (!trace(ox, oy, oz, dX, dY, dZ, 1e4, false)) continue; }
+      if (tmat[hI] === MIR && !hBack) { // reflete na normal do espelho
+        const e = hI * 9, a = tri[e + 4] * tri[e + 8] - tri[e + 5] * tri[e + 7], b = tri[e + 5] * tri[e + 6] - tri[e + 3] * tri[e + 8], c = tri[e + 3] * tri[e + 7] - tri[e + 4] * tri[e + 6], l = Math.hypot(a, b, c), d = 2 * (dX * a + dY * b + dZ * c) / (l * l), g = -Math.sign(d) * 1e-3 / l;
+        ox = X + dX * hT + a * g; oy = Y + dY * hT + b * g; oz = Z + dZ * hT + c * g; dX -= d * a; dY -= d * b; dZ -= d * c; if (!trace(ox, oy, oz, dX, dY, dZ, 1e4, false)) continue; }
       const m = tmat[hI]; if (hBack && !twoS[m]) { back++; continue; }
       if (countOnly) continue;
       const w0 = 1 - hU - hV, o = hI * 6, u = tuv[o] * w0 + tuv[o + 2] * hU + tuv[o + 4] * hV, v = tuv[o + 1] * w0 + tuv[o + 3] * hU + tuv[o + 5] * hV;
@@ -227,7 +235,7 @@ function rgb9e5(r, g, b) {
   const f = (x) => Math.min(511, Math.floor(Math.max(0, x) / d + 0.5)); return ((e << 27) | (f(b) << 18) | (f(g) << 9) | f(r)) >>> 0;
 }
 async function main() {
-  const q = parseFloat(process.argv[2] ?? '1'), t0 = performance.now(), scene = buildScene(), W = scene.atlasW, H = scene.atlasH, N = W * H;
+  const q = parseFloat(process.argv.slice(2).find((a) => /^[\d.]+$/.test(a)) ?? '1'), t0 = performance.now(), scene = buildScene(casa), W = scene.atlasW, H = scene.atlasH, N = W * H;
   const bvh = buildBVH(scene);
   const tex = { pos: shared(Float32Array, N * 3), nrm: shared(Float32Array, N * 3), matT: shared(Uint8Array, N).fill(255), zoneT: shared(Uint8Array, N), tmp: shared(Float32Array, N * CH), valid: shared(Uint8Array, N), direct: shared(Float32Array, N * NUM_GROUPS), sun: shared(Float32Array, N), src: shared(Float32Array, N * CH), dst: shared(Float32Array, N * CH) };
   let count = 0;
@@ -244,7 +252,7 @@ async function main() {
     }
   }
   console.log(`${scene.numTris} triângulos, atlas ${W}x${H}, ${count} texels, BVH em ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  const workers = Array.from({ length: os.availableParallelism() }, () => new Worker(new URL(import.meta.url), { workerData: { bvh, tex, W, H, q, patches: scene.patches.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, two: !!MATS[p.mat].two })) } }));
+  const workers = Array.from({ length: os.availableParallelism() }, () => new Worker(new URL(import.meta.url), { workerData: { planta: casa.planta, bvh, tex, W, H, q, patches: scene.patches.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, two: !!MATS[p.mat].two })) } }));
   const run = (msg, label, total = N, chunk = 4096) => new Promise((res) => {
     let next = 0, busy = 0; const t = performance.now();
     const feed = (w) => { if (next < total) { busy++; w.postMessage({ ...msg, from: next, to: Math.min(total, next + chunk) }); next += chunk; } else if (!busy) { workers.forEach((x) => x.removeAllListeners('message')); console.log(`${label}: ${((performance.now() - t) / 1000).toFixed(1)}s`); res(); } };
@@ -284,14 +292,15 @@ async function main() {
   for (let s = 0; s < NUM_SLOTS; s++) {
     const o = 16 + s * N * 4; let prev = 0;
     for (let k = 0; k < N; k++) {
-      let v = 0; if (tex.matT[k] !== 255) { const g = ZONES[tex.zoneT[k]].slots[s], d = tex.direct[k * NUM_GROUPS + g], c = k * CH + g * 3; v = q8(rgb9e5(d + ind[c], d + ind[c + 1], d + ind[c + 2])); }
+      let v = 0; if (tex.matT[k] !== 255) { const g = ZONES[tex.zoneT[k]].slots[s]; if (g >= 0) { const d = tex.direct[k * NUM_GROUPS + g], c = k * CH + g * 3; v = q8(rgb9e5(d + ind[c], d + ind[c + 1], d + ind[c + 2])); } }
       const r = (v - prev) | 0, z = (r << 1) ^ (r >> 31); prev = v; for (let b = 0; b < 4; b++) data[o + b * N + k] = z >>> (8 * b);
     }
   }
-  const gz = gzipSync(data, { level: q < 0.5 ? 1 : 6 }); writeFileSync(new URL('./luz-mestre.bin', import.meta.url), gz);
+  const gz = gzipSync(data, { level: q < 0.5 ? 1 : 6 }); mkdirSync(new URL('./luz/', import.meta.url), { recursive: true }); writeFileSync(mestre(ID, 'bin'), gz);
+  writeFileSync(mestre(ID, 'json'), JSON.stringify({ planta: ID, assinatura: assinatura(casa.planta), cena: scene.hash, largura: W, altura: H, camadas: NUM_SLOTS, qualidade: q, comodos: ZONES.map((r) => ({ id: r.id, luzes: r.slots.map((g) => ['ceu', 'sol'][g] ?? casa.circuitos.find((k) => k.grupo === g)?.id ?? null) })) }, null, 1));
   // médias por grupo e zona, úteis para calibrar exposição
-  for (const [z, zone] of ZONES.entries()) console.log(zone.name, Object.entries(G).map(([n, g]) => { let s = 0, c = 0; for (let k = 0; k < N; k += 7) if (tex.matT[k] !== 255 && tex.zoneT[k] === z) { s += tex.direct[k * NUM_GROUPS + g] + ind[k * CH + g * 3 + 1]; c++; } return `${n} ${(s / c).toExponential(1)}`; }).join(' '));
-  console.log(`tools/luz-mestre.bin: ${(gz.length / 1e6).toFixed(1)} MB, total ${((performance.now() - t0) / 1000).toFixed(0)}s`);
-  await split();
+  for (const [z, zone] of ZONES.entries()) console.log(zone.name, [...Object.entries(G), ...casa.circuitos.map((k) => [k.id, k.grupo])].map(([n, g]) => { let s = 0, c = 0; for (let k = 0; k < N; k += 7) if (tex.matT[k] !== 255 && tex.zoneT[k] === z) { s += tex.direct[k * NUM_GROUPS + g] + ind[k * CH + g * 3 + 1]; c++; } return `${n} ${(s / c).toExponential(1)}`; }).join(' '));
+  console.log(`tools/luz/${ID}.bin: ${(gz.length / 1e6).toFixed(1)} MB, total ${((performance.now() - t0) / 1000).toFixed(0)}s`);
+  await split(ID);
 }
 if (isMainThread) await main(); else workerMain();

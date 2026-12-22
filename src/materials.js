@@ -1,12 +1,12 @@
 // Camadas do array de texturas (geradas em textures.js)
 export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14 };
 export const NUM_LAYERS = 15;
-// Grupos de luz: cada um é calculado em separado, então pode ser ligado e desligado em tempo real.
-export const G = { SKY: 0, SUN: 1, CEIL: 2, BED: 3, DESK: 4, TV: 5, LIV: 6, LAMP: 7, DIN: 8, KIT: 9, BATH: 10, TV2: 11 };
-export const NUM_GROUPS = 12;
+// Grupos de luz: o céu, o sol e, a partir de FIRST, um por circuito da planta. Cada um é calculado em separado, então liga e desliga em tempo real.
+export const G = { SKY: 0, SUN: 1 }, FIRST = 2;
 export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE: 6 };
 
-// p: [largura, altura, desencontro, rejunte] da cerâmica, ou [altura] da cúpula
+// p: [largura, altura, desencontro, rejunte] da cerâmica
+// quem brilha usa a cor do circuito da peça; emit: -1 usa a do monitor do computador
 // tile: metros por repetição · two: visível dos dois lados · noBlock: ignorado pelos raios · thin: folha translúcida
 const def = [
   ['wall', { layer: LAYER.PLASTER, tile: 0.42, rough: 0.85, nrm: 0.13 }],
@@ -29,19 +29,12 @@ const def = [
   ['art1', { layer: LAYER.ART1, tile: 1, rough: 0.55, nrm: 0 }],
   ['art2', { layer: LAYER.ART2, tile: 1, rough: 0.55, nrm: 0 }],
   ['screen', { layer: LAYER.SCREEN, tile: 1, rough: 0.25, nrm: 0, special: SP.EMIT, emit: -1 }],
-  ['tv', { layer: LAYER.PLAIN, tile: 1, rough: 0.2, nrm: 0, special: SP.TV, emit: G.TV }],
+  ['tv', { layer: LAYER.PLAIN, tile: 1, rough: 0.2, nrm: 0, special: SP.TV }],
   ['mirror', { layer: LAYER.PLAIN, tile: 1, rough: 0.02, nrm: 0, special: SP.MIRROR }],
-  ['shade', { layer: LAYER.COTTON, tile: 0.18, rough: 0.95, nrm: 0.5, special: SP.SHADE, emit: G.BED, two: true, p: [0.194, 0, 0, 0] }],
-  ['bulbBed', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.BED, noBlock: true }],
-  ['ceilLamp', { layer: LAYER.PLAIN, tile: 1, rough: 0.3, nrm: 0, special: SP.EMIT, emit: G.CEIL }],
-  ['bulbDesk', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.DESK, noBlock: true }],
-  ['shadeL', { layer: LAYER.COTTON, tile: 0.18, rough: 0.95, nrm: 0.5, special: SP.SHADE, emit: G.LAMP, two: true, p: [0.263, 0, 0, 0] }],
-  ['bulbL', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.LAMP, noBlock: true }],
-  ['bulbD', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.DIN, noBlock: true }],
-  ['spotL', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.LIV }],
-  ['spotK', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.KIT }],
-  ['spotB', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, emit: G.BATH }],
-  ['tv2', { layer: LAYER.PLAIN, tile: 1, rough: 0.2, nrm: 0, special: SP.TV, emit: G.TV2 }],
+  ['shade', { layer: LAYER.COTTON, tile: 0.18, rough: 0.95, nrm: 0.5, special: SP.SHADE, two: true }],
+  ['bulb', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT, noBlock: true }],
+  ['panel', { layer: LAYER.PLAIN, tile: 1, rough: 0.3, nrm: 0, special: SP.EMIT }],
+  ['spot', { layer: LAYER.PLAIN, tile: 1, rough: 0.4, nrm: 0, special: SP.EMIT }],
   ['stone', { layer: LAYER.STONE, tile: 1.7, rough: 0.16, nrm: 0.02 }],
   ['concrete', { layer: LAYER.CONCRETE, tile: 2.3, rough: 0.72, nrm: 0.25 }],
   ['tileFloor', { layer: LAYER.CONCRETE, tile: 1.6, rough: 0.34, nrm: 0.06, special: SP.TILE, p: [0.6, 0.6, 0, 0.0016] }],

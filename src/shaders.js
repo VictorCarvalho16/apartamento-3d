@@ -1,5 +1,4 @@
-import { MATS, NUM_GROUPS, G, SP } from './materials.js';
-import { SUN_DIR, NUM_SLOTS } from './layout.js';
+import { MATS, SP } from './materials.js';
 const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
 const vec = (a) => `vec${a.length}(${a.map(f).join(',')})`;
 
@@ -56,9 +55,9 @@ vec3 outside(vec3 d){
 
 // ---------------------------------------------------------------- programa principal
 export const MAIN_VS = `#version 300 es
-layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec2 aLM;layout(location=3) in vec3 aN;layout(location=4) in uint aM;layout(location=5) in vec3 aT;
-uniform mat4 uVP;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;out vec2 vLM;out vec3 vT;flat out int vM;
-void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=aT*aT;vM=int(aM);gl_Position=uVP*vec4(aP,1);}`;
+layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec2 aLM;layout(location=3) in vec3 aN;layout(location=4) in uvec2 aM;layout(location=5) in vec4 aT; // aM: material e circuito de luz; aT: cor e altura relativa
+uniform mat4 uVP;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
+void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=vec4(aT.rgb*aT.rgb,aT.a);vM=int(aM.x);vG=int(aM.y);gl_Position=uVP*vec4(aP,1);}`;
 
 const ENV = `
 uniform samplerCube uEnv;uniform vec3 uEye,uB0,uB1,uPR; // caixa e sonda do cômodo
@@ -80,17 +79,17 @@ vec3 tvPic(vec2 u,float t){ // mar ao pôr do sol
   c=mix(hor*.75,top*.55,pow((hz-u.y)/hz,.5));c*=.55+.75*n;float gl=exp(-pow((u.x-.62)*mix(9.,3.5,(hz-u.y)/hz),2.));c+=vec3(1.6,.8,.35)*gl*smoothstep(.5,.85,n);}
  return c;}`;
 
-// q: nível de qualidade (taps, bumps)
-export const MAIN_FS = (q) => `#version 300 es
+// q: nível de qualidade (taps, bumps); casa: número de circuitos e de camadas de luz e direção do sol
+export const MAIN_FS = (q, casa) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
-in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec3 vT;flat in int vM;out vec4 oC;
+in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir;uniform mat4 uSunM;uniform vec2 uRes;
-uniform vec3 uSunC,uTVG;uniform vec2 uSunS;uniform float uSunL;uniform vec3 uE[${NUM_GROUPS}];uniform float uTime;uniform int uMirOn;
+uniform vec3 uSunC,uTVG;uniform vec2 uSunS;uniform float uSunL;uniform vec3 uE[${casa.grupos}];uniform float uTime;uniform int uMirOn;
 ${ENV}${OUTPUT}${NOISE}${TV_GLSL}
 const vec4 MA[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.layer, 1 / m.tile, m.rough, m.metal])).join(',')});
 const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.nrm, m.special, m.emit, m.sheen])).join(',')});
 const vec4 MC[${MATS.length}]=vec4[](${MATS.map((m) => vec(m.p)).join(',')});
-const vec3 SD=${vec(SUN_DIR)};
+const vec3 SD=${vec(casa.sunDir)};
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
 float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.)return 0.;vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
  if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;float a=0.;for(int i=0;i<${q.taps};i++)a+=texture(uSun,vec4(s.xy+${q.taps > 1 ? 'PD[i]*uSunS' : 'vec2(0)'},uSunL,s.z));return a/${q.taps}.*c;}
@@ -98,7 +97,7 @@ void main(){
  vec4 A=MA[vM],B=MB[vM];int sp=int(B.y+.5);vec3 V=normalize(uEye-vP),Ng=normalize(vN);
  if(sp==${SP.MIRROR}&&uMirOn==1){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
  if(dot(Ng,V)<0.&&!gl_FrontFacing)Ng=-Ng;
- vec2 uv=vUV*A.y;vec3 tint=vT;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
+ vec2 uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
  if(sp==${SP.FLOOR}){ // réguas de madeira: cada uma com veio, tom e desgaste próprios
   const vec2 S=vec2(1.32,.192);vec2 p=vP.xz+7.;float row=floor(p.y/S.y);p.x+=h21(vec2(row,3.))*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=vec2(p.x-id.x*S.x,p.y-row*S.y);
   float r=h21(id),r2=h21(id+37.);uv=(l+vec2(r*13.,r2*17.))*A.y;if(r2>.5)uv.x=-uv.x;
@@ -117,7 +116,7 @@ void main(){
  float metal=A.w;if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
  vec3 dN=fwidth(Ng);rough=sqrt(clamp(rough*rough+min(dot(dN,dN)*.5,.18),0.,1.));
  float NV=max(dot(N,V),.02);
- vec3 L=texture(uSum,vLM).rgb;if(uTVG.x>0.)L+=texture(uLM,vec3(vLM,${NUM_SLOTS - 1}.)).rgb*uTVG;
+ vec3 L=texture(uSum,vLM).rgb;if(uTVG.x>0.)L+=texture(uLM,vec3(vLM,${casa.layers - 1}.)).rgb*uTVG;
  // relevo fino reage à direção da luz usando a sonda da sala
  vec3 eg=textureLod(uEnv,Ng,5.).rgb;float le=lum(eg)+1e-5,occ=clamp(lum(L)/le,0.,1.);${q.bumps ? 'vec3 en=textureLod(uEnv,N,5.).rgb;L*=clamp(pow((lum(en)+1e-5)/le,1.25),.55,1.6);' : ''}
  float sv=uSunC.x>0.?sunVis(Ng):0.;vec3 sunL=vec3(0);float snl=max(dot(N,SD),0.);
@@ -128,8 +127,8 @@ void main(){
  vec3 c=alb*L*(1.-metal)*(1.-FE)+env*FE;
  if(sv>0.){vec3 H=normalize(V+SD);float a=rough*rough,a2=a*a,nh=max(dot(N,H),0.),d=nh*nh*(a2-1.)+1.;float D=a2/(3.14159*d*d),k=a*.5,vv=.25/((NV*(1.-k)+k)*(snl*(1.-k)+k));c+=sunL*(F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.))*min(D*vv,20.);}
  if(B.w>0.)c+=alb*L*B.w*pow(1.-NV,3.)*1.6;
- if(sp==${SP.EMIT}||sp==${SP.SHADE}){int g=int(B.z);if(g<0)c+=ta.rgb*2.*vT*uE[0];else{vec3 e=uE[g];if(sp==${SP.SHADE}){float h=clamp(vUV.y/MC[vM].x,0.,1.);e*=.62+.6*exp(-pow((h-.42)*2.4,2.));}c+=e*vT*ta.rgb*2.;}}
- if(sp==${SP.TV}){int g=int(B.z);if(uE[g].x>0.)c+=tvPic(vUV,uTime+float(g)*31.)*uE[g];}
+ if(sp==${SP.EMIT}||sp==${SP.SHADE}){vec3 e=uE[B.z<0.?0:vG];if(sp==${SP.SHADE})e*=.62+.6*exp(-pow((vT.a-.42)*2.4,2.));c+=e*vT.rgb*ta.rgb*2.;}
+ if(sp==${SP.TV}){if(uE[vG].x>0.)c+=tvPic(vUV,uTime+float(vG)*31.)*uE[vG];}
  oC=vec4(enc(c),1);}`;
 
 export const DEPTH_VS = `#version 300 es
@@ -144,8 +143,8 @@ export const PANO_FS = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;${OUTSIDE}
 void main(){vec2 q=(vUV*2.-1.)*vec2(5.,3.2);q=sign(q)*(exp2(abs(q))-1.)*vec2(.32,.42);oC=vec4(outside(normalize(vec3(1.,q.y*sqrt(1.+q.x*q.x),q.x))),1);}`;
 export const SKY_FS = `#version 300 es
-precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform vec3 uMode;uniform sampler2DArray uPano;${OUTPUT}
-void main(){vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;d.x=max(d.x,1e-3*length(d));vec2 q=vec2(d.z/d.x,d.y/length(d.xz));q=sign(q)*log2(abs(q)/vec2(.32,.42)+1.)/vec2(5.,3.2);vec2 u=clamp(q*.5+.5,.001,.999);
+precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform vec3 uMode;uniform vec2 uDir;uniform sampler2DArray uPano;${OUTPUT} // uDir: para onde a fachada olha
+void main(){vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;d=vec3(dot(d.xz,uDir),d.y,dot(d.xz,vec2(-uDir.y,uDir.x)));d.x=max(d.x,1e-3*length(d));vec2 q=vec2(d.z/d.x,d.y/length(d.xz));q=sign(q)*log2(abs(q)/vec2(.32,.42)+1.)/vec2(5.,3.2);vec2 u=clamp(q*.5+.5,.001,.999);
  vec3 c=vec3(0);for(int i=0;i<3;i++)if(uMode[i]>.001)c+=texture(uPano,vec3(u,float(i))).rgb*uMode[i];oC=vec4(enc(c*uSkyK),1);}`;
 
 export const GLASS_VS = `#version 300 es
@@ -155,9 +154,9 @@ precision highp float;in vec3 vP;out vec4 oC;uniform vec2 uC;uniform float uK;${
 void main(){vec3 V=normalize(uEye-vP),N=uC.y<.5?vec3(1,0,0):vec3(0,0,1);if(dot(N,V)<0.)N=-N;float F=.05+.95*pow(1.-dot(N,V),5.);vec3 p=clamp(vP+N*.06,uB0+.02,uB1-.02),r=textureLod(uEnv,boxDir(p,reflect(-V,N)),0.).rgb;oC=vec4(enc(r)*F,F+uK);}`;
 
 // soma as camadas de luz em uma só textura; só roda quando alguma luz muda (a TV pisca, então fica à parte)
-export const SUM_FS = `#version 300 es
-precision highp float;precision highp sampler2DArray;out vec4 oC;uniform sampler2DArray uLM;uniform vec3 uG[${NUM_SLOTS}];uniform vec3 uAvg;uniform float uK; // uAvg: luz média, usada até o cômodo carregar
-void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec3 c=vec3(0);for(int g=0;g<${NUM_SLOTS - 1};g++)if(uG[g].x>0.)c+=texelFetch(uLM,ivec3(p,g),0).rgb*uG[g];oC=vec4(mix(uAvg,c,uK),1);}`;
+export const SUM_FS = (layers) => `#version 300 es
+precision highp float;precision highp sampler2DArray;out vec4 oC;uniform sampler2DArray uLM;uniform vec3 uG[${layers}];uniform vec3 uAvg;uniform float uK; // uAvg: luz média, usada até o cômodo carregar
+void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec3 c=vec3(0);for(int g=0;g<${layers - 1};g++)if(uG[g].x>0.)c+=texelFetch(uLM,ivec3(p,g),0).rgb*uG[g];oC=vec4(mix(uAvg,c,uK),1);}`;
 
 // pré-filtragem GGX da sonda
 export const FILTER_FS = `#version 300 es

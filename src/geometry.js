@@ -37,11 +37,15 @@ export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) /
 export const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- transformações (funções ponto -> ponto) ----------
+// .n leva a normal junto; funções sem .n (que curvam a peça) têm a normal calculada por diferenças em emit()
+const rigid = (f, n = f) => { f.n = n; return f; };
 export const T = {
-  move: (x, y, z) => (p) => [p[0] + x, p[1] + y, p[2] + z],
-  rotX: (a) => { const c = Math.cos(a), s = Math.sin(a); return (p) => [p[0], c * p[1] - s * p[2], s * p[1] + c * p[2]]; },
-  rotY: (a) => { const c = Math.cos(a), s = Math.sin(a); return (p) => [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]]; },
-  rotZ: (a) => { const c = Math.cos(a), s = Math.sin(a); return (p) => [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]]; },
+  move: (x, y, z) => rigid((p) => [p[0] + x, p[1] + y, p[2] + z], (n) => n),
+  rotX: (a) => { const c = Math.cos(a), s = Math.sin(a); return rigid((p) => [p[0], c * p[1] - s * p[2], s * p[1] + c * p[2]]); },
+  rotY: (a) => { const c = Math.cos(a), s = Math.sin(a); return rigid((p) => [c * p[0] + s * p[2], p[1], -s * p[0] + c * p[2]]); },
+  rotZ: (a) => { const c = Math.cos(a), s = Math.sin(a); return rigid((p) => [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]]); },
+  scale: (k) => rigid((p) => [p[0] * k, p[1] * k, p[2] * k], (n) => n),
+  flip: (axis) => rigid((p) => { const q = p.slice(); q[axis] = -q[axis]; return q; }), // espelha: troca esquerda e direita
 };
 
 const cumulative = (n, dist) => {
@@ -54,7 +58,7 @@ const cumulative = (n, dist) => {
 };
 
 export class Builder {
-  constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; }
+  constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; this.group = 0; this.part = -1; }
   rnd() { return hash(this.seed++); }
   with(fns, body) { const k = Array.isArray(fns) ? fns : [fns]; this.stack.push(...k); body(); this.stack.length -= k.length; }
 
@@ -63,12 +67,17 @@ export class Builder {
     const st = this.stack, n = (nu + 1) * (nv + 1);
     if (st.length) {
       const f = (p) => { for (let i = st.length - 1; i >= 0; i--) p = st[i](p); return p; };
-      const e = 1e-4;
-      for (let i = 0; i < n; i++) {
+      const e = 1e-4, solid = st.every((t) => t.n);
+      if (solid) for (let i = 0; i < n * 3; i += 3) {
+        let q = [P[i], P[i + 1], P[i + 2]], m = [N[i], N[i + 1], N[i + 2]];
+        for (let k = st.length - 1; k >= 0; k--) { q = st[k](q); m = st[k].n(m); }
+        P.set(q, i); N.set(m, i);
+      } else for (let i = 0; i < n; i++) {
         const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = f(p);
         const c = [0, 1, 2].map((k) => { const a = p.slice(), b = p.slice(); a[k] += e; b[k] -= e; return V.sub(f(a), f(b)); });
         const nn = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]];
-        const m = V.norm(V.add(V.add(V.mul(V.cross(c[1], c[2]), nn[0]), V.mul(V.cross(c[2], c[0]), nn[1])), V.mul(V.cross(c[0], c[1]), nn[2])));
+        const x = V.cross(c[1], c[2]), hand = V.dot(c[0], x) < 0 ? -1 : 1; // peça espelhada: a normal não pode virar para dentro
+        const m = V.mul(V.norm(V.add(V.add(V.mul(x, nn[0]), V.mul(V.cross(c[2], c[0]), nn[1])), V.mul(V.cross(c[0], c[1]), nn[2]))), hand);
         P.set(q, i * 3); N.set(m, i * 3);
       }
     }
@@ -79,7 +88,7 @@ export class Builder {
     for (const j of [0, midV, nv]) { const [s, l] = cumulative(nu, (a, b) => d(j * w + a, j * w + b)); if (l > lu) { su = s; lu = l; } }
     for (const i of [0, midU, nu]) { const [s, l] = cumulative(nv, (a, b) => d(a * w + i, b * w + i)); if (l > lv) { sv = s; lv = l; } }
     const q = (l) => Math.max(2, Math.ceil(Math.round(l * dens * 100) / 100) + 1);
-    this.patches.push({ nu, nv, P, N, UV, su, sv, w: q(lu), h: q(lv), lu, lv, mat, tint, zone: this.zone });
+    this.patches.push({ nu, nv, P, N, UV, su, sv, w: q(lu), h: q(lv), lu, lv, mat, tint, zone: this.zone, group: this.group, part: this.part });
   }
 
   quad(o, eu, ev, mat, tint, { nu = 1, nv = 1, uv01 = false, uv0 = [0, 0], dens } = {}) {
@@ -208,6 +217,7 @@ export class Builder {
     }), seg, mat, tint, { dens, crease: 3 }));
   }
 
+  // zone: cômodo · group: circuito de luz de quem brilha · part: elemento da planta a que a superfície pertence
   // Empacota os retângulos no atlas (uma faixa horizontal por zona) e gera buffers finais.
   finish(atlasW, matList, zones, codes) {
     // pode ser chamado de novo com outros códigos (ver luz.js): parte sempre das medidas originais e devolve retângulos novos
@@ -252,7 +262,7 @@ export class Builder {
             const n16 = Math.round(p.N[q * 3 + c] * 32767); b[by + c * 2] = n16 & 255; b[by + c * 2 + 1] = (n16 >> 8) & 255;
             b[by + 8 + c] = Math.round(Math.sqrt(Math.min(1, p.tint[c])) * 255);
           }
-          b[by + 6] = p.mat;
+          b[by + 6] = p.mat; b[by + 7] = p.group; b[by + 11] = Math.round(255 * j / p.nv); // último: altura relativa, usada pela cúpula acesa
         }
         // orienta os triângulos de acordo com as normais
         let s = 0;
@@ -265,7 +275,7 @@ export class Builder {
           idx.set(s >= 0 ? [a, a + 1, a + w + 1, a, a + w + 1, a + w] : [a, a + w + 1, a + 1, a, a + w, a + w + 1], k); k += 6;
         }
         v0 += w * (p.nv + 1);
-        for (const n of [p.x, p.y, p.w, p.h, p.mat]) hashv = Math.imul(hashv ^ n, 16777619);
+        for (const n of [p.x, p.y, p.w, p.h, p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
       }
       return [start, k - start];
     }));

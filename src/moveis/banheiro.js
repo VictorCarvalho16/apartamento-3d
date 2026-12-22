@@ -1,0 +1,176 @@
+// Peças do banheiro: bancada com cuba, espelho, louças, box de vidro, chuveiro e acessórios.
+import { T, noise2, lerp } from '../geometry.js';
+import { M } from '../materials.js';
+import { C, loft, subdivBox } from '../parts.js';
+import { peca, medida, numero, cor, liga } from './campos.js';
+
+const PRETO = [0.025, 0.025, 0.027], PEDRA = [0.6, 0.585, 0.56], LOUCA = 'white';
+
+// ---------- bancada suspensa: gavetões, tampo de pedra com rodabanca, cuba de apoio e torneira
+function cuba(b, x, y, z, k, louca, metal) { // k encolhe a cuba quando a bancada é pequena
+  const s = (dy, rx, rz, n) => [y + dy, x, z, rx * k, rz * k, n], q = { dens: 70 };
+  loft(b, [s(0, 0.12, 0.17, 2.6), s(0.02, 0.14, 0.195, 2.7), s(0.07, 0.16, 0.225, 2.8), s(0.12, 0.17, 0.24, 2.9)], 48, 10, M.louca, louca, q);
+  loft(b, [s(0.12, 0.17, 0.24, 2.9), s(0.124, 0.166, 0.236, 2.9), s(0.12, 0.161, 0.231, 2.9)], 48, 4, M.louca, louca, q);
+  loft(b, [s(0.12, 0.161, 0.231, 2.9), s(0.075, 0.15, 0.215, 2.8), s(0.035, 0.12, 0.175, 2.6), s(0.02, 0.06, 0.09, 2.2), s(0.018, 0.002, 0.002, 2)], 48, 14, M.louca, louca, q);
+  b.with(T.move(x, y + 0.019, z), () => b.lathe([[0.024, 0], [0.022, 0.004], [0.0005, 0.005]], 18, M.metal, C.steel));
+  b.with(T.move(0.055, y, z), () => {
+    b.lathe([[0.024, 0], [0.024, 0.008], [0.015, 0.01], [0.015, 0.25]], 20, M.matte, metal);
+    b.tube([[0, 0.24, 0], [0.06, 0.25, 0], [0.12, 0.248, 0], [0.135, 0.235, 0], [0.137, 0.222, 0]], 0.011, 12, M.matte, metal, { caps: true });
+    b.tube([[0, 0.25, 0], [0, 0.27, 0], [0, 0.285, 0.035]], 0.006, 8, M.matte, metal, { caps: true });
+  });
+}
+const gabinete = peca('Gabinete com cuba', 'Banheiro', {
+  frente: 'leste',
+  campos: {
+    largura: medida('Largura', 1.06, 0.5, 2.4), profundidade: medida('Profundidade', 0.51, 0.4, 0.65), altura: medida('Altura', 0.85, 0.75, 0.95),
+    corpo: medida('Altura do gabinete', 0.34, 0.2, 0.6), gavetas: numero('Gavetas', 2, 1, 3, true), cubas: numero('Cubas', 1, 1, 2, true),
+    madeira: cor('Madeira', 'lightOak'), pedra: cor('Pedra', [0.64, 0.625, 0.6]), louca: cor('Cuba', LOUCA), metal: cor('Torneira e puxadores', PRETO),
+  },
+  topo: (p) => p.altura,
+  ocupa: (p) => [[0, -p.largura / 2 - 0.01, p.profundidade + 0.01, p.largura / 2 + 0.01]],
+  monta(b, p) {
+    const y = p.altura, y1 = y - 0.03, y0 = y1 - p.corpo, w = p.largura / 2, v = w - 0.01, x = p.profundidade - 0.03, g = p.corpo / p.gavetas, o = { r: 0.002, k: 1 };
+    b.box([0, y0, -v], [x, y1, v], M.wood, p.madeira, { ...o, skip: '-x' });
+    for (let i = 0; i < p.gavetas; i++) {
+      const a = y0 + g * i + 0.002, c = y0 + g * (i + 1) - 0.002;
+      b.box([x, a, 0.002 - v], [x + 0.018, c, v - 0.002], M.wood, p.madeira, { ...o, grain: 2 });
+      b.box([x + 0.034, c - 0.045, -0.14], [x + 0.043, c - 0.036, 0.14], M.matte, p.metal, { r: 0.003 });
+      for (const z of [-0.12, 0.12]) b.box([x + 0.017, c - 0.044, z - 0.004], [x + 0.036, c - 0.037, z + 0.004], M.matte, p.metal);
+    }
+    b.box([0, y1, -w], [x + 0.03, y, w], M.stone, p.pedra, { r: 0.003, k: 1, skip: '-x', dens: 90 });
+    b.box([0, y, -w], [0.015, y + 0.08, w], M.stone, p.pedra, { r: 0.002, k: 1, skip: '-x-y' });
+    const n = Math.max(1, Math.min(p.cubas, Math.floor(p.largura / 0.6))), k = Math.min(1, (p.profundidade - 0.17) / 0.34, (p.largura / n - 0.1) / 0.48); // duas cubas só a partir de 1,20 m
+    for (let i = 0; i < n; i++) cuba(b, 0.11 + 0.17 * k, y, (i - (n - 1) / 2) * p.largura / n, k, p.louca, p.metal);
+  },
+});
+
+const espelho = peca('Espelho de parede', 'Banheiro', {
+  frente: 'leste', apoio: 'parede',
+  campos: { largura: medida('Largura do espelho', 1, 0.3, 2.4), altura: medida('Altura do espelho', 0.9, 0.3, 1.8), moldura: cor('Moldura', PRETO) }, // a moldura soma 1,4 cm de cada lado
+  espelhos: (p) => [{ n: 'x', s: 1, c: 0.03, a: [-p.largura / 2, p.largura / 2], y: [-p.altura / 2, p.altura / 2] }],
+  monta(b, p) {
+    const w = p.largura / 2, h = p.altura / 2, f = 0.014, F = (y0, z0, y1, z1) => b.box([0, y0, z0], [0.036, y1, z1], M.matte, p.moldura, { r: 0.003, k: 1, skip: '-x' });
+    b.quad([0.03, -h, w], [0, 0, -2 * w], [0, 2 * h, 0], M.mirror, [0.9, 0.9, 0.9]);
+    F(-h - f, -w - f, h + f, -w); F(-h - f, w, h + f, w + f); F(-h - f, -w, -h, w); F(h, -w, h + f, w);
+  },
+});
+
+// ---------- objetos
+const escovas = peca('Copo com escovas', 'Banheiro', {
+  apoio: 'mesa',
+  campos: { quantidade: numero('Escovas', 2, 0, 2, true), copo: cor('Copo', [0.32, 0.36, 0.31]), escova1: cor('Primeira escova', [0.1, 0.25, 0.3]), escova2: cor('Segunda escova', [0.55, 0.22, 0.12]) },
+  monta(b, p) {
+    b.lathe([[0.0005, 0], [0.032, 0.001], [0.034, 0.1], [0.03, 0.1], [0.028, 0.01]], 24, M.matte, p.copo, { crease: 1.2 });
+    for (const [x, z, c] of [[0.02, 0.012, p.escova1], [-0.015, -0.018, p.escova2]].slice(0, p.quantidade)) {
+      b.tube([[x * 0.4, 0.012, z * 0.4], [x * 1.5, 0.17, z * 1.5]], 0.0036, 7, M.plastic, c);
+      b.box([x * 1.55 - 0.004, 0.165, z * 1.55 - 0.005], [x * 1.55 + 0.008, 0.19, z * 1.55 + 0.005], M.plastic, C.white, { r: 0.002 });
+    }
+  },
+});
+
+const cesto = peca('Cesto com toalhas', 'Banheiro', {
+  campos: {
+    raio: medida('Raio', 0.15, 0.14, 0.2), altura: medida('Altura do cesto', 0.3, 0.22, 0.45), toalhas: numero('Toalhas', 3, 0, 3, true),
+    cesto: cor('Cesto', [0.46, 0.35, 0.22]), toalha: cor('Toalhas', [0.72, 0.7, 0.66]), destaque: cor('Toalha de destaque', [0.3, 0.35, 0.29]),
+  },
+  ocupa: (p) => [[-p.raio, -p.raio, p.raio, p.raio]],
+  monta(b, p) {
+    const r = p.raio, h = p.altura, n = p.toalhas, d = n > 1 ? r - 0.095 : 0;
+    b.lathe([[0.0005, 0.003], [r - 0.02, 0.003], [r, h * 0.4], [r - 0.005, h], [r - 0.015, h], [r - 0.015, 0.04]], 34, M.knit, p.cesto, { crease: 1.1 });
+    for (let i = 0; i < n; i++) { // rolos em pé, abertos para fora
+      const a = i * 6.3 / n, s = d ? 0.15 : 0;
+      b.with([T.move(d * Math.cos(a), h, d * Math.sin(a)), T.rotX(s * Math.sin(a)), T.rotZ(-s * Math.cos(a))], () => b.lathe([[0.046, -0.14], [0.052, 0.04], [0.044, 0.058], [0.0005, 0.05]], 20, M.towel, i === 1 ? p.destaque : p.toalha, { crease: 2 }));
+    }
+  },
+});
+
+// ---------- vaso com caixa acoplada
+const vaso = peca('Vaso sanitário', 'Banheiro', {
+  campos: { profundidade: medida('Profundidade', 0.687, 0.6, 0.76), altura: medida('Altura da caixa', 0.79, 0.7, 0.95), louca: cor('Louça', LOUCA), assento: cor('Assento', LOUCA), metal: cor('Botão', 'steel') },
+  ocupa: (p) => [[-0.19, 0, 0.19, p.profundidade]],
+  monta(b, p) {
+    const q = { dens: 60 }, H = p.altura, z0 = 0.153, k = (p.profundidade - z0) / 0.534; // a bacia estica a partir da caixa
+    const s = (y, z, rx, rz, n) => [y, 0, z0 + (z - z0) * k, rx, rz * k, n];
+    loft(b, [s(0, 0.36, 0.12, 0.24, 2.6), s(0.03, 0.36, 0.118, 0.235, 2.6), s(0.16, 0.37, 0.12, 0.235, 2.4), s(0.28, 0.4, 0.155, 0.255, 2.3), s(0.36, 0.415, 0.178, 0.262, 2.3), s(0.39, 0.42, 0.182, 0.265, 2.3)], 48, 18, M.louca, p.louca, q);
+    loft(b, [s(0.39, 0.42, 0.182, 0.265, 2.3), s(0.396, 0.42, 0.18, 0.263, 2.3), s(0.396, 0.42, 0.13, 0.2, 2.2)], 48, 6, M.louca, p.louca, q);
+    // assento e tampa fechados
+    loft(b, [s(0.398, 0.42, 0.18, 0.262, 2.3), s(0.404, 0.42, 0.185, 0.267, 2.3), s(0.414, 0.42, 0.185, 0.267, 2.3)], 48, 5, M.louca, p.assento, q);
+    loft(b, [s(0.417, 0.42, 0.184, 0.266, 2.3), s(0.428, 0.42, 0.184, 0.266, 2.3), s(0.437, 0.42, 0.172, 0.25, 2.3), s(0.441, 0.42, 0.1, 0.15, 2.2), s(0.442, 0.42, 0.002, 0.002, 2)], 48, 14, M.louca, p.assento, q);
+    subdivBox(b, [-0.185, 0.38, 0.012], [0.185, H - 0.03, 0.18], 0.03, M.louca, p.louca, 10); subdivBox(b, [-0.192, H - 0.028, 0.008], [0.192, H, 0.188], 0.011, M.louca, p.louca, 10);
+    b.box([-0.1, 0.1, 0.012], [0.1, 0.38, 0.2], M.louca, p.louca, { r: 0.03, k: 3 });
+    b.with(T.move(0, H, 0.095), () => b.lathe([[0.024, 0], [0.024, 0.004], [0.0005, 0.005]], 22, M.metal, p.metal));
+  },
+});
+
+const papeleira = peca('Papeleira', 'Banheiro', { // origem na altura do suporte, no meio do rolo
+  frente: 'norte', apoio: 'parede',
+  campos: { metal: cor('Suporte', PRETO), papel: cor('Papel', 'white') },
+  monta(b, p) {
+    b.tube([[-0.07, 0, 0], [-0.07, 0, -0.075], [-0.06, 0, -0.08], [0.06, 0, -0.08]], 0.006, 8, M.matte, p.metal, { caps: true });
+    b.with([T.move(-0.05, 0, -0.08), T.rotZ(-Math.PI / 2)], () => b.lathe([[0.02, 0], [0.052, 0], [0.052, 0.1], [0.02, 0.1]], 28, M.cotton, p.papel, { crease: 0.6 }));
+  },
+});
+
+// ---------- box: vidro fixo encostado na parede de -X e passagem livre até a outra (use "espelhado" para inverter)
+const vaoBox = (p) => { const x0 = -p.largura / 2; return [x0, x0 + Math.min(p.vidro, p.largura - 0.5), -x0]; }; // sobra sempre 50 cm para entrar
+const box = peca('Box de vidro', 'Banheiro', {
+  campos: {
+    largura: medida('Largura do vão', 2.35, 1, 4), vidro: medida('Largura do vidro', 1.28, 0.5, 2), altura: medida('Altura do vidro', 2, 1.8, 2.3),
+    soleira: liga('Soleira de pedra', true), metal: cor('Perfis', PRETO), pedra: cor('Soleira', PEDRA),
+  },
+  ocupa: (p) => { const [a, c] = vaoBox(p); return [[a, -0.02, c + 0.01, 0.02]]; },
+  vidros: (p) => { const [a, c] = vaoBox(p); return [{ eixo: 'z', c: 0, a: [a, c], y: [0.03, p.altura], k: 0.03 }]; },
+  monta(b, p) {
+    const [x0, x, x1] = vaoBox(p), h = p.altura;
+    b.box([x0, 0, -0.012], [x, 0.03, 0.012], M.matte, p.metal, { skip: '-y-x' }); b.box([x0, h, -0.012], [x, h + 0.025, 0.012], M.matte, p.metal, { skip: '-x' });
+    b.box([x - 0.008, 0.03, -0.01], [x + 0.01, h, 0.01], M.matte, p.metal); b.box([x0, 0.03, -0.01], [x0 + 0.02, h, 0.01], M.matte, p.metal, { skip: '-x' });
+    b.tube([[x, h + 0.012, 0], [x1, h + 0.012, 0]], 0.009, 8, M.matte, p.metal);
+    if (p.soleira) b.box([x + 0.01, 0, -0.03], [x1, 0.012, 0.03], M.stone, p.pedra, { r: 0.002, k: 1, skip: '-y' });
+  },
+});
+
+const chuveiro = peca('Chuveiro', 'Banheiro', { // origem no chão, junto à parede
+  frente: 'leste',
+  campos: {
+    altura: medida('Altura da ducha', 2.04, 1.9, 2.3), braco: medida('Braço', 0.38, 0.25, 0.6), raio: medida('Raio da ducha', 0.12, 0.07, 0.2),
+    registros: numero('Registros', 2, 1, 2, true), alturaRegistro: medida('Altura do registro', 1.02, 0.8, 1.3), metal: cor('Metal', PRETO),
+  },
+  monta(b, p) {
+    const y = p.altura, x = p.braco, r = p.raio, v = p.alturaRegistro;
+    b.tube([[0, y + 0.06, 0], [x - 0.18, y + 0.08, 0], [x - 0.02, y + 0.08, 0], [x, y + 0.06, 0], [x, y + 0.02, 0]], 0.01, 10, M.matte, p.metal);
+    b.with(T.move(x, y, 0), () => b.lathe([[0.0005, 0], [r, 0], [r + 0.002, 0.006], [r - 0.005, 0.012], [0.02, 0.02], [0.012, 0.03]], 40, M.matte, p.metal, { crease: 1 }));
+    for (let i = 0; i < p.registros; i++) b.with([T.move(0, v + 0.18 * i, 0), T.rotZ(-Math.PI / 2)], () => b.lathe([[0.04, 0], [0.04, 0.008], [0.02, 0.01], [0.02, 0.05], [0.0005, 0.052]], 26, M.matte, p.metal));
+    b.box([0.04, v - 0.01, -0.005], [0.05, v + 0.01, 0.06], M.matte, p.metal, { r: 0.003 });
+  },
+});
+
+const nicho = peca('Prateleira de banho', 'Banheiro', { // origem na face de cima da pedra
+  apoio: 'parede',
+  campos: {
+    largura: medida('Largura', 0.6, 0.4, 1.2), profundidade: medida('Profundidade', 0.12, 0.08, 0.2), pedra: cor('Pedra', PEDRA), frascos: numero('Frascos', 3, 0, 3, true),
+    frasco1: cor('Primeiro frasco', 'gelo'), frasco2: cor('Segundo frasco', [0.36, 0.17, 0.06]), frasco3: cor('Terceiro frasco', [0.3, 0.36, 0.3]),
+  },
+  monta(b, p) {
+    const w = p.largura, d = p.profundidade;
+    b.box([-w / 2, -0.02, 0], [w / 2, 0, d], M.stone, p.pedra, { r: 0.003, k: 1, skip: '-z' });
+    for (const [x, h, c] of [[-0.35, 0.2, p.frasco1], [-0.11 / 0.6, 0.17, p.frasco2], [0.05 / 0.6, 0.12, p.frasco3]].slice(0, p.frascos)) b.with(T.move(x * w, 0, d / 2), () => b.lathe([[0.0005, 0], [0.032, 0.001], [0.032, h - 0.03], [0.014, h - 0.018], [0.014, h], [0.0005, h + 0.001]], 22, M.gloss, c, { crease: 0.8 }));
+  },
+});
+
+const toalheiro = peca('Toalheiro', 'Banheiro', { // origem na altura da barra
+  frente: 'oeste', apoio: 'parede',
+  campos: { largura: medida('Largura', 0.62, 0.3, 1.2), toalha: liga('Toalha', true), queda: medida('Comprimento da toalha', 0.62, 0.25, 0.8), cor: cor('Toalha', [0.68, 0.66, 0.61]), metal: cor('Barra', PRETO) },
+  ocupa: (p) => [[-0.09, -p.largura / 2 - 0.02, 0, p.largura / 2 + 0.02]],
+  monta(b, p) {
+    const x = -0.07, w = p.largura / 2, t = w - 0.08, L1 = p.queda, L2 = L1 * 0.42 / 0.62; // a parte de trás é mais curta
+    b.tube([[0, 0, -w], [x, 0, -w], [x, 0, w], [0, 0, w]], 0.008, 8, M.matte, p.metal);
+    if (p.toalha) b.surface((u, v) => {
+      const s = lerp(-L2, L1, v), r = 0.017, a = Math.max(-1, Math.min(1, s / 0.026)) * Math.PI / 2, d = Math.max(0, Math.abs(s) - 0.026), wv = 0.006 * Math.sin(u * 11 + 2 * noise2(u * 2, v * 2, 4)) * Math.min(1, d * 5);
+      return [x - r * Math.sin(a) - (s > 0 ? wv : -Math.abs(wv) * 0.3), r * Math.cos(a) - d, lerp(-t, t, u) + 0.006 * noise2(v * 4, u, 7)];
+    }, 30, 60, M.towel, p.cor, { dens: 70, flip: true, uv: (u, v) => [u * 2 * t, v * (L1 + L2)] });
+  },
+});
+
+export default {
+  'gabinete-banheiro': gabinete, 'espelho-parede': espelho, escovas, 'cesto-toalhas': cesto, 'vaso-sanitario': vaso, papeleira, 'box-banheiro': box, chuveiro, 'nicho-banho': nicho, toalheiro,
+};

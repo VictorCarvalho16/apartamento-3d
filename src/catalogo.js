@@ -1,0 +1,14 @@
+// Biblioteca de móveis: junta todas as peças. A chave é o "tipo" usado na planta.
+import luzes from './moveis/luzes.js';
+import decoracao from './moveis/decoracao.js';
+import quarto from './moveis/quarto.js';
+import escritorio from './moveis/escritorio.js';
+import sala from './moveis/sala.js';
+import jantar from './moveis/jantar.js';
+import cozinha from './moveis/cozinha.js';
+import banheiro from './moveis/banheiro.js';
+import varanda from './moveis/varanda.js';
+
+export const CATALOGO = { ...luzes, ...decoracao, ...quarto, ...escritorio, ...sala, ...jantar, ...cozinha, ...banheiro, ...varanda };
+// ajustes de fábrica de uma peça, no formato da planta
+export const padroes = (tipo) => Object.fromEntries(Object.entries(CATALOGO[tipo].campos).map(([k, c]) => [k, structuredClone(c.padrao)]));

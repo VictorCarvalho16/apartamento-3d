@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('.', import.meta.url)), first = Number(proces
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.bin': 'application/octet-stream' };
 // Cache: o nome dos arquivos de luz contém o código do conteúdo, então o navegador pode guardá-los para sempre.
 // O resto é reconferido a cada visita pela etiqueta (ETag) e só é baixado de novo se mudou.
-const FOREVER = /^\/assets\/luz\/[a-z]+-[a-z]+\.[0-9a-f]{10}\.bin$/, memo = new Map();
+const FOREVER = /^\/assets\/luz\/[a-z0-9-]+\/[a-z0-9-]+\.[0-9a-f]{10}\.bin$/, memo = new Map();
 async function load(path) {
   const file = join(root, path), s = await stat(file), id = `${s.mtimeMs}-${s.size}`, old = memo.get(path); if (old?.id === id) return old;
   const body = await readFile(file), text = extname(path) !== '.bin', r = { id, body, zip: text ? gzipSync(body) : null, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 16)}"` };
@@ -22,7 +22,7 @@ const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { allow: 'GET, HEAD' }).end(); return; }
   let path; try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
   if (path === '/') path = '/index.html';
-  if (!/^\/(index\.html|src\/[\w.-]+|assets\/luz\/[\w.-]+)$/.test(path)) { res.writeHead(404).end('404'); return; }
+  if (!/^\/(index\.html|src\/(moveis\/)?[\w.-]+|plantas\/[\w-]+\.json|assets\/luz\/[\w-]+\/[\w.-]+)$/.test(path)) { res.writeHead(404).end('404'); return; }
   try {
     const f = await load(path), zip = f.zip && accepts(req.headers['accept-encoding']), tag = zip ? f.tag.replace(/"$/, '-gz"') : f.tag;
     const head = { 'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': FOREVER.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache', etag: tag, 'x-content-type-options': 'nosniff' };
