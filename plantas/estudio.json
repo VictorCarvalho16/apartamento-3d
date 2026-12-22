@@ -1,0 +1,150 @@
+{
+  "versao": 1,
+  "id": "estudio",
+  "nome": "Estúdio",
+  "tipo": "estúdio",
+  "parede": 0.15,
+  "sol": [-0.7, 0.6, -0.62],
+  "inicio": {"em": [6.15, 3.2], "giro": 234, "inclina": -8},
+  "acesas": ["banho"],
+  "noite": ["abajur", "luminaria", "jantar"],
+  "circuitos": [
+    {"id": "geral", "nome": "Geral", "alvo": "luz geral"},
+    {"id": "jantar", "nome": "Jantar", "alvo": "pendente"},
+    {"id": "luminaria"},
+    {"id": "abajur", "nome": "Abajur", "alvo": "abajur"},
+    {"id": "cozinha", "nome": "Cozinha", "alvo": "luz da cozinha"},
+    {"id": "banho", "nome": "Banheiro", "alvo": "luz do banheiro", "cor": [1, 0.91, 0.78], "brilho": {"cor": [1, 0.92, 0.8], "forca": 4}},
+    {"id": "tv-estudio"}
+  ],
+  "aberturas": [
+    {"id": "porta-entrada", "tipo": "entrada", "comodo": "estar", "lado": "sul", "de": 2.35, "ate": 3.2, "altura": 2.1},
+    {"id": "porta-varanda", "tipo": "porta-vidro", "comodo": "estar", "lado": "norte", "de": 2.2, "ate": 5.2, "altura": 2.3},
+    {"id": "janela-estar", "tipo": "janela", "comodo": "estar", "lado": "oeste", "de": 0.35, "ate": 1.95, "altura": 1.45, "peitoril": 0.85},
+    {"id": "porta-banho", "tipo": "porta", "comodo": "banho", "lado": "oeste", "de": 0.3, "ate": 1, "altura": 2.08, "soleira": {"mat": "stone", "cor": [0.62, 0.6, 0.57]}},
+    {"id": "porta-escritorio", "tipo": "porta", "comodo": "escritorio", "lado": "oeste", "de": 2.75, "ate": 3.5, "altura": 2.08},
+    {"id": "janela-banho", "tipo": "janela", "comodo": "banho", "lado": "leste", "de": 0.75, "ate": 1.45, "altura": 0.6, "peitoril": 1.55},
+    {"id": "janela-escritorio", "tipo": "janela", "comodo": "escritorio", "lado": "sul", "de": 7.35, "ate": 8.55, "altura": 1.25, "peitoril": 0.95}
+  ],
+  "comodos": [
+    {
+      "id": "estar",
+      "nome": "Estar",
+      "x": [0, 6.8],
+      "z": [0, 4.4],
+      "altura": 2.75,
+      "pontos": 50,
+      "piso": {"mat": "floor", "cor": [0.62, 0.5, 0.37], "pontos": 65},
+      "paredes": [
+        {"lado": "norte"},
+        {"lado": "leste", "cor": [0.5, 0.47, 0.42]},
+        {"lado": "sul"},
+        {"lado": "oeste", "cor": [0.3, 0.36, 0.38]}
+      ],
+      "interruptores": [
+        {"lado": "sul", "em": 3.38, "circuito": "geral"},
+        {"lado": "leste", "em": 0.15, "circuito": "banho"}
+      ],
+      "itens": [
+        {"id": "embutido-1", "tipo": "embutido", "em": [1.6, 1.1], "circuito": "geral"},
+        {"id": "embutido-2", "tipo": "embutido", "em": [3.6, 1.1], "circuito": "geral"},
+        {"id": "embutido-3", "tipo": "embutido", "em": [5.4, 1.1], "circuito": "geral"},
+        {"id": "embutido-4", "tipo": "embutido", "em": [2.4, 2.8], "circuito": "geral"},
+        {"id": "embutido-5", "tipo": "embutido", "em": [4.7, 3.2], "circuito": "cozinha", "forca": 62},
+        {"id": "cama", "tipo": "cama", "em": [0.98, 4.4], "giro": 180, "ajustes": {"largura": 1.38, "comprimento": 1.96, "cabeceira": "marinho", "edredom": "gelo", "corManta": "petroleo", "corAlmofada": "ocre"}},
+        {"id": "criado", "tipo": "criado-mudo", "em": [2, 4.4], "giro": 180, "ajustes": {"largura": 0.38, "gavetas": 1, "madeira": "oak"}},
+        {"id": "abajur-cama", "tipo": "abajur", "base": "criado", "em": [0, 0.2], "circuito": "abajur", "ajustes": {"altura": 0.38, "base": "petroleo"}},
+        {"id": "quadro-cama", "tipo": "quadro", "em": [0.98, 1.75, 4.4], "giro": 180, "ajustes": {"largura": 0.95, "altura": 0.62, "gravura": "art3"}},
+        {"id": "mesa", "tipo": "mesa-jantar", "em": [0.95, 1.15], "ajustes": {"largura": 0.75, "comprimento": 1.15, "madeira": "walnut"}},
+        {"id": "cadeira-1", "tipo": "cadeira-jantar", "em": [0.95, 0.4], "ajustes": {"casca": "ocre"}},
+        {"id": "cadeira-2", "tipo": "cadeira-jantar", "em": [0.95, 1.9], "giro": 187, "ajustes": {"casca": "ocre"}},
+        {"id": "fruteira", "tipo": "fruteira", "base": "mesa", "em": [0, 0], "ajustes": {"frutas": 3}},
+        {"id": "pendente-mesa", "tipo": "pendente", "em": [0.95, 1.15], "circuito": "jantar", "ajustes": {"fio": 1.1, "raio": 0.22, "fora": "tijolo"}},
+        {"id": "sofa", "tipo": "sofa", "em": [3.05, 1.35], "giro": 90, "ajustes": {"largura": 1.9, "chaise": false, "cor": "petroleo"}},
+        {"id": "almofada-1", "tipo": "almofada", "base": "sofa", "em": [0.62, 0.68, 0.58], "giro": 195, "ajustes": {"cor": "ocre", "largura": 0.45, "altura": 0.45, "espessura": 0.16}},
+        {"id": "tapete", "tipo": "tapete", "em": [4.55, 1.4], "ajustes": {"largura": 2.2, "comprimento": 2.3, "cor": [0.5, 0.44, 0.36], "faixas": "tijolo"}},
+        {"id": "mesa-centro", "tipo": "mesa-centro", "em": [4.6, 0.014, 1.4], "ajustes": {"raio": 0.34, "altura": 0.34, "material": "wood", "cor": "walnut", "pes": 3}},
+        {"id": "vaso-centro", "tipo": "vaso", "base": "mesa-centro", "em": [0.05, -0.05]},
+        {"id": "luminaria", "tipo": "luminaria-piso", "em": [2.7, 2.35], "circuito": "luminaria", "ajustes": {"altura": 1.5}},
+        {"id": "rack", "tipo": "rack-suspenso", "em": [6.8, 1.93], "giro": 270, "ajustes": {"largura": 1.3, "madeira": "oak"}},
+        {"id": "tv", "tipo": "tv", "em": [6.8, 1.2, 1.93], "giro": 270, "circuito": "tv-estudio", "ajustes": {"largura": 1.1, "altura": 0.62, "afastamento": 0.06, "recuo": 0}},
+        {"id": "vaso-rack", "tipo": "vaso", "base": "rack", "em": [0.52, 0.2], "ajustes": {"modelo": "anfora"}},
+        {"id": "cortina-varanda", "tipo": "cortina", "em": [3.7, 0], "ajustes": {"trilho": 3.7, "altura": 2.5, "cor": [0.7, 0.66, 0.58]}},
+        {"id": "planta", "tipo": "planta-alta", "em": [5.75, 0.3], "ajustes": {"vaso": "grafite"}},
+        {"id": "geladeira", "tipo": "geladeira", "em": [6.37, 4.4], "giro": 180, "ajustes": {"largura": 0.62, "acabamento": "gloss", "cor": "gelo", "madeira": "walnut"}},
+        {"id": "bancada", "tipo": "bancada-cozinha", "em": [4.76, 4.4], "giro": 180, "circuito": "cozinha", "ajustes": {"modulos": [{"tipo": "portas", "largura": 0.55, "portas": 1}, {"tipo": "pia", "largura": 0.8, "portas": 2}, {"tipo": "forno", "largura": 0.6}, {"tipo": "gavetas", "largura": 0.45, "gavetas": 3}], "armario": [0.1, 0.16, 0.18], "madeira": "walnut", "corCeramica": "gelo", "painelFim": true, "painelInicio": true}},
+        {"id": "potes", "tipo": "potes", "base": "bancada", "em": [-1, 0.14]},
+        {"id": "chaleira", "tipo": "chaleira", "base": "bancada", "em": [-0.55, 0.907, 0.23], "ajustes": {"cor": "ocre"}}
+      ]
+    },
+    {
+      "id": "banho",
+      "nome": "Banheiro",
+      "x": [6.95, 8.75],
+      "z": [0, 2.4],
+      "altura": 2.45,
+      "pontos": 50,
+      "piso": {"mat": "tileFloor", "cor": [0.3, 0.3, 0.3], "pontos": 60},
+      "paredes": [
+        {"lado": "norte", "mat": "tileWall", "cor": [0.7, 0.685, 0.655]},
+        {"lado": "leste", "mat": "tileWall", "cor": [0.7, 0.685, 0.655]},
+        {"lado": "sul", "mat": "subway", "cor": [0.08, 0.17, 0.24]},
+        {"lado": "oeste", "mat": "tileWall", "cor": [0.7, 0.685, 0.655]}
+      ],
+      "rodape": false,
+      "moldura": false,
+      "interruptores": [{"lado": "oeste", "em": 1.15, "circuito": "banho"}],
+      "itens": [
+        {"id": "luz-banho", "tipo": "embutido", "em": [7.85, 0.95], "circuito": "banho", "forca": 24, "ajustes": {"raio": 0.15}},
+        {"id": "gabinete", "tipo": "gabinete-banheiro", "em": [8.27, 0], "giro": 0, "ajustes": {"largura": 0.9, "profundidade": 0.45, "gavetas": 1, "corpo": 0.24, "madeira": "walnut"}},
+        {"id": "espelho", "tipo": "espelho-parede", "em": [8.27, 1.55, 0], "giro": 0, "ajustes": {"largura": 0.8, "altura": 0.8, "moldura": "brass"}},
+        {"id": "sabonete", "tipo": "detergente", "base": "gabinete", "em": [-0.32, 0.14], "ajustes": {"modelo": "lavabo"}},
+        {"id": "vaso-banho", "tipo": "vaso-sanitario", "em": [8.75, 1.05], "giro": 270},
+        {"id": "box", "tipo": "box-banheiro", "em": [7.85, 1.55], "giro": 180, "ajustes": {"largura": 1.8, "vidro": 1}},
+        {"id": "chuveiro", "tipo": "chuveiro", "em": [6.95, 2], "giro": 90}
+      ]
+    },
+    {
+      "id": "escritorio",
+      "nome": "Escritório",
+      "x": [6.95, 9.35],
+      "z": [2.55, 4.4],
+      "altura": 2.75,
+      "pontos": 50,
+      "piso": {"mat": "floor", "cor": [0.62, 0.5, 0.37], "pontos": 60},
+      "paredes": [{"lado": "norte", "cor": "terracotta"}, {"lado": "leste"}, {"lado": "sul"}, {"lado": "oeste"}],
+      "itens": [
+        {"id": "plafon", "tipo": "plafon", "em": [8.1, 3.5], "ajustes": {"raio": 0.18}},
+        {"id": "escrivaninha", "tipo": "escrivaninha", "em": [9.35, 3.55], "giro": 270, "ajustes": {"largura": 1.5, "profundidade": 0.58, "tampo": "walnut"}},
+        {"id": "monitor", "tipo": "monitor", "base": "escrivaninha", "em": [0, 0.18], "ajustes": {"largura": 0.8, "altura": 0.36}},
+        {"id": "teclado", "tipo": "teclado", "base": "escrivaninha", "em": [0, 0.42]},
+        {"id": "mouse", "tipo": "mouse", "base": "escrivaninha", "em": [0.3, 0.43]},
+        {"id": "luminaria-mesa", "tipo": "luminaria-mesa", "base": "escrivaninha", "em": [0.55, 0.16], "ajustes": {"cor": "tijolo"}},
+        {"id": "cadeira", "tipo": "cadeira-escritorio", "em": [8.42, 3.5], "giro": 78, "ajustes": {"bracos": false}},
+        {"id": "estante", "tipo": "estante", "em": [8.35, 2.55], "ajustes": {"largura": 0.7, "altura": 1.65, "niveis": 5, "madeira": "walnut"}},
+        {"id": "livros-1", "tipo": "fileira-livros", "base": "estante", "em": [-0.28, 0.9, 0.25], "giro": 0, "ajustes": {"comprimento": 0.4}}
+      ]
+    },
+    {
+      "id": "varanda",
+      "nome": "Varanda",
+      "x": [1.6, 5.8],
+      "z": [-1.55, -0.15],
+      "altura": 2.75,
+      "externo": "norte",
+      "pontos": 40,
+      "piso": {"mat": "tileDeck", "cor": [0.36, 0.33, 0.29], "pontos": 55},
+      "paredes": [
+        {"lado": "sul", "cor": [0.66, 0.63, 0.57]},
+        {"lado": "leste", "cor": [0.66, 0.63, 0.57]},
+        {"lado": "oeste", "cor": [0.66, 0.63, 0.57]}
+      ],
+      "itens": [
+        {"id": "guarda-corpo", "tipo": "guarda-corpo", "em": [3.7, -1.55], "giro": 180, "ajustes": {"comprimento": 4.2}},
+        {"id": "cadeira-varanda", "tipo": "cadeira-corda", "em": [2.15, -0.7], "giro": 120, "ajustes": {"corAlmofada": "tijolo"}},
+        {"id": "mesinha", "tipo": "mesa-lateral", "em": [2.75, -0.45]},
+        {"id": "vaso-varanda", "tipo": "vaso-planta", "em": [5.4, 0, -0.6], "ajustes": {"raio": 0.17, "altura": 0.3, "vaso": "terracotta", "folhas": 28, "comprimento": 0.38, "abertura": 0.2}}
+      ]
+    }
+  ]
+}
