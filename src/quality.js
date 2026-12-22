@@ -15,15 +15,16 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* navegação privada: vale só nesta visita */ } };
 export const choice = () => { const c = read('qualidade'); return c === 'auto' || LEVELS[c] ? c : 'auto'; };
 export const setChoice = (c) => { save('qualidade', c); };
-// o automático lembra por uma semana que este aparelho precisou de um nível menor
-const WEEK = 7 * 864e5;
-export const rememberAuto = (id) => save('qualidade-auto', { id, em: Date.now() });
+// o automático lembra por um dia que este aparelho precisou de um nível menor: calor e bateria fraca passam
+const DAY = 864e5;
+export const rememberAuto = (id) => save('nivel-auto', { id, em: Date.now() });
 
 // palpite inicial pelo aparelho; quem decide mesmo é a medição feita depois, em main.js
 export function guess(gl) {
-  const old = read('qualidade-auto'); if (LEVELS[old?.id] && Date.now() - old.em < WEEK) return old.id;
+  const old = read('nivel-auto'); if (LEVELS[old?.id] && Date.now() - old.em < DAY) return old.id;
   const info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ''), mem = navigator.deviceMemory ?? 8, cores = navigator.hardwareConcurrency ?? 8;
   if (/swiftshader|llvmpipe|software|basic render/i.test(gpu) || mem <= 2) return 'minima';
-  if (matchMedia('(pointer: coarse)').matches) return mem <= 4 || cores <= 4 ? 'baixa' : 'media';
+  // o Safari não informa a memória e diz 4 núcleos em todo iPhone: sem esses dados, começa na Média e deixa a medição decidir
+  if (matchMedia('(pointer: coarse)').matches) return navigator.deviceMemory && (mem <= 4 || cores <= 4) ? 'baixa' : 'media';
   return mem <= 4 || cores <= 2 ? 'baixa' : 'alta';
 }

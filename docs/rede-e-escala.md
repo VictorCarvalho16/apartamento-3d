@@ -38,7 +38,9 @@ O seletor fica na tela inicial e no botão Menu (ou Esc).
 
 Os tempos são de sete vistas em uma janela 4:3; para 60 FPS, o limite é 16,7 ms.
 
-- **Automática** é o padrão. Ela mede o aparelho antes de baixar a luz e escolhe o nível. Se depois o aparelho não acompanhar nem com a resolução reduzida, desce um nível e lembra disso por uma semana.
+- **Automática** é o padrão. Ela mede o aparelho antes de baixar a luz e escolhe o nível. Se depois o aparelho não acompanhar nem com a resolução reduzida, desce um nível e lembra disso por um dia.
+- **iPhone:** o Safari não informa a memória e diz 4 núcleos em qualquer modelo. Por isso a escolha começa na Média e quem decide é a medição.
+- **Economia de bateria:** se a tela fica limitada a 30 quadros, a página percebe que reduzir a imagem não ajuda e mantém a nitidez.
 - Em qualquer nível, a resolução interna continua caindo e subindo sozinha para manter 60 FPS.
 - Se faltar memória de vídeo, a página recarrega na Automática, um nível abaixo.
 - Os ajustes de cada nível estão em `src/quality.js`.

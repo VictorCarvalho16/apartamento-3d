@@ -102,19 +102,19 @@ function setupInput() {
 }
 
 // ---------------------------------------------------------------- resolução adaptativa: a meta é nunca cair de 60 quadros/s
-let step = 0, slow = 0, fast = 0, hold = 0, avgMs = 16, baseMs = 0;
+let step = 0, slow = 0, fast = 0, hold = 0, avgMs = 16, baseMs = 0, capMs = 0; // capMs: ritmo imposto pela tela ou pela economia de bateria (33 ms, por exemplo)
 const scaleNow = () => Q.steps[step];
 const dims = () => { const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(Q.pixels / (innerWidth * innerHeight))); return [Math.round(innerWidth * d), Math.round(innerHeight * d)]; };
 const setStep = (n, wait) => { step = n; slow = fast = 0; hold = wait; avgMs = 0; };
 function adapt(ms) {
-  if (document.hidden || ms > 1500 || st.time < warm) return; hold = Math.max(0, hold - 1); const g = R.timer ? R.gpuMs : 0, last = Q.steps.length - 1; avgMs = avgMs ? avgMs + (ms - avgMs) * 0.08 : ms;
+  if (document.hidden || ms > 1500 || st.time < warm) return; hold = Math.max(0, hold - 1); const g = R.timer ? R.gpuMs : 0, last = Q.steps.length - 1; avgMs = avgMs ? avgMs + (ms - avgMs) * 0.08 : ms; if (avgMs < capMs * 0.7) capMs = 0;
   // sobe de volta quando a conta mostra que a próxima resolução ainda cabe em 16,7 ms
   const next = step > 0 ? g * (Q.steps[step - 1] / Q.steps[step]) ** 2 : 0;
-  slow = ms > 18.9 || g > 15.8 ? slow + 1 : Math.max(0, slow - 0.5); fast = ms < 18.5 && next < 14 ? fast + 1 : Math.max(0, fast - 4);
+  slow = ms > Math.max(18.9, capMs * 1.25) || g > 15.8 ? slow + 1 : Math.max(0, slow - 0.5); fast = ms < Math.max(18.5, capMs * 1.1) && next < 14 ? fast + 1 : Math.max(0, fast - 4);
   if (slow > 18 && step < last) { if (step === 0) baseMs = avgMs; setStep(step + 1, 300); }
   else if (slow > 90 && step === last) {
-    // desenhar bem menos não ajudou: o limite não é a placa de vídeo (tela de 30 Hz, economia de bateria), então volta à nitidez máxima
-    if (avgMs > baseMs * 0.85) { setStep(0, 0); warm = st.time + 60; } else if (picked === 'auto' && level !== ORDER.at(-1)) lower();
+    // desenhar bem menos não ajudou: o limite não é a placa de vídeo (tela de 30 Hz, economia de bateria), então volta à nitidez máxima e aceita esse ritmo
+    if (avgMs > baseMs * 0.85) { capMs = avgMs; setStep(0, 0); } else if (picked === 'auto' && level !== ORDER.at(-1)) lower();
   } else if (!hold && fast > (R.timer ? 180 : 1200) && step > 0) setStep(step - 1, 180);
 }
 
