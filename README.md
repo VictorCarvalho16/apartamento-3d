@@ -34,17 +34,21 @@ Na tela inicial e no Menu há cinco opções: Automática, Alta, Média, Baixa e
 
 ## Como funciona
 
-- `src/layout.js` tem a planta: medidas, portas, vidros, espelhos e luzes. Cada cômodo tem seu arquivo: `bedroom.js`, `social.js` (sala, jantar, entrada e varanda), `kitchen.js` e `bathroom.js`, com peças comuns em `parts.js`. `src/scene.js` junta tudo e define os obstáculos; `src/geometry.js` gera as malhas.
-- `tools/bake.mjs` calcula a iluminação global com ray tracing na CPU e grava `tools/luz-mestre.bin`. Depois, `tools/luz.mjs` divide o resultado em arquivos por cômodo e por qualidade, em `assets/luz/`. São doze grupos de luz calculados em separado, e por isso cada um liga e desliga em tempo real.
+- **Planta:** cada imóvel é um arquivo em `plantas/`, com cômodos, portas, janelas, luzes e móveis. `src/planta.js` deduz dele colisão, reflexos, botões e entrada de luz, `src/conferir.js` aponta erros e `src/casca.js` constrói paredes e aberturas.
+- **Móveis:** `src/moveis/` tem 79 peças com medidas e cores ajustáveis, reunidas em `src/catalogo.js`. `src/pecas.js` coloca cada uma no lugar, `src/parts.js` tem as formas comuns, `src/geometry.js` gera as malhas e `src/scene.js` junta tudo.
+- `tools/bake.mjs` calcula a iluminação global com ray tracing na CPU e grava em `tools/luz/`. Depois, `tools/luz.mjs` divide o resultado em arquivos por cômodo e por qualidade, em `assets/luz/`. Cada circuito de luz é calculado em separado, e por isso liga e desliga em tempo real.
 - `src/renderer.js` e `src/shaders.js` desenham a cena: sombra do sol, reflexos por cômodo, espelhos, vidros, bloom e exposição automática. Só os cômodos visíveis pelas portas são desenhados.
 - `src/textures.js` cria madeira, mármore, cimento, tecidos e quadros ao carregar a página.
 - `src/loader.js` e `src/luz-worker.js` baixam a luz por cômodo, primeiro o que está na tela. `src/quality.js` tem os níveis de qualidade.
 - Na qualidade Alta, a imagem é desenhada em até 1080p (1920 × 1080 pixels no total) com antialiasing 4x. Se a máquina não sustentar 60 quadros por segundo, a resolução interna cai sozinha.
 
-Mudou um móvel de lugar? Refaça a luz com `npm run bake`, que leva alguns minutos (`node tools/bake.mjs 0.1` faz um rascunho rápido). Para mudar só o tamanho dos arquivos de luz, ajuste `LEVELS` em `tools/luz.mjs` e rode `npm run luz`, que leva 30 segundos.
+Mudou um móvel? A página avisa que a luz ficou desatualizada até você refazer o cálculo com `npm run bake`, que leva alguns minutos (`node tools/bake.mjs apartamento 0.1` faz um rascunho rápido). Para outra planta, use o nome dela: `node tools/bake.mjs estudio`. Para mudar só o tamanho dos arquivos de luz, ajuste `LEVELS` em `tools/luz.mjs` e rode `npm run luz`, que leva 30 segundos.
 
 ## Documentos
 
+- [O arquivo de planta](docs/planta.md): como criar um imóvel novo.
+- [Biblioteca de móveis](docs/moveis.md): como usar as peças e criar outras.
+- [Catálogo](docs/catalogo.md): as 79 peças, com tamanhos, limites, cores e materiais.
 - [Uso de rede e escala](docs/rede-e-escala.md): quanto a página baixa, os níveis de qualidade e a estimativa para 400 m².
 - [Transformar em engine](docs/engine.md): esforço, ganho e plano para reaproveitar o projeto em outros imóveis.
 - [Exportar para Blender, Unity e outros](docs/exportacao.md): o que passa, o que dá trabalho e o esforço por etapa.

@@ -1,23 +1,17 @@
 # Transformar o projeto em uma engine de interiores
 
-Análise de esforço e ganho, de 21/12/2026. Em 22/12/2026 a etapa 2 foi feita; o resto não foi implementado.
+Análise de esforço e ganho, de 21/12/2026. Em 22/12/2026 foram feitas as etapas 1, 2 e 3. Falta só o editor visual.
 
 ## Resumo
 
-Vale a pena a partir de uns três imóveis. Para um ou dois, sai mais barato copiar o projeto e adaptar. A recomendação é começar pela etapa 1, sem editor visual.
+Um imóvel novo agora é só um arquivo de [planta](planta.md), montado com a [biblioteca de móveis](moveis.md). A prova é o estúdio em `plantas/estudio.json`: outra forma, janelas em três fachadas e varanda para outro lado, com as mesmas peças em outros tamanhos e nenhuma linha de código própria.
 
-## Ponto de partida
+## O que mudou
 
-Dos 188 KB de JavaScript em `src/`:
-
-- **56% já são genéricos:** `geometry`, `gl`, `main`, `materials`, `parts`, `renderer`, `shaders` e `textures`.
-- **44% são este apartamento:** `layout`, `scene`, `bedroom`, `social`, `kitchen` e `bathroom`.
-
-Partes do código genérico ainda citam este apartamento e teriam de virar dados:
-
-- `src/renderer.js`: os feixes de sol e os cômodos que recebem sua sombra, em `_sun()`; a janela do quarto, em `PORTALS[3]`.
-- `src/main.js`: os botões de cada cômodo (`BAR`), a cor e a força de cada luz e a ligação das TVs com os cômodos, em `updateLights()`.
-- `src/scene.js`: os obstáculos e os pontos de interação, escritos à mão.
+- O apartamento saiu do código e virou `plantas/apartamento.json`. Os 4.986 retângulos que o formam continuam iguais, com diferença menor que um milésimo de milímetro, então a luz já calculada segue valendo.
+- O desenho da tela, o cálculo da luz e a colisão não citam mais nenhum imóvel.
+- A passagem livre no apartamento muda alguns centímetros em volta de peças giradas, como a cadeira do escritório e a poltrona: o obstáculo agora gira junto com elas.
+- Os dois imóveis mantêm 60 quadros por segundo a 1080p em um Apple M1.
 
 ## Esforço
 
@@ -25,17 +19,17 @@ As estimativas são do tempo de trabalho do Claude, sem contar as revisões. A r
 
 | Etapa | O que entrega | Tempo |
 | --- | --- | --- |
-| 1. Núcleo | A planta vira um arquivo de dados; paredes, portas, colisão e luzes saem dele | 1 a 2 h |
+| 1. Núcleo | A planta vira um arquivo de dados; paredes, portas, colisão e luzes saem dele | feita, veja [a planta](planta.md) |
 | 2. Carregamento por cômodo | Imóveis grandes sem estourar a rede e a memória | feita, veja [rede e escala](rede-e-escala.md) |
-| 3. Biblioteca de móveis | 30 a 40 peças com medidas e cores ajustáveis | 1 a 2 h |
-| 4. Editor visual | Desenhar a planta e arrastar móveis na tela | 3 a 6 h, a parte mais incerta |
+| 3. Biblioteca de móveis | 79 peças com medidas e cores ajustáveis | feita, veja [os móveis](moveis.md) |
+| 4. Editor visual | Desenhar a planta e arrastar móveis na tela | não feita; estimativa de 3 a 6 h, a parte mais incerta |
 
 ## Ganho
 
 - **Imóvel novo:** em vez de uns 40 minutos de código, um arquivo de planta feito em 5 a 10 minutos, mais o cálculo da luz.
 - **Variações:** trocar piso, cores ou móveis passa a ser editar dados, mas a luz precisa ser recalculada.
 - **Qualidade:** cada melhoria ou correção vale para todos os imóveis.
-- **Independência:** sem licença nem biblioteca externa, com menos de 0,2 MB de código.
+- **Independência:** sem licença nem biblioteca externa, com uns 0,3 MB de código (0,1 MB comprimido).
 
 ## Limites
 
@@ -45,10 +39,8 @@ As estimativas são do tempo de trabalho do Claude, sem contar as revisões. A r
 
 ## Plano recomendado
 
-1. Fazer a etapa 1 (a 2 já está pronta).
-2. Montar um segundo apartamento, bem diferente, só com o arquivo de planta. Se ele sair sem mexer no núcleo, a engine está provada.
-3. Só então crescer a biblioteca de móveis.
-4. Fazer o editor apenas se outras pessoas forem criar os imóveis.
+1. Criar mais um ou dois imóveis reais só com arquivos de planta e anotar o que faltar na biblioteca.
+2. Fazer o editor apenas se outras pessoas forem criar os imóveis. Os dados já estão prontos para ele.
 
 ## Decisão em aberto
 

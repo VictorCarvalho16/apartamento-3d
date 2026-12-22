@@ -18,8 +18,8 @@ O apartamento tem cerca de 68 m², com a varanda. "Entrar" é o que precisa cheg
 
 ## Como funciona
 
-- **Cache:** o nome de cada arquivo de luz contém um código do conteúdo, então o navegador o guarda por um ano. Os outros arquivos são reconferidos a cada visita e só baixam de novo se mudaram. Em outra hospedagem, configure o mesmo: `immutable` para `assets/luz/*.bin` e `no-cache` para o resto.
-- **Luz por cômodo:** `assets/luz/` tem um arquivo por cômodo e por nível. Entram primeiro os cômodos que ocupam a tela, depois os vizinhos. Até um cômodo chegar, ele aparece com a luz média dele, e o detalhe surge em 0,7 s.
+- **Cache:** o nome de cada arquivo de luz contém um código do conteúdo, então o navegador o guarda por um ano. Os outros arquivos são reconferidos a cada visita e só baixam de novo se mudaram. Em outra hospedagem, configure o mesmo: `immutable` para os `.bin` de `assets/luz/` e `no-cache` para o resto.
+- **Luz por cômodo:** `assets/luz/<planta>/` tem um arquivo por cômodo e por nível. Entram primeiro os cômodos que ocupam a tela, depois os vizinhos. Até um cômodo chegar, ele aparece com a luz média dele, e o detalhe surge em 0,7 s.
 - **Menos pontos onde a luz varia pouco:** cada superfície usa só a resolução necessária. É o passo `npm run luz`, que leva 30 s e não recalcula a luz.
 - **Teto de memória:** quando a luz passa do limite do nível, os cômodos fora de vista há mais de 4 s são soltos. Se o visitante volta, vêm do cache.
 - **Falha de rede:** cada cômodo é tentado de novo sozinho, com aviso na tela depois de três falhas.
@@ -49,7 +49,7 @@ Os tempos são de sete vistas em uma janela 4:3; para 60 FPS, o limite é 16,7 m
 
 - **Neste Mac (M1), em 1080p na Alta:** passeio de 40 s com todas as luzes acesas e a luz ainda chegando. 60 FPS, nenhum quadro atrasado em 2.401.
 - **Falhas:** erros do servidor, quedas no meio do download, perda da placa de vídeo e trocas rápidas de nível.
-- **Celular:** só simulado (tela, toque e carregamento). **Falta medir em aparelhos reais**, principalmente os mais fracos.
+- **Celular:** em um iPhone 14 Pro, 60 FPS na Média. O resto foi só simulado. **Falta medir em aparelhos mais fracos.**
 - **Sem placa de vídeo:** abre na Mínima, mas a cerca de 2 a 4 FPS. Não é utilizável.
 
 ## Estimativa para 400 m²
