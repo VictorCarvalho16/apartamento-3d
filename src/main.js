@@ -62,16 +62,40 @@ export function collide(p) {
     else { const o = [[p[0] - x0, 0, x0 - RAD], [x1 - p[0], 0, x1 + RAD], [p[2] - z0, 2, z0 - RAD], [z1 - p[2], 2, z1 + RAD]].sort((a, b) => a[0] - b[0])[0]; p[o[1]] = o[2]; }
   }
 }
-const joy = [0, 0];
+const joy = [0, 0], coarse = matchMedia('(pointer: coarse)').matches;
+// analógico do toque: a base vai para onde o dedo encosta, o botão segue o dedo e a velocidade cresce com a distância
+const STICK = 52, stick = $('#stick'), knob = $('#knob');
+function stickMove(p) {
+  const dx = p.x - p.x0, dy = p.y - p.y0, d = Math.hypot(dx, dy), k = d > STICK ? STICK / d : 1, v = Math.max(0, Math.min(1, d / STICK) - 0.12) / 0.88; // miolo parado: o dedo nunca fica totalmente imóvel
+  joy[0] = d ? dx / d * v : 0; joy[1] = d ? dy / d * v : 0; knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; stick.classList.toggle('full', d >= STICK);
+}
+function stickStart(p) { const r = stick.getBoundingClientRect(); stick.style.transform = `translate(${p.x0 - r.left - r.width / 2}px,${p.y0 - r.top - r.height / 2}px)`; stick.classList.add('on'); stickMove(p); }
+function stickEnd() { joy[0] = joy[1] = 0; stick.style.transform = knob.style.transform = ''; stick.classList.remove('on', 'full'); }
 function move(dt) {
   const on = (...c) => (c.some((x) => keys.has(x)) ? 1 : 0); let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - joy[1], s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy[0];
   const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const crouch = keys.has('KeyC'), sp = crouch ? 0.8 : on('ShiftLeft', 'ShiftRight') ? 2.6 : 1.5, sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), k = 1 - Math.exp(-dt * 11);
   vel[0] += ((sn * f + cs * s) * sp - vel[0]) * k; vel[1] += ((-cs * f + sn * s) * sp - vel[1]) * k;
   const n = Math.max(1, Math.ceil(Math.hypot(...vel) * dt / 0.05)), o = [cam.p[0], cam.p[2]]; for (let i = 0; i < n; i++) { cam.p[0] += vel[0] * dt / n; cam.p[2] += vel[1] * dt / n; collide(cam.p); }
-  bob += Math.hypot(cam.p[0] - o[0], cam.p[2] - o[1]) * 7.2; eyeH += ((crouch ? 0.95 : 1.62) - eyeH) * (1 - Math.exp(-dt * 9)); cam.p[1] = eyeH + Math.sin(bob) * 0.008 * Math.min(1, Math.hypot(...vel));
+  bob += Math.hypot(cam.p[0] - o[0], cam.p[2] - o[1]) * 7.2; eyeH += ((crouch ? 0.95 : 1.62) - eyeH) * (1 - Math.exp(-dt * 9)); cam.p[1] = eyeH + Math.sin(bob) * 0.008 / zoom * Math.min(1, Math.hypot(...vel));
 }
 function orient() { const { yaw: a, pitch: b } = cam, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b); cam.x = [ca, 0, sa]; cam.z = [-sa * cb, -sb, ca * cb]; cam.y = [-sa * sb, cb, ca * sb]; }
-const look = (dx, dy, s = 0.0021) => { cam.yaw += dx * s; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch - dy * s)); };
+const look = (dx, dy, s = 0.0021) => { s /= zoom; cam.yaw += dx * s; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch - dy * s)); };
+
+// ---------------------------------------------------------------- zoom: barra na tela, teclas + e −, roda do mouse
+const FOV = cam.fov, ZMAX = 3, zoomBar = $('#zoom'); let zoom = 1, zoomTo = 1, zoomKey = 0, zoomHeld = 0, zoomCode = '';
+function setZoom(z) {
+  zoomTo = Math.max(1, Math.min(ZMAX, z)); if (zoomTo < 1.02) zoomTo = 1; const t = `${zoomTo.toFixed(1).replace('.0', '').replace('.', ',')}×`; $('#zlevel').textContent = t;
+  zoomBar.style.setProperty('--z', Math.log(zoomTo) / Math.log(ZMAX)); zoomBar.setAttribute('aria-valuenow', zoomTo.toFixed(1)); zoomBar.setAttribute('aria-valuetext', t); zoomBar.classList.toggle('on', zoomTo > 1);
+}
+function stepZoom(dt) { // toque curto na tecla: um degrau; segurando: contínuo
+  if (zoomKey && (zoomHeld += dt) > 0.25) setZoom(zoomTo * Math.exp(zoomKey * dt * 1.1)); zoom = Math.abs(zoomTo - zoom) < 0.002 ? zoomTo : zoom * Math.pow(zoomTo / zoom, 1 - Math.exp(-dt * 12)); cam.fov = 2 * Math.atan(Math.tan(FOV / 2) / zoom);
+}
+function setupZoom() {
+  const pad = 26, at = (e) => { const r = zoomBar.getBoundingClientRect(); setZoom(ZMAX ** ((r.bottom - pad - e.clientY) / (r.height - 2 * pad))); }; let id = null;
+  zoomBar.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; zoomBar.setPointerCapture(id); at(e); }); zoomBar.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); });
+  for (const n of ['pointerup', 'pointercancel']) zoomBar.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; canvas.focus(); } });
+  canvas.addEventListener('wheel', (e) => { if (!playing) return; e.preventDefault(); setZoom(zoomTo * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
+}
 
 let aim = null;
 function pick() {
@@ -79,25 +103,28 @@ function pick() {
   for (const h of HOTSPOTS) { if (!h.zones.includes(room)) continue; const o = h.p.map((x, i) => x - cam.p[i]), t = o[0] * d[0] + o[1] * d[1] + o[2] * d[2]; if (t < 0.1 || t > 4.6) continue; const m = Math.hypot(...o.map((x, i) => x - d[i] * t)); if (m < h.r && t < bt) { bt = t; best = h; } }
   if (best === aim) return; aim = best; $('#dot').classList.toggle('on', !!aim); label();
 }
-const label = () => { $('#prompt').textContent = !aim ? '' : aim.id === 'time' ? 'E: mudar a hora do dia' : `E: ${target[aim.id] ? 'apagar' : 'acender'} ${aim.name}`.replace('acender TV', 'ligar TV').replace('apagar TV', 'desligar TV'); };
+const KEY = coarse ? 'Toque' : 'E', label = () => { $('#prompt').textContent = !aim ? '' : aim.id === 'time' ? `${KEY}: mudar a hora do dia` : `${KEY}: ${target[aim.id] ? 'apagar' : 'acender'} ${aim.name}`.replace('acender TV', 'ligar TV').replace('apagar TV', 'desligar TV'); };
 const use = () => { if (aim) { toggle(aim.id); label(); } };
 
 function setupInput() {
+  const pt = new Map(); // dedos na tela
   const enter = () => { playing = true; $('#start').classList.add('off'); $('#hud').hidden = false; canvas.focus(); try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sem captura: arrastar para olhar */ } };
-  const leave = () => { playing = false; keys.clear(); $('#hud').hidden = true; $('#start').classList.remove('off'); $('#enter').textContent = 'Continuar'; };
+  const leave = () => { playing = false; keys.clear(); zoomKey = 0; pt.clear(); stickEnd(); $('#hud').hidden = true; $('#start').classList.remove('off'); $('#enter').textContent = 'Continuar'; };
   $('#enter').onclick = enter; $('#menu').onclick = leave;
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && playing && !document.pointerLockElement) return leave(); if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
+    const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
     if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyH') $('#hud').hidden = !$('#hud').hidden; const n = /^Digit([1-9])$/.exec(e.code); if (n && BAR[room][n[1] - 1]) toggle(BAR[room][n[1] - 1]); label();
   });
-  addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom();
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
   document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
-  const pt = new Map(); // sem captura do mouse, ou no toque: arrastar olha; metade esquerda do toque anda
-  canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (document.pointerLockElement === canvas) return use(); canvas.setPointerCapture(e.pointerId); pt.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, walk: e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 }); });
-  canvas.addEventListener('pointermove', (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.mv += Math.abs(dx) + Math.abs(dy); if (p.walk) { joy[0] = Math.max(-1, Math.min(1, (p.x - p.x0) / 60)); joy[1] = Math.max(-1, Math.min(1, (p.y - p.y0) / 60)); } else look(-dx, -dy, 0.0042); });
-  const end = (e) => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.walk) joy[0] = joy[1] = 0; else if (p.mv < 6) use(); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  // sem captura do mouse, ou no toque: arrastar olha; metade esquerda do toque anda
+  canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (document.pointerLockElement === canvas) return use(); canvas.setPointerCapture(e.pointerId);
+    const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, walk: e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && ![...pt.values()].some((q) => q.walk) }; pt.set(e.pointerId, p); if (p.walk) stickStart(p); });
+  canvas.addEventListener('pointermove', (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.mv += Math.abs(dx) + Math.abs(dy); if (p.walk) stickMove(p); else look(-dx, -dy, 0.0042); });
+  const end = (e) => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.walk) stickEnd(); else if (p.mv < 6) use(); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   $('#bar [data-act=time]').onclick = () => press('time');
 }
 
@@ -158,7 +185,7 @@ function lost(e) {
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 function advance(dt) {
-  st.time += dt; if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(dt);
+  st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(dt);
   if (R.avgLum) { const want = Math.min(14, Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74))); R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-dt * 2.2)); }
 }
 function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
@@ -183,7 +210,7 @@ async function boot() {
   const res = await fetch(new URL('../assets/luz/indice.json', import.meta.url)); if (!res.ok) throw new Error('Falta a iluminação em assets/luz. Rode "npm run luz" ou "npm run bake".'); index = await res.json();
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { cam, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; },
+  window.casa = { cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...off(), bath: 1 }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); R.render(st, cam); lightStatus(0.08); } },
   };

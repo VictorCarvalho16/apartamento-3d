@@ -13,6 +13,8 @@
   <div id="dot"></div>
   <div id="prompt" role="status"></div>
   <div id="info"><b id="room"></b><span id="fps"></span></div>
+  <div id="stick" aria-hidden="true"><i></i><i></i><i></i><i></i><div id="knob"></div></div>
+  <div id="zoombox"><span id="zlevel">1×</span><div id="zoom" role="slider" aria-label="Zoom" aria-orientation="vertical" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-valuetext="1×"><i>+</i><b></b><i>−</i></div></div>
   <button id="menu">Menu</button>
   <div id="toast" role="status"></div>
   <div id="bar">
@@ -35,14 +37,14 @@
     <p id="qinfo"></p>
   </fieldset>
   <dl id="touch" class="keys">
-    <div><dt>Lado esquerdo</dt><dd>arraste para andar</dd></div><div><dt>Lado direito</dt><dd>arraste para olhar</dd></div>
-    <div><dt>Toque rápido</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>Botões embaixo</dt><dd>luzes do cômodo, TV e hora do dia</dd></div>
+    <div><dt>Analógico</dt><dd>arraste para andar; mais longe, mais rápido</dd></div><div><dt>Lado direito</dt><dd>arraste para olhar</dd></div>
+    <div><dt>Toque rápido</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>Barra à direita</dt><dd>zoom</dd></div><div><dt>Botões embaixo</dt><dd>luzes do cômodo, TV e hora do dia</dd></div>
   </dl>
   <dl id="keys" class="keys">
     <div><dt>W A S D</dt><dd>andar</dd></div><div><dt>Mouse</dt><dd>olhar</dd></div>
     <div><dt>Shift</dt><dd>andar mais rápido</dd></div><div><dt>C</dt><dd>agachar</dd></div>
     <div><dt>E ou clique</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>T</dt><dd>dia, entardecer, noite</dd></div>
-    <div><dt>1 a 5</dt><dd>luzes do cômodo</dd></div><div><dt>H</dt><dd>esconder a interface</dd></div><div><dt>Esc</dt><dd>soltar o mouse</dd></div>
+    <div><dt>1 a 5</dt><dd>luzes do cômodo</dd></div><div><dt>+ e −</dt><dd>aproximar e afastar (zoom)</dd></div><div><dt>H</dt><dd>esconder a interface</dd></div><div><dt>Esc</dt><dd>soltar o mouse</dd></div>
   </dl>
 </div>
 <script type="module" src="src/main.js"></script>

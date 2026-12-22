@@ -22,10 +22,11 @@ Depois abra o endereço que aparece no terminal (http://localhost:5173, ou a pr�
 | E ou clique | acender ou apagar o que está na mira |
 | 1 a 5 | luzes e TV do cômodo onde você está (os botões embaixo mostram quais) |
 | T | dia, entardecer, noite |
+| + e − | aproximar e afastar, até 3× (a roda do mouse também) |
 | H | esconder a interface |
 | Esc ou botão Menu | pausar e trocar a qualidade |
 
-Para abrir no celular, rode `npm run celular` e acesse o endereço de rede que aparece no terminal, com o aparelho no mesmo Wi-Fi. No celular, arraste na esquerda da tela para andar e na direita para olhar.
+Para abrir no celular, rode `npm run celular` e acesse o endereço de rede que aparece no terminal, com o aparelho no mesmo Wi-Fi. No celular, use o analógico na esquerda da tela para andar (quanto mais longe do centro, mais rápido) e arraste na direita para olhar. A barra à direita controla o zoom.
 
 ## Qualidade
 
