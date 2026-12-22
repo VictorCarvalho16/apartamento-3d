@@ -10,6 +10,7 @@
     "luz": "node tools/luz.mjs",
     "conferir": "node tools/conferir.mjs",
     "catalogo": "node tools/catalogo.mjs",
-    "foto": "node tools/foto.mjs"
+    "foto": "node tools/foto.mjs",
+    "fotos-pecas": "node tools/fotos-pecas.mjs"
   }
 }

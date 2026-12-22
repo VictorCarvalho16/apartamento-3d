@@ -35,6 +35,6 @@ Olhe de perto: buracos, partes soltas, faces que piscam (duas superfícies no me
 
 ## 3. Terminar
 
-`node tools/catalogo.mjs --gravar` atualiza o catálogo da documentação. Rode `node tools/conferir.mjs`, sem nome, para garantir que os outros imóveis continuam certos.
+`node tools/catalogo.mjs --gravar` atualiza o catálogo da documentação, e `node tools/fotos-pecas.mjs <tipo>` faz a foto da peça nele (menos de um minuto). Abra `docs/pecas/<tipo>.webp` e confira. Se a peça depende de outra ou ficou em um ângulo ruim, ajuste `JUNTO` ou `ANGULO` nesse comando. Rode `node tools/conferir.mjs`, sem nome, para garantir que os outros imóveis continuam certos.
 
 **Mudando uma peça que já existe:** com os ajustes que os imóveis usam hoje, ela precisa gerar as mesmas superfícies, na mesma ordem. Senão a luz calculada deles deixa de valer. Ajuste novo entra com um padrão que não muda nada. Se não der, avise quais imóveis precisarão de novo cálculo (`grep -l '"tipo": "<peça>"' plantas/*.json`).

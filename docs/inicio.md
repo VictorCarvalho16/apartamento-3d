@@ -35,6 +35,7 @@ Se você usa uma IA para programar, peça a ela: "crie um imóvel com dois quart
 | `npm run conferir -- nome` | aponta erros, móveis mal colocados, portas tapadas e luz desatualizada. `--mapa` desenha o chão em texto |
 | `npm run catalogo -- sofa` | mostra os ajustes e limites de uma peça |
 | `npm run foto -- nome sala` | salva em `fotos/` duas imagens do cômodo. Precisa do Chrome, Edge ou Chromium |
+| `npm run fotos-pecas -- sofa` | refaz a foto de uma peça no catálogo; sem nome, refaz todas, em uns 5 minutos |
 | `npm run bake -- nome 0.1` | rascunho da luz, em cerca de um minuto |
 | `npm run bake -- nome` | luz final, em alguns minutos |
 

@@ -42,7 +42,7 @@ const banco = peca('Banco', 'Sala', {
 });
 ```
 
-Acrescente-a ao `export default` do arquivo e ela já pode ser usada nas plantas. Depois rode `npm run catalogo -- --gravar`, que atualiza o catálogo. As outras partes, todas opcionais:
+Acrescente-a ao `export default` do arquivo e ela já pode ser usada nas plantas. Depois rode `npm run catalogo -- --gravar`, que atualiza o catálogo, e `npm run fotos-pecas -- banco`, que faz a foto dela. As outras partes, todas opcionais:
 
 - `luz`, `luzes` e `alvos`: cor e força, de onde a luz sai e onde mirar para acender. `tv: true` para telas.
 - `espelhos` e `vidros`: superfícies que refletem ou deixam ver através.
