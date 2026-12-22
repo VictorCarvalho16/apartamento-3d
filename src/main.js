@@ -6,6 +6,9 @@ import { LEVELS, ORDER, below, choice, setChoice, rememberAuto, guess } from './
 import { LightLoader } from './loader.js';
 import { unpackCodes } from './luz.js';
 import { luzProvisoria } from './provisoria.js';
+import { carregarFotos } from './textures.js';
+
+carregarFotos(); // começa já, junto com a planta
 
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
 const MODES = ['Dia', 'Entardecer', 'Noite'];
@@ -163,6 +166,7 @@ const FITS = 18; // ms na posição inicial; um pouco acima de 16,7 ainda serve,
 async function apply(quality) {
   const me = ++turn, pause = async (t) => { status.textContent = t; await new Promise((r) => setTimeout(r, 30)); return me === turn; }; picked = quality; ready = false; showQuality();
   if (!(await pause('Montando os móveis…'))) return; let id = picked === 'auto' ? autoLevel || guess(openGL(canvas)) : picked;
+  await carregarFotos(); if (me !== turn) return;
   for (;;) {
     build(id); showQuality(); if (picked !== 'auto' || autoLevel) break; if (!(await pause('Medindo este aparelho…'))) return;
     bench(3); const ms = measured = Math.min(bench(5), bench(5), bench(5)); if (ms <= FITS || id === ORDER.at(-1)) break; id = below(id, ms > 45 ? 2 : 1); // só depois baixa a luz, já no nível certo

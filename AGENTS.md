@@ -31,7 +31,7 @@ Antes de começar uma destas tarefas, abra o arquivo correspondente:
 
 ## Regras
 
-- **Zero dependências:** nada de bibliotecas, `npm install`, CDN, imagens ou modelos externos.
+- **Zero dependências:** nada de bibliotecas, `npm install`, CDN ou modelos externos. Imagens, só as texturas de `assets/texturas/`: licença CC0, guardadas no projeto e com versão por fórmula para quando não carregarem.
 - **60 FPS** a 1080p em um Apple M1. Mudou `src/renderer.js` ou `src/shaders.js`? Meça.
 - **Nada de um imóvel específico em `src/`.** O que é do imóvel fica na planta.
 - **Não mude `plantas/apartamento.json`, a ordem dos seus itens nem as peças que ele usa sem avisar:** a luz dele, já calculada, depende da ordem e do tamanho de cada superfície.

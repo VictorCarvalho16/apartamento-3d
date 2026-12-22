@@ -1,4 +1,5 @@
 import { MATS, SP } from './materials.js';
+import { comFoto } from './textures.js';
 const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
 const vec = (a) => `vec${a.length}(${a.map(f).join(',')})`;
 
@@ -86,8 +87,8 @@ in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in 
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir;uniform mat4 uSunM;uniform vec2 uRes;
 uniform vec3 uSunC,uTVG;uniform vec2 uSunS;uniform float uSunL;uniform vec3 uE[${casa.grupos}];uniform float uTime;uniform int uMirOn;
 ${ENV}${OUTPUT}${NOISE}${TV_GLSL}
-const vec4 MA[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.layer, 1 / m.tile, m.rough, m.metal])).join(',')});
-const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.nrm, m.special, m.emit, m.sheen])).join(',')});
+const vec4 MA[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.layer, 1 / comFoto(m).tile, m.rough, m.metal])).join(',')});
+const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([comFoto(m).nrm, m.special, m.emit, m.sheen])).join(',')});
 const vec4 MC[${MATS.length}]=vec4[](${MATS.map((m) => vec(m.p)).join(',')});
 const vec3 SD=${vec(casa.sunDir)};
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));

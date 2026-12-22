@@ -14,7 +14,7 @@ O apartamento tem cerca de 68 m², com a varanda. "Entrar" é o que precisa cheg
 | Segunda visita | 39,9 MB | quase zero | quase zero | quase zero |
 
 - A Alta ficou visualmente igual à versão anterior: diferença média de 0,2 em 255 por ponto da imagem, em seis vistas.
-- O código soma 0,1 MB, já comprimido. Móveis e texturas continuam sendo gerados no navegador.
+- O código soma 0,1 MB, já comprimido. Móveis e texturas são gerados no navegador, menos a madeira, que vem de fotos e soma 0,23 MB em qualquer nível.
 
 ## Como funciona
 

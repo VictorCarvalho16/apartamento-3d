@@ -7,12 +7,13 @@ export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE
 
 // p: [largura, altura, desencontro, rejunte] da cerâmica
 // quem brilha usa a cor do circuito da peça; emit: -1 usa a do monitor do computador
+// foto: valores usados quando a textura fotografada da camada carregou (ver textures.js)
 // tile: metros por repetição · two: visível dos dois lados · noBlock: ignorado pelos raios · thin: folha translúcida
 const def = [
   ['wall', { layer: LAYER.PLASTER, tile: 0.42, rough: 0.85, nrm: 0.13 }],
   ['ceil', { layer: LAYER.PLASTER, tile: 0.6, rough: 0.95, nrm: 0.08 }],
-  ['floor', { layer: LAYER.GRAIN, tile: 0.9, rough: 0.4, nrm: 0.35, special: SP.FLOOR }],
-  ['wood', { layer: LAYER.GRAIN, tile: 0.8, rough: 0.45, nrm: 0.3 }],
+  ['floor', { layer: LAYER.GRAIN, tile: 0.9, rough: 0.4, nrm: 0.35, special: SP.FLOOR, foto: { tile: 1.83, nrm: 0.62 } }],
+  ['wood', { layer: LAYER.GRAIN, tile: 0.8, rough: 0.45, nrm: 0.3, foto: { tile: 1.83, nrm: 0.62 } }],
   ['paint', { layer: LAYER.PLAIN, tile: 0.5, rough: 0.42, nrm: 0.12 }],
   ['matte', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.7, nrm: 0.25 }],
   ['cotton', { layer: LAYER.COTTON, tile: 0.22, rough: 0.9, nrm: 0.5, sheen: 0.25 }],

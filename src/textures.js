@@ -1,7 +1,17 @@
-// Texturas procedurais: geradas na GPU ao carregar (e em Canvas 2D para quadros e tela do monitor).
+// Texturas procedurais: geradas na GPU ao carregar (e em Canvas 2D para quadros e tela do monitor). A madeira vem de fotos.
 // Cor guardada como fator relativo: 0.5 linear = 1x a tinta do objeto.
 import { LAYER, NUM_LAYERS } from './materials.js';
 import { program, FULL_VS } from './gl.js';
+
+// Fotos de materiais reais (Poly Haven, CC0), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
+// rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
+const FOTOS = { [LAYER.GRAIN]: 'madeira' }; let fotos = [], pedido = null;
+const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+export const carregarFotos = () => (pedido ??= Promise.all(Object.entries(FOTOS).map(async ([l, n]) => { try { fotos.push([Number(l), ...await Promise.all([baixar(`${n}-cor`), baixar(`${n}-rel`)])]); } catch (e) { console.warn(`Sem a textura ${n}: ${e.message}`); } })));
+export const comFoto = (m) => (m.foto && fotos.some(([l]) => l === m.layer) ? { ...m, ...m.foto } : m);
+const FOTO_FS = `#version 300 es
+precision highp float;in vec2 vUV;layout(location=0) out vec4 oC;layout(location=1) out vec4 oN;uniform sampler2D uC,uR;
+void main(){vec3 r=texture(uR,vUV).xyz;oC=vec4(texture(uC,vUV).rgb,r.z);oN=vec4(r.xy,.5,1);}`;
 
 const FS = `#version 300 es
 precision highp float; precision highp int;
@@ -99,6 +109,14 @@ export function makeTextures(gl, size = 1024, aniso = 4) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uSize, size);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   for (let l = 0; l < NUM_LAYERS; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.uniform1i(p.u.uL, l); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  if (fotos.length) {
+    const f = program(gl, FULL_VS, FOTO_FS), t = [gl.createTexture(), gl.createTexture()]; gl.useProgram(f.id); gl.uniform1i(f.u.uC, 0); gl.uniform1i(f.u.uR, 1);
+    for (const [l, ...im] of fotos) {
+      for (const i of [0, 1]) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t[i]); gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im[i]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    for (const x of t) gl.deleteTexture(x); gl.deleteProgram(f.id); gl.activeTexture(gl.TEXTURE0);
+  }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const ctx = cv.getContext('2d', { willReadFrequently: true });
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
