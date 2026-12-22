@@ -29,7 +29,7 @@ vec2 cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float d=9.,id=0.;for(int y
 vec3 mat(vec2 u,out float h,out float r){
  h=0.;r=1.;vec3 c=vec3(1);
  if(uL==${LAYER.PLAIN}){h=.25*fb(u,vec2(48),4);r=1.+.12*fb(u,vec2(6),4);c*=1.+.02*fb(u,vec2(8),4);}
- else if(uL==${LAYER.PLASTER}){float a=fb(u,vec2(70),3),b=fb(u,vec2(9),4);h=.9*smoothstep(-.35,.5,a)+.5*b;c*=1.+.035*b;}
+ else if(uL==${LAYER.PLASTER})h=.9*smoothstep(-.35,.5,fb(u,vec2(70),3)); // rolo de pintura: só grão fino, porque variação larga parece sujeira
  else if(uL==${LAYER.GRAIN}){
   float w=fb(u,vec2(1,4),2),w2=fb(u,vec2(3,14),3);
   float ring=.5+.5*sin(2.*PI*(u.y*11.+1.3*w+.14*w2));ring=pow(ring,1.6);

@@ -10,8 +10,8 @@ export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE
 // foto: valores usados quando a textura fotografada da camada carregou (ver textures.js)
 // tile: metros por repetição · two: visível dos dois lados · noBlock: ignorado pelos raios · thin: folha translúcida
 const def = [
-  ['wall', { layer: LAYER.PLASTER, tile: 0.42, rough: 0.85, nrm: 0.13 }],
-  ['ceil', { layer: LAYER.PLASTER, tile: 0.6, rough: 0.95, nrm: 0.08 }],
+  ['wall', { layer: LAYER.PLASTER, tile: 0.42, rough: 0.85, nrm: 0.08 }],
+  ['ceil', { layer: LAYER.PLASTER, tile: 0.6, rough: 0.95, nrm: 0.04 }],
   ['floor', { layer: LAYER.GRAIN, tile: 0.9, rough: 0.4, nrm: 0.35, special: SP.FLOOR, foto: { tile: 1.83, nrm: 0.62 } }],
   ['wood', { layer: LAYER.GRAIN, tile: 0.8, rough: 0.45, nrm: 0.3, foto: { tile: 1.83, nrm: 0.62 } }],
   ['paint', { layer: LAYER.PLAIN, tile: 0.5, rough: 0.42, nrm: 0.12 }],
