@@ -46,7 +46,7 @@ const gabinete = peca('Gabinete com cuba', 'Banheiro', {
 
 const espelho = peca('Espelho de parede', 'Banheiro', {
   frente: 'leste', apoio: 'parede',
-  campos: { largura: medida('Largura do espelho', 1, 0.3, 2.4), altura: medida('Altura do espelho', 0.9, 0.3, 1.8), moldura: cor('Moldura', PRETO) }, // a moldura soma 1,4 cm de cada lado
+  campos: { largura: medida('Largura do espelho', 1, 0.3, 5), altura: medida('Altura do espelho', 0.9, 0.3, 2.2), moldura: cor('Moldura', PRETO) }, // a moldura soma 1,4 cm de cada lado
   espelhos: (p) => [{ n: 'x', s: 1, c: 0.03, a: [-p.largura / 2, p.largura / 2], y: [-p.altura / 2, p.altura / 2] }],
   monta(b, p) {
     const w = p.largura / 2, h = p.altura / 2, f = 0.014, F = (y0, z0, y1, z1) => b.box([0, y0, z0], [0.036, y1, z1], M.matte, p.moldura, { r: 0.003, k: 1, skip: '-x' });

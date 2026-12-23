@@ -1,0 +1,11 @@
+/* Diálogo com a mensagem para o corretor. */
+.ct{display:flex;flex-direction:column;gap:12px;padding:20px}
+.ct-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}.ct-topo h2{font-size:22px;outline:none}.ct-topo button{flex:none}
+.ct-falta{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:var(--raio);background:var(--verde-claro);font-size:15px}
+.ct-atalhos,.ct-acoes{display:flex;flex-wrap:wrap;gap:8px}.ct-atalhos button{flex:1 1 auto}
+.ct label{font-weight:600;font-size:15px}
+.ct textarea{width:100%;min-height:150px;max-height:max(150px,calc(100dvh - 380px));field-sizing:content;padding:12px;border:1px solid var(--verde-2);border-radius:var(--raio);background:#fff;resize:vertical;line-height:1.45}
+.ct-editada{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.ct-acoes>*{flex:1 1 180px}
+.ct-retorno{font-size:14px;color:var(--verde-2);font-weight:600}.ct-retorno:empty{display:none}
+@media(max-width:760px){.ct{padding:16px}}

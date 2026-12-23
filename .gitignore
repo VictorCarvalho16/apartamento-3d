@@ -2,6 +2,10 @@
 node_modules/
 .claude/*
 !.claude/skills/
+!.claude/agents/
 fotos/
 # a luz completa do estúdio (exemplo) é grande e pode ser refeita com "node tools/bake.mjs estudio"
 tools/luz/estudio.*
+tools/luz/academia.*
+tools/luz/garagem.*
+tools/luz/lazer.*

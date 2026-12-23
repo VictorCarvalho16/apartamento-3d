@@ -1,0 +1,67 @@
+{
+  "andares": 12,
+  "areas": [
+    {
+      "id": "portaria",
+      "nome": "Portaria",
+      "piso": "Térreo",
+      "texto": "Entrada única para quem mora e para quem visita, com lugar para esperar e para deixar encomendas.",
+      "entrega": ["Balcão de atendimento e porta de vidro com controle de acesso", "Interfone ligado a todos os apartamentos", "Sala para guardar encomendas"],
+      "ilustrativo": ["Móveis, plantas e quadros da recepção", "Porteiro no balcão: o horário de atendimento é decidido pelo condomínio"]
+    },
+    {
+      "id": "mercado",
+      "nome": "Mercado 24 h",
+      "piso": "Térreo",
+      "texto": "Uma loja pequena de autoatendimento para o que faltou em casa, sem sair do prédio.",
+      "entrega": ["Sala de 25 m² com pontos de água, energia e internet", "Porta com acesso só para moradores"],
+      "ilustrativo": ["Prateleiras, geladeiras e produtos do desenho", "A operação da loja: depende de contrato do condomínio com uma empresa"]
+    },
+    {
+      "id": "bicicletario",
+      "nome": "Bicicletário",
+      "piso": "Térreo",
+      "texto": "Fica ao lado da saída para a rua, sem escada no caminho.",
+      "entrega": ["Suportes fixos para 24 bicicletas", "Tomada e bancada para pequenos reparos"],
+      "ilustrativo": ["Bicicletas e ferramentas do desenho", "Pintura e sinalização das paredes"]
+    },
+    {
+      "id": "academia",
+      "nome": "Academia",
+      "piso": "Pavimento de lazer",
+      "texto": "Espaço para treinar sem deslocamento, com luz natural.",
+      "entrega": ["Sala de 60 m² com piso de borracha e espelho", "2 esteiras, 2 bicicletas e 1 estação de musculação", "Ar-condicionado instalado"],
+      "ilustrativo": ["Marcas e modelos dos aparelhos", "Pesos avulsos, bancos, colchonetes, TV e decoração", "A vista da janela no 3D"],
+      "planta": "academia",
+      "entrada": {"em": [0.75, 2.75], "giro": 84, "inclina": -7}
+    },
+    {
+      "id": "salao",
+      "nome": "Salão de convivência",
+      "piso": "Pavimento de lazer",
+      "texto": "Um lugar para trabalhar em uma mesa grande, tomar café, ver um filme ou receber gente, com varanda.",
+      "entrega": ["Salão de 48 m² e varanda de 16 m²", "Bancada com pia e armários", "Pontos para TV e internet"],
+      "ilustrativo": ["Sofás, mesas, estantes, quadros e plantas", "A vista da varanda no 3D"],
+      "planta": "lazer",
+      "entrada": {"em": [4.4, 0.9], "giro": 348, "inclina": -8}
+    },
+    {
+      "id": "piscina",
+      "nome": "Piscina",
+      "piso": "Pavimento de lazer",
+      "texto": "Descoberta, ao lado do salão, com área para tomar sol.",
+      "entrega": ["Piscina de 12 × 4 m, com escada e corrimão", "Área rasa separada para crianças", "Ducha e cerca com portão"],
+      "ilustrativo": ["Espreguiçadeiras, guarda-sóis e vasos", "Paisagismo e tom da água"]
+    },
+    {
+      "id": "garagem",
+      "nome": "Garagem",
+      "piso": "Subsolo",
+      "texto": "O elevador desce até aqui: dá para ir do carro ao apartamento sem pegar chuva.",
+      "entrega": ["1 vaga por apartamento, coberta", "Portão automático e câmeras na entrada", "Tubulação pronta para instalar carregador de carro elétrico"],
+      "ilustrativo": ["Carros, números e posição das vagas", "Carregador instalado: não está incluído"],
+      "planta": "garagem",
+      "entrada": {"em": [10.7, 9.7], "giro": 223, "inclina": -7}
+    }
+  ]
+}

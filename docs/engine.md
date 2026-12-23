@@ -21,7 +21,7 @@ As estimativas são do tempo de trabalho do Claude, sem contar as revisões. A r
 | --- | --- | --- |
 | 1. Núcleo | A planta vira um arquivo de dados; paredes, portas, colisão e luzes saem dele | feita, veja [a planta](planta.md) |
 | 2. Carregamento por cômodo | Imóveis grandes sem estourar a rede e a memória | feita, veja [rede e escala](rede-e-escala.md) |
-| 3. Biblioteca de móveis | 79 peças com medidas e cores ajustáveis | feita, veja [os móveis](moveis.md) |
+| 3. Biblioteca de móveis | 95 peças com medidas e cores ajustáveis | feita, veja [os móveis](moveis.md) |
 | 4. Editor visual | Desenhar a planta e arrastar móveis na tela | não feita; estimativa de 3 a 6 h, a parte mais incerta |
 
 ## Ganho

@@ -1,0 +1,35 @@
+/* Aba do apartamento. Embaixo ficam os botões de luz, o analógico e o zoom do próprio 3D: o que é da visita fica no alto. */
+.ap-palco{position:absolute;inset:0;background:#15130f}
+.ap-topo{position:absolute;inset:0;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px 12px;padding:10px 12px}
+.ap-comodos,.ap-resumo,.ap-recado{pointer-events:auto}
+.ap-comodos{grid-column:2;grid-row:1;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 2px 12px rgba(20,30,25,.25);overflow-x:auto;scrollbar-width:none;position:relative;align-self:start}
+.ap-comodos::-webkit-scrollbar{display:none}
+.ap-comodos button{flex:none;padding:0 14px;border-color:transparent;background:none}
+.ap-comodos button:hover{border-color:var(--verde-2)}
+.ap-comodos button[aria-current]{background:var(--verde);border-color:var(--verde);color:#fff}
+.ap-comodos button:focus-visible{outline-offset:-3px}
+.ap-resumo{grid-column:3;grid-row:1/3;justify-self:end;align-self:start;width:230px;max-width:100%;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 2px 12px rgba(20,30,25,.25);font-size:14px}
+.ap-resumo summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 14px;cursor:pointer;font-weight:600;list-style:none;border-radius:14px;white-space:nowrap}
+.ap-resumo summary::-webkit-details-marker{display:none}
+.ap-resumo summary::after{content:"";flex:none;width:8px;height:8px;margin-top:-4px;border:solid var(--verde-2);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ap-resumo[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.ap-resumo dl{margin:0;padding:0 14px 10px}
+.ap-resumo dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--linha)}
+.ap-resumo dt{color:var(--tinta-2)}.ap-resumo dd{flex:none;margin:0;white-space:nowrap;font-weight:600;text-align:right}
+.ap-recados{grid-column:2;grid-row:2;justify-self:center;align-self:start}
+.ap-recado{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 16px;border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 2px 12px rgba(20,30,25,.25);font-size:14px;line-height:1.4;max-width:460px}
+.ap-recado button{flex:none}
+@media(max-width:999px){
+  /* o nome do cômodo, do 3D, fica no canto esquerdo da primeira linha; o resumo aberto cobre as linhas de baixo */
+  .ap-topo{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:8px;padding:4px 8px}
+  .ap-resumo{grid-column:1;grid-row:1;width:auto;height:44px;position:relative;z-index:1}
+  .ap-resumo[open]{width:230px}.ap-resumo summary{min-height:44px}
+  .ap-resumo dl{position:absolute;top:50px;right:0;width:230px;padding:4px 14px;border-radius:14px;background:#fff;box-shadow:0 2px 12px rgba(20,30,25,.25)}.ap-resumo dl div:first-child{border-top:0}
+  .ap-comodos{grid-column:1;grid-row:2;justify-self:center;max-width:100%}
+  .ap-recados{grid-column:1;grid-row:3}
+}
+@media(max-width:420px){.ap-comodos button{padding:0 9px;font-size:15px}.ap-comodos{gap:0}}
+/* celular deitado: tudo em uma linha, para sobrar cena, e a direita livre para o zoom */
+@media(max-width:999px) and (max-height:480px){
+  .ap-topo{grid-template-columns:84px minmax(0,1fr) auto;padding-right:72px}.ap-comodos button{padding:0 9px}.ap-comodos{grid-column:2;grid-row:1}.ap-resumo{grid-column:3}.ap-recados{grid-column:1/4;grid-row:2}
+}

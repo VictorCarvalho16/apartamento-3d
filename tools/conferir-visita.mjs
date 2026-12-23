@@ -1,0 +1,120 @@
+// Confere as metas automáticas da visita (docs/visita.md) em um navegador de verdade, sem janela.
+// Uso: node tools/conferir-visita.mjs [imóvel] [--fotos]     sai com código 1 se alguma meta falhar; --fotos grava fotos/visita-*.jpg
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { listar, livre, revisar } from './conferir.mjs';
+import { abrirNavegador } from './navegador.mjs';
+
+const RAIZ = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), fotos = args.includes('--fotos'), id = args.find((a) => !a.startsWith('--')) ?? 'apartamento';
+const ler = (n) => JSON.parse(readFileSync(join(RAIZ, 'visita', `${n}.json`), 'utf8')), espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const metas = []; let atual;
+const meta = async (nome, fn) => { atual = { nome, falhas: [], provas: 0 }; metas.push(atual); try { await fn(); } catch (e) { atual.falhas.push(`parou: ${e.message.split('\n')[0]}`); } if (!atual.provas && !atual.falhas.length) atual.falhas.push('nada foi testado'); console.log(`${atual.falhas.length ? 'FALHOU' : 'passou'}  ${nome} (${atual.provas} provas)`); for (const f of atual.falhas) console.log(`        ${f}`); };
+const exige = (ok, falha) => { atual.provas++; if (!ok) atual.falhas.push(falha); return ok; };
+
+let imovel, predio, bairro; try { [imovel, predio, bairro] = [ler(id), ler(`${id}-predio`), ler(`${id}-bairro`)]; } catch (e) { console.error(`Faltam dados da visita: ${e.message}`); process.exit(1); }
+const LONGE = 25, comprimento = (l) => l.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0);
+
+await meta('V4 Dados do bairro', () => {
+  exige(bairro.lugares.length > 0, 'nenhum lugar'); exige(new Set(bairro.lugares.map((l) => l.id)).size === bairro.lugares.length, 'há lugares com o mesmo id');
+  const pares = bairro.ruas.flatMap((r) => r.l.slice(1).map((p, i) => [r.l[i], p])), daRua = ([x, z]) => Math.min(...pares.map(([a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz); }));
+  for (const l of bairro.lugares) {
+    const fim = l.rota.at(-1), c = comprimento(l.rota); exige(l.rota[0][0] === 0 && l.rota[0][1] === 0, `${l.nome}: a rota não sai do endereço`); exige(fim[0] === l.em[0] && fim[1] === l.em[1], `${l.nome}: a rota não chega ao lugar`);
+    exige(Math.abs(c - l.metros) <= Math.max(15, l.metros * 0.03), `${l.nome}: mostra ${l.metros} m, mas a rota mede ${Math.round(c)} m`); exige(l.metros + 15 >= Math.hypot(...l.em), `${l.nome}: a rota é menor que a linha reta`);
+const pontos = l.rota.slice(1).flatMap((p, i) => { const a = l.rota[i], n = Math.ceil(Math.hypot(p[0] - a[0], p[1] - a[1]) / 5); return Array.from({ length: n }, (_, k) => [a[0] + (p[0] - a[0]) * k / n, a[1] + (p[1] - a[1]) * k / n]); }), miolo = pontos.filter((p) => Math.hypot(...p) > 40 && Math.hypot(p[0] - fim[0], p[1] - fim[1]) > 40), longe = miolo.filter((p) => daRua(p) > LONGE).length;
+    exige(longe <= miolo.length * 0.1, `${l.nome}: ${Math.round(100 * longe / miolo.length)}% da rota fica a mais de ${LONGE} m de qualquer rua`);
+    const dx = (l.lon - bairro.centro[1]) * 111320 * Math.cos(bairro.centro[0] * Math.PI / 180), dz = (bairro.centro[0] - l.lat) * 110574; exige(Math.hypot(dx - l.em[0], dz - l.em[1]) < 3, `${l.nome}: a coordenada do Google fica a ${Math.round(Math.hypot(dx - l.em[0], dz - l.em[1]))} m do fim da rota`);
+  }
+});
+
+await meta('V10 Sem regressão', () => { for (const p of listar()) { const r = revisar(p); exige(!r.erros.length, `planta ${p}: ${r.erros.join('; ')}`); if (p === 'apartamento') exige(r.luz === 'em dia', `luz do apartamento: ${r.luz}`); } });
+
+const pag = await abrirNavegador(RAIZ, imovel.planta, 'baixa'), { js, pedir, falhas } = pag;
+const ate = async (expr, o, ms = 30000) => { const fim = Date.now() + ms; while (Date.now() < fim) { if (await js(expr).catch(() => false)) return true; await espera(100); } throw new Error(`esperei ${ms / 1000} s e não aconteceu: ${o}`); };
+const q = (s) => `document.querySelector(${JSON.stringify(s)})`, clicar = async (s) => { // clique de mouse no meio do elemento: algo por cima dele faz a prova falhar, como faria com a pessoa
+  const r = await js(`(async()=>{const e=${q(s)};if(!e)return'não existe';e.scrollIntoView({block:'nearest',inline:'nearest'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,t=document.elementFromPoint(x,y);return t&&(e===t||e.contains(t))?[x,y]:'está coberto ou fora da tela:'})()`); if (typeof r === 'string') throw new Error(`${r} ${s}`);
+  for (const type of ['mousePressed', 'mouseReleased']) await pedir('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }); await espera(120);
+};
+const tela = (w, h, movel) => pedir('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: movel });
+const foto = async (nome) => { if (!fotos) return; await espera(900); const { data } = await pedir('Page.captureScreenshot', { format: 'jpeg', quality: 85 }); mkdirSync(join(RAIZ, 'fotos'), { recursive: true }); writeFileSync(join(RAIZ, 'fotos', `visita-${nome}.jpg`), Buffer.from(data, 'base64')); };
+const abrirVisita = async (limpar) => { if (limpar) await js(`localStorage.removeItem('visita-${id}'),1`); await js(`location.href='/visita/?imovel=${id}',1`); await espera(400); await ate(`document.querySelectorAll('[data-comodo]').length>0`, 'a aba do apartamento montar'); };
+const pronto3d = (painel) => ate(`!!document.querySelector('[data-painel=${painel}] iframe')?.contentWindow?.casa?.ready && document.querySelector('[data-painel=${painel}] .veu').classList.contains('fora')`, `o 3D de ${painel} abrir`, 60000);
+const visivel = `const visivel=(e)=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&!!e.offsetParent&&e.checkVisibility({opacityProperty:true,visibilityProperty:true})};`;
+
+const fora = [], avisos = []; pag.ouvir((m) => {
+  if (m.method === 'Network.requestWillBeSent') { const u = new URL(m.params.request.url); if (/^(http|ws)/.test(u.protocol) && u.hostname !== 'localhost') fora.push(u.href); }
+  if (m.method === 'Network.responseReceived' && m.params.response.status >= 400 && !/\/assets\/luz\/[\w-]+\/indice\.json$/.test(m.params.response.url)) // planta sem luz calculada abre com a provisória
+    avisos.push(`${m.params.response.status} em ${m.params.response.url}`);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') avisos.push(`console: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+}); await pedir('Network.enable');
+try {
+  await tela(1280, 800, false); await abrirVisita(true);
+  await meta('V2 Apartamento', async () => {
+    await pronto3d('apartamento'); await foto('apartamento'); const { casa } = revisar(imovel.planta);
+    for (const c of imovel.comodos) {
+      exige(livre(casa, ...c.em), `${c.nome}: a câmera para em cima de um móvel`); await clicar(`[data-comodo=${c.id}]`); await espera(700); await pronto3d('apartamento');
+      const onde = await js(`(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa,p=c.cam.p;return{id:c.dados.zones[c.dados.zoneAt(p)]?.id,p:[p[0],p[2]]}})()`); exige(onde.id === c.comodo && Math.hypot(onde.p[0] - c.em[0], onde.p[1] - c.em[1]) < 0.3, `${c.nome}: a câmera foi para ${onde.id} em ${onde.p}`); await foto(`comodo-${c.id}`);
+    }
+  });
+  await meta('V8 Desempenho', async () => {
+    const cont = `(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa;if(!c.R.__n){const f=c.R.render.bind(c.R);c.R.__n=1;c.R.render=(...a)=>{c.R.__n++;return f(...a)}}return c.R.__n})()`;
+    await js(cont); await espera(500); const a = await js(cont); await espera(500); exige(await js(cont) > a, 'o 3D não desenha nem com a aba aberta'); await clicar('[data-aba=bairro]'); await espera(300); const b = await js(cont); await espera(700); exige(await js(cont) === b, 'o 3D continua desenhando com a aba do bairro aberta');
+    await clicar('[data-aba=apartamento]'); await espera(700); exige(await js(cont) > b, 'o 3D não voltou a desenhar');
+    const a3 = predio.areas.find((a) => a.planta); if (a3) { await clicar('[data-aba=predio]'); await clicar(`button[data-area=${a3.id}]`); await clicar(`[data-tres-d=${a3.id}]`); await pronto3d('predio'); await clicar('[data-aba=bairro]'); await espera(300); exige(!await js(`!!${q('[data-painel=predio] iframe')}`), 'o 3D do prédio continua aberto em outra aba'); }
+    let mudou = ''; try { mudou = execFileSync('git', ['status', '--porcelain', '--', 'src', ':!src/moveis', ':!src/catalogo.js'], { cwd: RAIZ, encoding: 'utf8' }).trim(); } catch { mudou = 'não consegui ler o git'; } exige(!mudou, `o motor mudou: ${mudou}`);
+  });
+  await meta('V5 Bairro', async () => {
+    await clicar('[data-aba=bairro]'); await foto('bairro'); const tipos = [...new Set(bairro.lugares.map((l) => l.tipo))];
+    for (const t of tipos) {
+      await clicar(`[data-tipo=${t}]`); exige(await js(`${q(`[data-tipo=${t}]`)}.getAttribute('aria-pressed')`) === 'true', `filtro ${t}: não ficou marcado`); const lista = await js(`(()=>{${visivel}return[...new Set([...document.querySelectorAll('.lateral [data-lugar]')].filter(visivel).map(e=>e.dataset.lugar))]})()`), certos = bairro.lugares.filter((l) => l.tipo === t).map((l) => l.id);
+      exige(certos.every((x) => lista.includes(x)) && lista.length === certos.length, `filtro ${t}: lista ${lista.length} lugares, deveria ${certos.length}`);
+      for (const l of bairro.lugares.filter((x) => x.tipo === t)) {
+      await clicar(`.lateral [data-lugar="${l.id}"]`); await ate(`${q('[data-painel=bairro] canvas')}?.dataset.rota===${JSON.stringify(l.id)}`, 'a rota', 1500).catch(() => {}); // a rota se desenha em animação
+      const f = await js(`(()=>{const p=${q('[data-painel=bairro]')},f=p.querySelector('[data-ficha]');return{t:f?.innerText??'',rota:p.querySelector('a[data-google=rota]')?.href,rua:p.querySelector('a[data-google=rua]')?.href,des:p.querySelector('canvas')?.dataset.rota}})()`), min = Math.max(1, Math.round(l.metros / 80));
+      exige(f.t.includes(l.nome), `${l.nome}: a ficha não tem o nome`); exige(new RegExp(`\\b${min}\\s*min`).test(f.t), `${l.nome}: a ficha não mostra ${min} min`); exige(f.t.replace(/[.\s]/g, '').includes(`${l.metros}m`) || f.t.includes(`${(l.metros / 1000).toFixed(1).replace('.', ',')} km`), `${l.nome}: a ficha não mostra ${l.metros} m`); exige(f.des === l.id, `${l.nome}: a rota não foi desenhada`);
+      const u = f.rota ? new URL(f.rota) : null, v = f.rua ? new URL(f.rua) : null; exige(u?.hostname === 'www.google.com' && u.searchParams.get('api') === '1' && u.searchParams.get('origin') === bairro.centro.join(',') && u.searchParams.get('destination') === `${l.lat},${l.lon}` && u.searchParams.get('travelmode') === 'walking', `${l.nome}: link de rota errado: ${f.rota}`); exige(v?.hostname === 'www.google.com' && v.searchParams.get('viewpoint') === `${l.lat},${l.lon}`, `${l.nome}: link da rua errado: ${f.rua}`);
+      exige(new RegExp(`\\b${min}\\s*min`).test(await js(`${q(`.lateral [data-lugar="${l.id}"]`)}.innerText`)), `${l.nome}: a lista não mostra ${min} min`);
+      }
+    }
+    await foto('bairro-rota');
+  });
+  const area = predio.areas.find((a) => a.planta) ?? predio.areas[0], [l1, l2] = [bairro.lugares.find((l) => l.tipo === 'escola') ?? bairro.lugares[0], bairro.lugares.find((l) => l.tipo === 'mercado') ?? bairro.lugares[1]];
+  await meta('V3 Prédio', async () => {
+    await clicar('[data-aba=predio]'); await foto('predio');
+    for (const a of predio.areas) { exige(a.entrega?.length && a.ilustrativo?.length, `${a.nome}: falta dizer o que é entregue ou o que é ilustrativo`); await clicar(`button[data-area=${a.id}]`); const t = await js(`${q('[data-painel=predio] [data-ficha]')}?.innerText??''`); for (const x of [a.nome, ...a.entrega, ...a.ilustrativo]) exige(t.includes(x), `${a.nome}: a ficha não mostra "${x}"`); }
+    exige(!!predio.areas.some((a) => a.planta), 'nenhuma área abre em 3D'); for (const area of predio.areas.filter((a) => a.planta)) {
+    await clicar(`button[data-area=${area.id}]`); await clicar(`[data-tres-d=${area.id}]`); await pronto3d('predio'); await espera(800); await foto(`predio-3d-${area.id}`);
+    const { casa } = revisar(area.planta), p = await js(`(()=>{const p=document.querySelector('[data-painel=predio] iframe').contentWindow.casa.cam.p;return[p[0],p[2]]})()`); exige(livre(casa, ...p), `${area.nome}: a visita 3D começa em cima de um móvel`); await clicar('[data-fechar-3d]'); await espera(300); exige(!await js(`!!${q('[data-painel=predio] iframe')}`), `${area.nome}: o 3D continua aberto depois de fechar`);
+    }
+    await js(`(()=>{const e=${q('[data-andar]')};e.value=7;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  });
+  await meta('V6 Contato', async () => {
+    for (const a of predio.areas) { const marcado = () => js(`${q(`[data-interesse=${a.id}]`)}.getAttribute('aria-pressed')`); await clicar(`button[data-area=${a.id}]`); await clicar(`[data-interesse=${a.id}]`); exige(await marcado() === 'true', `${a.nome}: não marca o interesse`); await clicar(`[data-interesse=${a.id}]`); exige(await marcado() === 'false', `${a.nome}: não desmarca o interesse`); }
+    await clicar(`button[data-area=${area.id}]`); await clicar(`[data-interesse=${area.id}]`); exige(await js(`${q(`[data-interesse=${area.id}]`)}.getAttribute('aria-pressed')`) === 'true', 'o interesse não ficou marcado');
+    await clicar('[data-aba=bairro]'); for (const l of [l1, l2]) { await clicar(`[data-tipo=${l.tipo}]`); await clicar(`.lateral [data-lugar="${l.id}"]`); await clicar(`[data-rotina="${l.id}"]`); }
+    await js(`window.__abriu=0,window.open=()=>{window.__abriu++},1`); await clicar('header [data-contato]'); await foto('contato'); const m = await js(`({t:${q('#mensagem')}.value,h:${q('#enviar')}.href,open:window.__abriu})`);
+    for (const x of [area.nome, l1.nome, l2.nome, imovel.nome]) exige(m.t.toLowerCase().includes(x.toLowerCase()), `a mensagem não cita ${x}`); exige(/\b7[ºo°]?/.test(m.t), 'a mensagem não cita o andar 7'); const u = new URL(m.h); exige(u.hostname === 'wa.me' && u.searchParams.get('text') === m.t, 'o link do WhatsApp não leva o texto da mensagem'); exige(m.open === 0, 'algo foi aberto sozinho');
+    await js(`(()=>{const e=${q('#mensagem')};e.value='Olá & até já? 100% #1\\nfim';e.dispatchEvent(new Event('input',{bubbles:true}))})()`); exige(new URL(await js(`${q('#enviar')}.href`)).searchParams.get('text') === 'Olá & até já? 100% #1\nfim', 'editar a mensagem não muda o link'); await js(`${q('#contato')}.close(),1`);
+    await abrirVisita(false); await clicar('header [data-contato]'); const t = await js(`${q('#mensagem')}.value`); exige(t.includes(l1.nome), 'recarregar a página perdeu o que estava marcado'); await js(`${q('#contato')}.close(),1`);
+  });
+  await meta('V9 Honestidade', async () => {
+    await clicar('[data-aba=bairro]'); const ve = (re, sel) => js(`(()=>{${visivel}return[...document.querySelectorAll('[data-painel=bairro] ${sel}')].some(e=>visivel(e)&&${re}.test(e.innerText))})()`);
+    exige(await ve('/OpenStreetMap/', 'a[href*="openstreetmap.org/copyright"]'), 'o crédito do OpenStreetMap, com o link da licença, não está visível'); exige(await ve('/aproximad/i', 'p'), 'não está visível que o tempo é aproximado');
+    exige(await js(`(()=>{${visivel}const e=${q('#aviso')};return visivel(e)&&/demonstra/i.test(e.innerText)})()`), 'falta o aviso de demonstração');
+  });
+  await meta('V7 Celular', async () => {
+    await tela(375, 812, true); await abrirVisita(false); await pronto3d('apartamento');
+    for (const aba of ['apartamento', 'predio', 'predio-ficha', 'predio-3d', 'bairro', 'bairro-ficha', 'contato']) {
+      if (aba === 'contato') await clicar('header [data-contato]'); else if (aba === 'predio-ficha') await clicar(`button[data-area=${area.id}]`); else if (aba === 'predio-3d') { await clicar(`[data-tres-d=${area.id}]`); await pronto3d('predio'); } else if (aba === 'bairro-ficha') await clicar(`.lateral [data-lugar="${l1.id}"]`); else await clicar(`[data-aba=${aba}]`); await espera(400); await foto(`celular-${aba}`);
+      const r = await js(`(()=>{${visivel}const raiz=document.scrollingElement,docs=[document,...[...document.querySelectorAll('iframe')].filter(visivel).map(f=>f.contentDocument)],ruins=docs.flatMap(d=>[...d.querySelectorAll('button,a.botao,a.principal')]).filter(visivel).filter(e=>e.getBoundingClientRect().height<39.5).map(e=>(e.innerText||e.getAttribute('aria-label')||e.className).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height)+'px');const largo=[...document.querySelectorAll('.lateral,dialog[open],header,footer')].filter(visivel).filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className||e.tagName);return{w:raiz.scrollWidth,ruins,largo}})()`);
+      exige(r.w <= 375, `${aba}: a página tem ${r.w} px de largura`); exige(!r.ruins.length, `${aba}: botões baixos: ${r.ruins.slice(0, 6).join(', ')}`); exige(!r.largo.length, `${aba}: conteúdo passa da largura em ${r.largo.join(', ')}`);
+    }
+  });
+  await meta('V1 Abre', async () => {
+    await tela(1280, 800, false); await js(`localStorage.setItem('visita-${id}',JSON.stringify({andar:99,interesses:['${area.id}','${area.id}','nada'],rotina:7})),1`); await abrirVisita(false); await clicar('header [data-contato]'); const m = await js(`${q('#mensagem')}.value`); exige(!/99/.test(m) && m.toLowerCase().split(area.nome.toLowerCase()).length === 2, 'dados guardados inválidos chegam à mensagem'); await js(`${q('#contato')}.close(),1`);
+    await js(`location.hash='constructor',1`); await espera(300); exige(await js(`${q('#erro')}.hidden&&!${q('[data-painel=apartamento]')}.hidden`), 'um endereço com aba inexistente derruba a página');
+    const r = await js(`({abas:document.querySelectorAll('[data-aba]').length,erro:!document.querySelector('#erro').hidden})`); exige(r.abas === 3, `${r.abas} abas`); exige(!r.erro, 'a página mostra um erro'); exige(!fora.length, `pedidos a outros sites: ${fora.slice(0, 5).join(', ')}`); exige(!avisos.length, `erros no console ou na rede: ${avisos.slice(0, 5).join(' | ')}`); exige(!falhas.length, `erros na página: ${falhas.map((f) => f.split('\n')[0]).join(' | ')}`);
+  });
+} finally { await pag.fechar(); }
+const ruins = metas.filter((m) => m.falhas.length); console.log(`\n${metas.length - ruins.length} de ${metas.length} metas automáticas passaram.${fotos ? ' Fotos em fotos/visita-*.jpg.' : ''} V11 e V12 dependem de olhar e usar.`); process.exit(ruins.length ? 1 : 0);

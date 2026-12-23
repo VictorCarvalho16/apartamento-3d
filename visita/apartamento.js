@@ -1,0 +1,53 @@
+// Aba do apartamento: o 3D ocupa tudo e a visita põe por cima só os cômodos, o resumo, a dica e o convite para o bairro.
+const DICA = 'visita-dica', novo = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto !== undefined) e.textContent = texto; return e; };
+
+export function montar(el, ctx) {
+  const { imovel, estado } = ctx, palco = novo('div', 'ap-palco'), botoes = new Map();
+  let tour = null, relogio = 0, aqui = null;
+
+  const barra = novo('div', 'ap-comodos'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', 'Cômodos');
+  for (const c of imovel.comodos) { const b = novo('button', '', c.nome); b.type = 'button'; b.dataset.comodo = c.id; b.onclick = (e) => visitar(c, e.detail > 0); botoes.set(c.id, b); barra.append(b); }
+
+  const resumo = novo('details', 'ap-resumo'), lista = novo('dl'); resumo.open = matchMedia('(min-width:1000px) and (min-height:560px)').matches; resumo.append(novo('summary', '', 'Resumo do imóvel'), lista);
+  for (const { rotulo, valor } of imovel.resumo) { const linha = novo('div'); linha.append(novo('dt', '', rotulo), novo('dd', '', valor)); lista.append(linha); }
+
+  const dica = novo('div', 'ap-recado'), entendi = novo('button', '', 'Entendi'); entendi.type = 'button';
+  dica.append(novo('p', '', matchMedia('(pointer:coarse)').matches ? 'Ande com o analógico à esquerda. Para olhar em volta, arraste o lado direito da tela.' : 'Arraste para olhar em volta. Para andar, use W, A, S e D.'), entendi);
+  let vista = false; try { vista = localStorage.getItem(DICA) === '1'; } catch { /* sem armazenamento: a dica volta na próxima visita */ }
+  entendi.onclick = (e) => { vista = true; try { localStorage.setItem(DICA, '1'); } catch { /* idem */ } recados(); if (e.detail > 0) focar(); };
+
+  const convite = novo('div', 'ap-recado'), volta = novo('button', 'principal', 'O que há em volta'); volta.type = 'button'; volta.onclick = () => ctx.ir('bairro');
+  convite.append(novo('p', '', 'Esta vista é ilustrativa. O mapa mostra o bairro de verdade.'), volta);
+
+  const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, resumo, avisos); el.append(palco, topo);
+
+  // as teclas de andar só chegam ao 3D com o foco nele; quem usa os botões pelo teclado continua neles
+  const focar = () => tour?.focar();
+  function recados() { const fora = !!aqui && !!zonaDe(aqui)?.externo; convite.hidden = !fora; dica.hidden = fora || vista; }
+  const zonaDe = (c) => tour?.casa?.dados.zones.find((z) => z.id === c.comodo);
+
+  function marcar(c) {
+    if (c === aqui) return; aqui = c;
+    for (const [id, b] of botoes) if (id === c.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    const b = botoes.get(c.id); barra.scrollTo({ left: b.offsetLeft - (barra.clientWidth - b.offsetWidth) / 2 });
+    if (!estado.comodos.includes(c.id)) ctx.mudar({ comodos: [...estado.comodos, c.id] }); recados();
+  }
+  // onde a pessoa está agora; sala e cozinha dividem o mesmo cômodo da planta, então vale a vista mais próxima
+  function acompanhar() {
+    const casa = tour?.casa; if (!casa) return; const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.hypot(c.em[0] - p[0], c.em[1] - p[2]);
+    const perto = imovel.comodos.filter((c) => c.comodo === zona).sort((a, b) => longe(a) - longe(b))[0]; if (perto) marcar(perto);
+  }
+  // o relógio para durante a troca: a câmera ainda está no cômodo antigo e o botão voltaria para trás
+  let pedidos = 0, viajando = false; async function visitar(c, comFoco) { const n = ++pedidos; viajando = true; await tour.irPara(c); if (n !== pedidos) return; viajando = false; if (!relogio) return; acompanhar(); if (comFoco) focar(); }
+
+  recados();
+  return {
+    abrir(alvo) {
+      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta); tour.pausar(false);
+      clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
+      if (pedido || primeira) visitar(pedido ?? imovel.comodos[0], primeira && document.activeElement === document.body);
+      else if (document.activeElement?.matches('[data-aba]:not(:focus-visible)')) focar(); // voltou pela aba com o mouse: W A S D já valem
+    },
+    fechar() { clearInterval(relogio); relogio = 0; tour?.pausar(true); },
+  };
+}

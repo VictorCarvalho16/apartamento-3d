@@ -1,0 +1,20 @@
+{
+  "nome": "Residencial Modelo",
+  "endereco": "Rua Doutor Pinto Ferraz, Vila Mariana, São Paulo",
+  "aviso": "Demonstração: o prédio é fictício e o endereço serve só para mostrar um bairro real.",
+  "planta": "apartamento",
+  "telefone": "",
+  "resumo": [
+    { "rotulo": "Área, com a varanda", "valor": "cerca de 68 m²" },
+    { "rotulo": "Quarto", "valor": "1" },
+    { "rotulo": "Banheiro", "valor": "1" },
+    { "rotulo": "Varanda", "valor": "cerca de 6 m²" }
+  ],
+  "comodos": [
+    { "id": "sala", "nome": "Sala", "comodo": "sala", "em": [1.95, 3.6], "giro": 318.7, "inclina": -8.8 },
+    { "id": "cozinha", "nome": "Cozinha", "comodo": "sala", "em": [-2.5, 3.3], "giro": 317.6, "inclina": -11 },
+    { "id": "quarto", "nome": "Quarto", "comodo": "quarto", "em": [-1.5, 1.7], "giro": 149, "inclina": -9.7 },
+    { "id": "banheiro", "nome": "Banheiro", "comodo": "banheiro", "em": [-3, 2], "giro": 225, "inclina": -14.9 },
+    { "id": "varanda", "nome": "Varanda", "comodo": "varanda", "em": [3.1, 5.4], "giro": 167.9, "inclina": -6 }
+  ]
+}

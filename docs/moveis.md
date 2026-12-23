@@ -1,6 +1,6 @@
 # Biblioteca de móveis
 
-São 79 peças, todas geradas por código, com medidas e cores ajustáveis. Elas entram na planta pela lista `itens` de cada cômodo ([formato da planta](planta.md)).
+São 95 peças, todas geradas por código, com medidas e cores ajustáveis. Elas entram na planta pela lista `itens` de cada cômodo ([formato da planta](planta.md)).
 
 ## Usar uma peça
 
@@ -22,7 +22,7 @@ Uma bancada de cozinha é montada por módulos, em ordem: `{"tipo": "gavetas", "
 
 ## Peças
 
-O [catálogo](catalogo.md) tem as 79 peças, com tamanho, limites de cada ajuste, cores e materiais. No terminal:
+O [catálogo](catalogo.md) tem as 95 peças, com tamanho, limites de cada ajuste, cores e materiais. No terminal:
 
 ```bash
 npm run catalogo                 # todas, uma por linha

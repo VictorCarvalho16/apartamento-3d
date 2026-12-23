@@ -8,7 +8,9 @@ import jantar from './moveis/jantar.js';
 import cozinha from './moveis/cozinha.js';
 import banheiro from './moveis/banheiro.js';
 import varanda from './moveis/varanda.js';
+import academia from './moveis/academia.js';
+import garagem from './moveis/garagem.js';
 
-export const CATALOGO = { ...luzes, ...decoracao, ...quarto, ...escritorio, ...sala, ...jantar, ...cozinha, ...banheiro, ...varanda };
+export const CATALOGO = { ...luzes, ...decoracao, ...quarto, ...escritorio, ...sala, ...jantar, ...cozinha, ...banheiro, ...varanda, ...academia, ...garagem };
 // ajustes de fábrica de uma peça, no formato da planta
 export const padroes = (tipo) => Object.fromEntries(Object.entries(CATALOGO[tipo].campos).map(([k, c]) => [k, structuredClone(c.padrao)]));

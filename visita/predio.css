@@ -1,0 +1,32 @@
+/* Aba do prédio: o corte em SVG, a ficha da área e a escolha do andar. */
+.predio>.palco{background:linear-gradient(#d3e3e6,#f3efe2 78%)}
+.predio svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;user-select:none;-webkit-user-select:none}
+.predio svg text{font:500 var(--leve,15px) system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--tinta);pointer-events:none}
+.predio svg text.nome{dominant-baseline:central;font-size:var(--nome,17px);font-weight:650;fill:var(--verde)}.predio svg text.forte{font-size:var(--forte,20px);font-weight:700;fill:var(--verde)}
+.predio .area,.predio .piso{cursor:pointer}.predio .area:focus{outline:none}
+.predio .faixa{fill:var(--verde-claro);transition:fill .15s}.predio .area:hover .faixa{fill:#fff}
+.predio .area[aria-pressed=true] .faixa{fill:var(--barro)}.predio .area[aria-pressed=true] text.nome{fill:#fff}
+.predio .contorno{fill:none;stroke:none;stroke-width:4}.predio .area:focus-visible .contorno{stroke:var(--tinta);stroke-dasharray:7 4}
+.predio .realce{fill:none;stroke:var(--barro);stroke-width:5;pointer-events:none}
+.predio .piso .vidro{transition:fill .15s}.predio .piso:hover .contorno{stroke:var(--madeira);stroke-width:2}
+.predio .piso.aceso .vidro{fill:#ffd06b}.predio .piso.aceso .contorno{stroke:var(--barro);stroke-width:3}
+.predio .guia{fill:none;stroke:var(--barro);stroke-width:2.5}
+.predio .lista{display:flex;flex-wrap:wrap;gap:8px}.predio .lista button{padding:0 14px}
+.predio [data-ficha]{display:flex;flex-direction:column;gap:12px;padding-top:16px;border-top:1px solid var(--linha);outline:none}
+.predio [data-ficha] h3{font-size:20px}.predio [data-ficha] h3+.fraco{margin-top:-10px}
+.predio .acoes{display:flex;flex-wrap:wrap;gap:8px}.predio .acoes button{flex:1 1 auto}
+.predio .bloco{padding:12px 14px;border-radius:var(--raio)}.predio .bloco h4{margin:0 0 4px;font-size:15px}.predio .bloco ul{margin:0;padding-left:18px;font-size:15px}.predio .bloco li+li{margin-top:4px}
+.predio .bloco.entrega{background:var(--verde-claro)}.predio .bloco.ilustrativo{border:1px dashed #9aa79e;color:var(--tinta-2)}
+.predio .andar{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--linha)}.predio .andar label{font-weight:650}
+.predio .controle{display:flex;align-items:center;gap:10px}.predio .controle button{width:var(--toque);padding:0;font-size:22px;flex:none}.predio .controle button:disabled{opacity:.4;cursor:default}
+.predio .controle input{flex:1;height:var(--toque);margin:0;accent-color:var(--barro);cursor:pointer}.predio .limpar{align-self:start}
+.predio .andar output{font-size:15px;color:var(--tinta-2)}
+.predio .tres-d{position:absolute;inset:0;z-index:2}.predio .topo{position:absolute;top:12px;left:12px;right:72px;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}.predio .topo>*{pointer-events:auto;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.predio .dica{display:flex;align-items:center;gap:12px;max-width:440px;padding:8px 8px 8px 14px;border-radius:var(--raio);background:#fff;font-size:14px;line-height:1.35}.predio .dica button{flex:none}.predio [data-ficha] .dica{max-width:none;background:var(--verde-claro);justify-content:space-between}
+/* em pé: desenho em cima, da largura da tela; deitado e baixo: lado a lado mesmo em tela estreita */
+@media(orientation:portrait) and (max-width:1100px){
+  .predio.dividido{grid-template-columns:minmax(0,1fr);grid-template-rows:min(87.5vw,62%) minmax(0,1fr)}.predio.dividido>.palco{order:0;grid-row:1}.predio.dividido>.lateral{grid-row:2;border-right:0;border-top:1px solid var(--linha)}
+}
+@media(orientation:landscape) and (max-width:900px){
+  .predio.dividido{grid-template-columns:minmax(0,42%) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.predio.dividido>.palco{order:1;grid-row:1}.predio.dividido>.lateral{grid-row:1;padding:16px;border-top:0;border-right:1px solid var(--linha)}
+}

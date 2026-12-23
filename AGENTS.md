@@ -20,6 +20,9 @@ Antes de começar uma destas tarefas, abra o arquivo correspondente:
 - ver o resultado: `.claude/skills/ver-imovel/SKILL.md`
 - móvel novo na biblioteca: `.claude/skills/criar-movel/SKILL.md`
 - luz definitiva: `.claude/skills/calcular-luz/SKILL.md`
+- entrega grande, dividida entre agentes: `.claude/skills/dividir-trabalho/SKILL.md`
+
+Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node tools/conferir-visita.mjs` precisa passar.
 
 ## Coordenadas
 
@@ -49,4 +52,5 @@ Antes de começar uma destas tarefas, abra o arquivo correspondente:
 | `src/casca.js`, `src/pecas.js`, `src/scene.js` | constroem paredes e colocam as peças |
 | `src/renderer.js`, `src/shaders.js` | desenham |
 | `tools/` | conferir, catálogo, fotos e cálculo da luz |
+| `visita/` | página de venda: apartamento, prédio, bairro e contato |
 | `docs/planta.md`, `docs/moveis.md` | formato completo da planta e das peças |

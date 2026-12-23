@@ -1,0 +1,43 @@
+// Moldura da visita: carrega os dados, troca de aba e guarda o que a pessoa marcou. O contrato com cada aba está em docs/visita.md.
+import { criarTour } from './tour.js';
+import * as apartamento from './apartamento.js';
+import * as predio from './predio.js';
+import * as bairro from './bairro.js';
+import * as contato from './contato.js';
+
+const $ = (s) => document.querySelector(s), ABAS = { apartamento, predio, bairro };
+const id = /^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('imovel') ?? '')?.[0] ?? 'apartamento', GUARDA = `visita-${id}`;
+const ler = async (nome) => { const r = await fetch(`${nome}.json`); if (!r.ok) throw new Error(`Não encontrei visita/${nome}.json.`); return r.json(); };
+
+async function iniciar() {
+  const [imovel, doPredio, doBairro] = await Promise.all([ler(id), ler(`${id}-predio`), ler(`${id}-bairro`)]);
+  const estado = { andar: null, interesses: [], rotina: [], comodos: [] }, ouvintes = [];
+  // o que ficou guardado pode ser de uma versão antiga dos dados: só volta o que ainda existe
+  try {
+    const g = JSON.parse(localStorage.getItem(GUARDA)) ?? {}, so = (l, existe) => (Array.isArray(l) ? [...new Set(l)].filter((x) => existe.some((e) => e.id === x)) : []);
+    if (Number.isInteger(g.andar) && g.andar >= 1 && g.andar <= doPredio.andares) estado.andar = g.andar; estado.interesses = so(g.interesses, doPredio.areas); estado.rotina = so(g.rotina, doBairro.lugares); estado.comodos = so(g.comodos, imovel.comodos);
+  } catch { /* sem armazenamento: começa do zero */ }
+  const contar = () => { const n = estado.interesses.length + estado.rotina.length; $('#marcados').textContent = n; $('#marcados').hidden = !n; };
+  const mudar = (parte) => { Object.assign(estado, parte); try { localStorage.setItem(GUARDA, JSON.stringify(estado)); } catch { /* sem armazenamento */ } contar(); for (const f of ouvintes) f(estado); };
+
+  $('#titulo h1').textContent = imovel.nome; $('#titulo p').textContent = imovel.endereco; $('#aviso').textContent = imovel.aviso; document.title = imovel.nome;
+  const partes = {}, janela = $('#contato'); let atual = null, conversa = null;
+  const ctx = {
+    imovel, predio: doPredio, bairro: doBairro, estado, mudar, aoMudar: (f) => ouvintes.push(f), criarTour, minutos: (m) => Math.max(1, Math.round(m / 80)),
+    ir(aba, alvo) {
+      if (!Object.hasOwn(ABAS, aba)) return; const el = $(`[data-painel=${aba}]`);
+      if (atual !== aba) {
+        if (atual) { $(`[data-painel=${atual}]`).hidden = true; partes[atual].fechar(); } atual = aba; el.hidden = false;
+        for (const b of document.querySelectorAll('[data-aba]')) if (b.dataset.aba === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        history.replaceState(null, '', `${location.search}#${aba}`);
+      }
+      partes[aba] ??= ABAS[aba].montar(el, ctx); partes[aba].abrir(alvo);
+    },
+    contato() { conversa ??= contato.montar(janela, ctx); conversa.abrir(); if (!janela.open) janela.showModal(); },
+  };
+  janela.addEventListener('close', () => conversa?.fechar());
+  for (const b of document.querySelectorAll('[data-aba]')) b.onclick = () => ctx.ir(b.dataset.aba);
+  $('header [data-contato]').onclick = () => ctx.contato(); contar();
+  const pedida = () => { const h = location.hash.slice(1); return Object.hasOwn(ABAS, h) ? h : 'apartamento'; }; addEventListener('hashchange', () => ctx.ir(pedida())); ctx.ir(pedida());
+}
+iniciar().catch((e) => { console.error(e); $('#erro').textContent = `Não foi possível abrir a visita. ${e.message}`; $('#erro').hidden = false; });

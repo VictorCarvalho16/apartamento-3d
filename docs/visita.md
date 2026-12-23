@@ -1,0 +1,69 @@
+# A visita: apartamento, prédio e bairro
+
+Página em `visita/` que junta o imóvel navegável ao que ajuda a vender: o prédio, o bairro e o contato com o corretor. É um protótipo para testar com clientes.
+
+**Objetivo:** em poucos minutos, no celular, o comprador anda pelo apartamento, vê o que há no prédio, descobre a distância a pé do que importa para ele e manda ao corretor uma mensagem que já diz o que interessou.
+
+## Metas de verificação
+
+Uma meta só está cumprida com a prova ao lado. `node tools/conferir-visita.mjs` testa as automáticas em um navegador de verdade; as de olhar exigem abrir as imagens de `--fotos`.
+
+| Meta | Cumprida quando | Prova |
+| --- | --- | --- |
+| V1 Abre | as três abas abrem sem erro na página e nada é pedido a outro site | conferidor |
+| V2 Apartamento | cada botão de cômodo leva a câmera para dentro daquele cômodo, em chão livre | conferidor |
+| V3 Prédio | cada área tem ficha dizendo o que será entregue e o que é ilustrativo; toda área com 3D abre navegável | conferidor |
+| V4 Dados do bairro | toda rota sai do endereço, chega ao lugar, segue ruas (90% do trajeto a até 25 m de uma), bate com a distância mostrada (até 3% ou 15 m) e termina no ponto que vai para o Google (até 3 m) | conferidor |
+| V5 Bairro | filtrar e escolher qualquer lugar mostra distância, minutos e links do Google Maps com as coordenadas certas | conferidor |
+| V6 Contato | o que a pessoa marcou aparece na mensagem; nada é enviado sem ela abrir o WhatsApp | conferidor |
+| V7 Celular | em 375 × 812 nada passa da largura e todo botão visível tem 40 px ou mais de altura, também dentro do 3D e com as fichas abertas | conferidor |
+| V8 Desempenho | o 3D para de desenhar quando a aba dele não está à vista; o motor (`src/`, fora a biblioteca de peças) não tem mudança pendente | conferidor |
+| V9 Honestidade | crédito do OpenStreetMap, aviso de demonstração e "tempo aproximado" estão visíveis | conferidor |
+| V10 Sem regressão | nenhuma planta tem erro e a luz do apartamento continua em dia | conferidor |
+| V11 Aparência | nada cortado, sobreposto ou ilegível; o mapa e o prédio se entendem sem explicação | olhar as fotos |
+| V12 Uso real | sem instruções, dá para ir de "entrar" até a mensagem pronta, no computador e no celular | validador usa a página |
+
+## Partes e donos
+
+Cada arquivo tem um dono só. Quem precisa de mudança em arquivo alheio pede ao integrador.
+
+| Parte | Arquivos | Papel |
+| --- | --- | --- |
+| Base | `visita/index.html`, `visita.css`, `visita.js`, `tour.js`, `server.mjs`, este documento, conferidor | integrador |
+| Apartamento e contato | `visita/apartamento.js`, `apartamento.css`, `contato.js`, `contato.css`, `apartamento.json` | implementador |
+| Prédio | `visita/predio.js`, `predio.css`, `apartamento-predio.json`, `plantas/lazer.json`, `plantas/academia.json`, `plantas/garagem.json` | implementador |
+| Bairro | `visita/bairro.js`, `bairro.css`, `tools/bairro.mjs`, `apartamento-bairro.json` (gerado) | implementador |
+
+## Contrato
+
+Cada aba é um módulo que exporta `montar(el, ctx)` e devolve `{ abrir(alvo), fechar() }`. `montar` recebe a `<section>` vazia da aba; `abrir` roda sempre que ela aparece e `fechar` quando some. `contato.js` tem o mesmo formato e recebe um `<dialog>`.
+
+`ctx`:
+
+- `imovel`, `predio`, `bairro`: conteúdo de `<id>.json`, `<id>-predio.json` e `<id>-bairro.json`.
+- `estado`: `{ andar, interesses: [área], rotina: [lugar], comodos: [cômodo visitado] }`. Leia direto; para mudar, `mudar({ campo: valor })`. `aoMudar(fn)` avisa depois de cada mudança.
+- `ir(aba, alvo)`: troca de aba. `contato()`: abre a mensagem.
+- `minutos(metros)`: tempo a pé a 80 m por minuto, no mínimo 1.
+- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair }`, chamada no Esc, como terceiro parâmetro. Devolve `{ pronto, irPara({ em, giro, inclina }), focar(), pausar(sim), fechar(), casa }`.
+
+Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vêm de fora.
+
+### Marcas que o conferidor procura
+
+| Onde | Marca |
+| --- | --- |
+| Base | `[data-aba=apartamento\|predio\|bairro]`, `[data-painel=…]`, `[data-contato]` |
+| Apartamento | `[data-comodo=<id>]`; o 3D fica no `iframe` do painel |
+| Prédio | `[data-area=<id>]` seleciona; `[data-ficha]` é a ficha; `[data-interesse=<id>]` marca (`aria-pressed`); `[data-tres-d=<id>]` abre o 3D; `[data-fechar-3d]` fecha; `[data-andar]` é um `input` com o andar |
+| Bairro | `[data-tipo=<tipo>]` filtra (`aria-pressed`); `[data-lugar=<id>]` na lista; `[data-ficha]`; `[data-rotina=<id>]` marca (`aria-pressed`); `a[data-google=rota]` e `a[data-google=rua]` |
+| Contato | `textarea#mensagem`, `a#enviar` |
+
+### Dados
+
+- `<id>.json`: `nome`, `endereco`, `aviso`, `planta`, `telefone` (vazio no protótipo), `resumo` (lista de `{ rotulo, valor }`), `comodos` (lista de `{ id, nome, comodo, em, giro, inclina }`, em que `comodo` é o id na planta).
+- `<id>-predio.json`: `andares`, `areas` (lista de `{ id, nome, piso, texto, entrega: [], ilustrativo: [], planta?, entrada? }`; `entrada` é `{ em, giro }`).
+- `<id>-bairro.json`: gerado por `tools/bairro.mjs`. Metros a partir do endereço, `x` para o leste e `z` para o sul. `lat` e `lon` são o fim da rota, não o centro do terreno. `lugares`: `{ id, tipo, nome, lat, lon, em, metros, rota, horario?, site?, fone?, rede? }`.
+
+### Visual
+
+Cores e medidas são variáveis em `visita.css`. A paleta vem do apartamento: verde da cozinha, terracota da poltrona, madeira do piso. Fonte do sistema, frases em caixa normal, sem emoji. `.dividido` tem um `.palco` (o que se explora) e uma `.lateral` (o que se lê); no celular um fica sobre o outro. Animação some com `prefers-reduced-motion`.

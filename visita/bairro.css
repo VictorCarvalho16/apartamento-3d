@@ -1,0 +1,34 @@
+/* Aba do bairro: mapa, alfinetes, filtros, lista e ficha do lugar. */
+.bairro svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bairro>.palco{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.bairro>.palco.arrastando{cursor:grabbing}
+.bairro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.bairro canvas:focus-visible{outline-offset:-3px}
+.bairro .pinos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bairro .pino{position:absolute;left:0;top:0;height:42px;min-height:42px;padding:0 11px 0 9px;gap:6px;border:1px solid #fff;border-radius:21px;background:var(--verde);color:#fff;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 1px 4px rgba(27,36,32,.35);pointer-events:auto;touch-action:none}
+.bairro .pino:hover{background:var(--verde-2);border-color:#fff}
+.bairro .pino .nome{display:none;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.bairro .pino.escolhido{background:var(--barro);z-index:2}.bairro .pino.escolhido .nome{display:block}
+.bairro .compacto .pino:not(.casa,.escolhido){width:42px;padding:0}.bairro .compacto .pino:not(.casa,.escolhido) .min{display:none}
+.bairro .baixo .casa{width:42px;padding:0;justify-content:center}.bairro .baixo .casa span{display:none}
+.bairro .pino.casa{display:inline-flex;align-items:center;background:#fff;color:var(--barro);border:2px solid var(--barro);z-index:1;pointer-events:none}
+.bairro .controles{position:absolute;right:12px;top:12px;display:grid;gap:6px;z-index:3;cursor:auto}.bairro .controles button{width:var(--toque);padding:0}
+.bairro .credito{position:absolute;left:0;bottom:0;z-index:3;display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;padding:0 10px;max-width:calc(100% - 68px);background:rgba(255,255,255,.88);border-top-right-radius:var(--raio);font-size:12px;color:var(--tinta-2);cursor:auto;user-select:text}
+.bairro .credito a{display:inline-flex;align-items:center;min-height:28px;color:inherit}
+.bairro .abertura{display:grid;gap:8px}.bairro .rotina{color:var(--tinta-2);font-size:15px}
+.bairro .filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.bairro .filtros button{flex-direction:column;gap:2px;padding:7px 2px;font-size:13px;line-height:1.2}
+.bairro .topo-lista,.bairro .topo-ficha{display:flex;align-items:center;justify-content:space-between;gap:12px}.bairro .topo-lista{min-height:var(--toque);margin-bottom:-14px}.bairro .topo-ficha{align-items:flex-start}
+.bairro .discreto{border-color:transparent;background:none;padding:0 12px;flex:none;color:var(--verde-2)}.bairro .topo-ficha .discreto{width:var(--toque);padding:0;margin:-8px -8px 0 0}
+.bairro .lista-lugares{list-style:none;margin:0;padding:0}.bairro .lista-lugares li+li{border-top:1px solid var(--linha)}
+.bairro .lista-lugares button{width:100%;min-height:60px;padding:8px;justify-content:flex-start;text-align:left;gap:12px;border-color:transparent;border-radius:8px;font-weight:400;line-height:1.3}
+.bairro .lista-lugares button:hover{background:#f2f5f0}.bairro .lista-lugares button[aria-current]{background:var(--verde-claro)}
+.bairro .lista-lugares svg{color:var(--verde-2)}.bairro .quem{flex:1}.bairro .quem strong,.bairro .quanto strong{display:block;font-weight:600;overflow-wrap:anywhere}.bairro small{font-size:13px;color:var(--tinta-2)}
+.bairro .quanto{text-align:right;white-space:nowrap}.bairro .marca{margin-left:8px;font-size:13px;font-weight:600;color:var(--barro)}
+.bairro .ficha-lugar{display:grid;gap:12px;padding:16px;border:1px solid var(--linha);border-radius:var(--raio);background:#f7f9f5}.bairro .ficha-lugar h3{font-size:19px;outline-offset:4px;overflow-wrap:anywhere}
+.bairro .distancia{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.bairro .distancia strong{font-size:24px;line-height:1.15;color:var(--barro)}.bairro .distancia span{color:var(--tinta-2);font-size:14px}
+.bairro .ficha-lugar dl{margin:0;display:grid;gap:4px;font-size:15px}.bairro dl>div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:baseline}.bairro dt{color:var(--tinta-2);font-size:14px}.bairro dd{margin:0;overflow-wrap:anywhere}.bairro dd span{display:block}.bairro dd a{display:inline-flex;align-items:center;min-height:40px;color:var(--verde)}
+.bairro .links{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}.bairro .links a{padding:0 8px;font-size:15px;text-align:center;line-height:1.2}
+@media(max-width:760px){
+  .bairro .controles{right:8px;top:8px}.bairro .pino{padding:0 9px 0 7px;gap:4px;font-size:13px}.bairro .pino .nome{max-width:110px}.bairro .credito{font-size:11px;padding:0 8px;column-gap:6px}.bairro .dados-de{display:none}.bairro .ficha-lugar{padding:14px}
+}
+/* tela baixa: os botões do mapa ficam lado a lado, para sobrar altura */
+@media(max-width:760px) and (max-height:700px){.bairro .controles{grid-auto-flow:column}}

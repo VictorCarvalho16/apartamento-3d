@@ -21,9 +21,9 @@ const accepts = (h) => /(^|,)\s*gzip\s*(?!;\s*q=0(\.0*)?\s*(,|$))/.test(h ?? '')
 const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { allow: 'GET, HEAD' }).end(); return; }
   let path; try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
-  if (path === '/docs') { res.writeHead(301, { location: '/docs/' }).end(); return; }
+  if (path === '/docs' || path === '/visita') { res.writeHead(301, { location: `${path}/${new URL(req.url, 'http://x').search}` }).end(); return; }
   if (path.endsWith('/')) path += 'index.html';
-  if (!/^\/(index\.html|llms\.txt|(AGENTS|README)\.md|docs\/([\w-]+\.(html|css|js|md|json)|pecas\/[\w-]+\.webp)|src\/(moveis\/)?[\w.-]+|plantas\/[\w-]+\.json|assets\/luz\/[\w-]+\/[\w.-]+|assets\/texturas\/[\w-]+\.webp)$/.test(path)) { res.writeHead(404).end('404'); return; }
+  if (!/^\/(index\.html|llms\.txt|(AGENTS|README)\.md|docs\/([\w-]+\.(html|css|js|md|json)|pecas\/[\w-]+\.webp)|src\/(moveis\/)?[\w.-]+|plantas\/[\w-]+\.json|visita\/[\w-]+\.(html|css|js|json)|assets\/luz\/[\w-]+\/[\w.-]+|assets\/texturas\/[\w-]+\.webp)$/.test(path)) { res.writeHead(404).end('404'); return; }
   try {
     const f = await load(path), zip = f.zip && accepts(req.headers['accept-encoding']), tag = zip ? f.tag.replace(/"$/, '-gz"') : f.tag;
     const head = { 'content-type': types[extname(path)] ?? 'application/octet-stream', 'cache-control': FOREVER.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache', etag: tag, 'x-content-type-options': 'nosniff' };

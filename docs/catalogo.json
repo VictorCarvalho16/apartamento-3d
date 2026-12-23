@@ -3222,14 +3222,14 @@
      "tipo": "medida",
      "padrao": 1,
      "min": 0.3,
-     "max": 2.4
+     "max": 5
     },
     "altura": {
      "nome": "Altura do espelho",
      "tipo": "medida",
      "padrao": 0.9,
      "min": 0.3,
-     "max": 1.8
+     "max": 2.2
     },
     "moldura": {
      "nome": "Moldura",
@@ -3828,6 +3828,651 @@
       0.03,
       0.015,
       0.008
+     ]
+    }
+   }
+  },
+  "esteira": {
+   "nome": "Esteira",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.84,
+    1.86,
+    1.39
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.84,
+     "min": 0.74,
+     "max": 0.96
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 1.86,
+     "min": 1.6,
+     "max": 2.1
+    },
+    "corpo": {
+     "nome": "Corpo",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.052,
+      0.056
+     ]
+    },
+    "detalhe": {
+     "nome": "Detalhe",
+     "tipo": "cor",
+     "padrao": "terracotta"
+    },
+    "lona": {
+     "nome": "Lona",
+     "tipo": "cor",
+     "padrao": [
+      0.028,
+      0.028,
+      0.031
+     ]
+    },
+    "metal": {
+     "nome": "Colunas",
+     "tipo": "cor",
+     "padrao": [
+      0.32,
+      0.32,
+      0.33
+     ]
+    }
+   }
+  },
+  "bicicleta-ergometrica": {
+   "nome": "Bicicleta ergométrica",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.51,
+    1.12,
+    1.16
+   ],
+   "ajustes": {
+    "selim": {
+     "nome": "Altura do selim",
+     "tipo": "medida",
+     "padrao": 0.96,
+     "min": 0.8,
+     "max": 1.1
+    },
+    "cor": {
+     "nome": "Quadro",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.052,
+      0.056
+     ]
+    },
+    "detalhe": {
+     "nome": "Volante",
+     "tipo": "cor",
+     "padrao": "terracotta"
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "estacao-musculacao": {
+   "nome": "Estação de musculação",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.02,
+    1.38,
+    2.1
+   ],
+   "ajustes": {
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.1,
+     "min": 1.95,
+     "max": 2.3
+    },
+    "placas": {
+     "nome": "Placas de peso",
+     "tipo": "numero",
+     "padrao": 15,
+     "min": 8,
+     "max": 18,
+     "inteiro": true
+    },
+    "cor": {
+     "nome": "Estrutura",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.052,
+      0.056
+     ]
+    },
+    "estofado": {
+     "nome": "Estofado",
+     "tipo": "cor",
+     "padrao": "terracotta"
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "suporte-halteres": {
+   "nome": "Suporte com halteres",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.6,
+    0.62,
+    0.97
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.6,
+     "min": 0.9,
+     "max": 2.4
+    },
+    "niveis": {
+     "nome": "Níveis",
+     "tipo": "numero",
+     "padrao": 3,
+     "min": 2,
+     "max": 3,
+     "inteiro": true
+    },
+    "cor": {
+     "nome": "Estrutura",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.052,
+      0.056
+     ]
+    },
+    "pesos": {
+     "nome": "Pesos",
+     "tipo": "cor",
+     "padrao": [
+      0.028,
+      0.028,
+      0.031
+     ]
+    },
+    "metal": {
+     "nome": "Pegadas",
+     "tipo": "cor",
+     "padrao": "steel"
+    }
+   }
+  },
+  "banco-treino": {
+   "nome": "Banco de treino",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.47,
+    1.18,
+    0.84
+   ],
+   "ajustes": {
+    "altura": {
+     "nome": "Altura do assento",
+     "tipo": "medida",
+     "padrao": 0.45,
+     "min": 0.4,
+     "max": 0.52
+    },
+    "inclinacao": {
+     "nome": "Inclinação do encosto, em graus",
+     "tipo": "numero",
+     "padrao": 30,
+     "min": 0,
+     "max": 80
+    },
+    "cor": {
+     "nome": "Estofado",
+     "tipo": "cor",
+     "padrao": [
+      0.028,
+      0.028,
+      0.031
+     ]
+    },
+    "estrutura": {
+     "nome": "Estrutura",
+     "tipo": "cor",
+     "padrao": [
+      0.05,
+      0.052,
+      0.056
+     ]
+    }
+   }
+  },
+  "bola-pilates": {
+   "nome": "Bola de pilates",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.64,
+    0.64,
+    0.63
+   ],
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.32,
+     "min": 0.2,
+     "max": 0.4
+    },
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": "petroleo"
+    }
+   }
+  },
+  "carro": {
+   "nome": "Carro",
+   "grupo": "Garagem",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    2.1,
+    4.07,
+    1.48
+   ],
+   "ajustes": {
+    "modelo": {
+     "nome": "Modelo",
+     "tipo": "opcao",
+     "padrao": "hatch",
+     "opcoes": {
+      "hatch": "Hatch",
+      "seda": "Sedã",
+      "suv": "SUV"
+     }
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 4.05,
+     "min": 3.7,
+     "max": 4.9
+    },
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 1.76,
+     "min": 1.65,
+     "max": 1.9
+    },
+    "cor": {
+     "nome": "Pintura",
+     "tipo": "cor",
+     "padrao": [
+      0.42,
+      0.055,
+      0.03
+     ]
+    },
+    "rodas": {
+     "nome": "Rodas",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.5,
+      0.51
+     ]
+    }
+   }
+  },
+  "vaga-garagem": {
+   "nome": "Vaga pintada",
+   "grupo": "Garagem",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    2.5,
+    4.98,
+    0.1
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 2.5,
+     "min": 2.2,
+     "max": 3.8
+    },
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 5,
+     "min": 4.2,
+     "max": 5.5
+    },
+    "numero": {
+     "nome": "Número (0 não pinta)",
+     "tipo": "numero",
+     "padrao": 1,
+     "min": 0,
+     "max": 99,
+     "inteiro": true
+    },
+    "cor": {
+     "nome": "Tinta",
+     "tipo": "cor",
+     "padrao": [
+      0.72,
+      0.71,
+      0.68
+     ]
+    },
+    "batente": {
+     "nome": "Batente das rodas",
+     "tipo": "liga",
+     "padrao": true
+    }
+   }
+  },
+  "pilar": {
+   "nome": "Pilar",
+   "grupo": "Garagem",
+   "apoio": "chao",
+   "posicao": "centro",
+   "tamanho": [
+    0.35,
+    0.5,
+    2.6
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.35,
+     "min": 0.2,
+     "max": 0.8
+    },
+    "profundidade": {
+     "nome": "Profundidade",
+     "tipo": "medida",
+     "padrao": 0.5,
+     "min": 0.2,
+     "max": 1.2
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.6,
+     "min": 2.2,
+     "max": 3.5
+    },
+    "cor": {
+     "nome": "Concreto",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.49,
+      0.47
+     ]
+    },
+    "faixa": {
+     "nome": "Faixa",
+     "tipo": "cor",
+     "padrao": [
+      0.72,
+      0.42,
+      0.03
+     ]
+    },
+    "protecao": {
+     "nome": "Faixa de proteção",
+     "tipo": "liga",
+     "padrao": true
+    }
+   }
+  },
+  "portao-garagem": {
+   "nome": "Portão automático",
+   "grupo": "Garagem",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    4,
+    0.24,
+    2.3
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 4,
+     "min": 2.4,
+     "max": 5.5
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.3,
+     "min": 2,
+     "max": 2.8
+    },
+    "cor": {
+     "nome": "Pintura",
+     "tipo": "cor",
+     "padrao": [
+      0.2,
+      0.21,
+      0.22
+     ]
+    }
+   }
+  },
+  "porta-elevador": {
+   "nome": "Porta de elevador",
+   "grupo": "Garagem",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    1.3,
+    0.06,
+    2.2
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura da porta",
+     "tipo": "medida",
+     "padrao": 0.9,
+     "min": 0.8,
+     "max": 1.2
+    },
+    "altura": {
+     "nome": "Altura da porta",
+     "tipo": "medida",
+     "padrao": 2.1,
+     "min": 2,
+     "max": 2.3
+    },
+    "metal": {
+     "nome": "Metal",
+     "tipo": "cor",
+     "padrao": [
+      0.55,
+      0.55,
+      0.55
+     ]
+    }
+   }
+  },
+  "carregador-carro": {
+   "nome": "Carregador de carro elétrico",
+   "grupo": "Garagem",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.29,
+    0.19,
+    0.7
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Caixa",
+     "tipo": "cor",
+     "padrao": [
+      0.78,
+      0.76,
+      0.72
+     ]
+    },
+    "sinal": {
+     "nome": "Luz de sinal",
+     "tipo": "cor",
+     "padrao": [
+      0.06,
+      0.5,
+      0.2
+     ]
+    },
+    "cabo": {
+     "nome": "Cabo",
+     "tipo": "cor",
+     "padrao": [
+      0.024,
+      0.024,
+      0.027
+     ]
+    }
+   }
+  },
+  "extintor": {
+   "nome": "Extintor",
+   "grupo": "Garagem",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.24,
+    0.2,
+    0.96
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.5,
+      0.02,
+      0.015
+     ]
+    }
+   }
+  },
+  "camera-seguranca": {
+   "nome": "Câmera de segurança",
+   "grupo": "Garagem",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.09,
+    0.26,
+    0.17
+   ],
+   "ajustes": {
+    "cor": {
+     "nome": "Cor",
+     "tipo": "cor",
+     "padrao": [
+      0.78,
+      0.76,
+      0.72
+     ]
+    }
+   }
+  },
+  "faixa-parede": {
+   "nome": "Faixa pintada na parede",
+   "grupo": "Garagem",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    3,
+    0,
+    0.35
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 3,
+     "min": 0.2,
+     "max": 20
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 0.35,
+     "min": 0.05,
+     "max": 1.5
+    },
+    "cor": {
+     "nome": "Tinta",
+     "tipo": "cor",
+     "padrao": "petroleo"
+    }
+   }
+  },
+  "luminaria-linear": {
+   "nome": "Luminária linear",
+   "grupo": "Garagem",
+   "apoio": "teto",
+   "posicao": "centro",
+   "tamanho": [
+    0.11,
+    1.25,
+    0.08
+   ],
+   "luz": true,
+   "ajustes": {
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 1.25,
+     "min": 0.6,
+     "max": 2.4
+    },
+    "cor": {
+     "nome": "Corpo",
+     "tipo": "cor",
+     "padrao": [
+      0.6,
+      0.6,
+      0.59
      ]
     }
    }

@@ -35,7 +35,7 @@ Na tela inicial e no Menu há cinco opções: Automática, Alta, Média, Baixa e
 ## Como funciona
 
 - **Planta:** cada imóvel é um arquivo em `plantas/`, com cômodos, portas, janelas, luzes e móveis. `src/planta.js` deduz dele colisão, reflexos, botões e entrada de luz, `src/conferir.js` aponta erros e `src/casca.js` constrói paredes e aberturas.
-- **Móveis:** `src/moveis/` tem 79 peças com medidas e cores ajustáveis, reunidas em `src/catalogo.js`. `src/pecas.js` coloca cada uma no lugar, `src/parts.js` tem as formas comuns, `src/geometry.js` gera as malhas e `src/scene.js` junta tudo.
+- **Móveis:** `src/moveis/` tem 95 peças com medidas e cores ajustáveis, reunidas em `src/catalogo.js`. `src/pecas.js` coloca cada uma no lugar, `src/parts.js` tem as formas comuns, `src/geometry.js` gera as malhas e `src/scene.js` junta tudo.
 - `tools/bake.mjs` calcula a iluminação global com ray tracing na CPU e grava em `tools/luz/`. Depois, `tools/luz.mjs` divide o resultado em arquivos por cômodo e por qualidade, em `assets/luz/`. Cada circuito de luz é calculado em separado, e por isso liga e desliga em tempo real.
 - `src/renderer.js` e `src/shaders.js` desenham a cena: sombra do sol, reflexos por cômodo, espelhos, vidros, bloom e exposição automática. Só os cômodos visíveis pelas portas são desenhados.
 - `src/textures.js` cria madeira, mármore, cimento, tecidos e quadros ao carregar a página.
@@ -55,7 +55,7 @@ Tudo também está em página, em `/docs/`: https://victorcarvalho16.github.io/a
 - [Início](docs/inicio.md): como criar um imóvel e todos os comandos.
 - [O arquivo de planta](docs/planta.md): como criar um imóvel novo.
 - [Biblioteca de móveis](docs/moveis.md): como usar as peças e criar outras.
-- [Catálogo](docs/catalogo.md): as 79 peças, com tamanhos, limites, cores e materiais.
+- [Catálogo](docs/catalogo.md): as 95 peças, com tamanhos, limites, cores e materiais.
 - [Uso de rede e escala](docs/rede-e-escala.md): quanto a página baixa, os níveis de qualidade e a estimativa para 400 m².
 - [Transformar em engine](docs/engine.md): esforço, ganho e plano para reaproveitar o projeto em outros imóveis.
 - [Exportar para Blender, Unity e outros](docs/exportacao.md): o que passa, o que dá trabalho e o esforço por etapa.

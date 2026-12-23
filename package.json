@@ -9,6 +9,7 @@
     "bake": "node tools/bake.mjs",
     "luz": "node tools/luz.mjs",
     "conferir": "node tools/conferir.mjs",
+    "conferir-visita": "node tools/conferir-visita.mjs",
     "catalogo": "node tools/catalogo.mjs",
     "foto": "node tools/foto.mjs",
     "fotos-pecas": "node tools/fotos-pecas.mjs"

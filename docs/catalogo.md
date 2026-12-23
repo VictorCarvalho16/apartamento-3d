@@ -816,8 +816,8 @@ Apoio: parede; posição: meio da borda de trás; tamanho padrão: 1.03 × 0.04 
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
-| `largura` | Largura do espelho | 1 | 0.3 a 2.4 m |
-| `altura` | Altura do espelho | 0.9 | 0.3 a 1.8 m |
+| `largura` | Largura do espelho | 1 | 0.3 a 5 m |
+| `altura` | Altura do espelho | 0.9 | 0.3 a 2.2 m |
 | `moldura` | Moldura | [0.025,0.025,0.027] | cor |
 
 ### Copo com escovas (`escovas`)
@@ -964,6 +964,180 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.07 × 0.07 ×
 | --- | --- | --- | --- |
 | `cor` | Xícara | gelo | cor |
 | `bebida` | Bebida | [0.03,0.015,0.008] | cor |
+
+## Academia
+
+### Esteira (`esteira`)
+
+Apoio: chão; posição: centro; tamanho padrão: 0.84 × 1.86 × 1.39 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 0.84 | 0.74 a 0.96 m |
+| `comprimento` | Comprimento | 1.86 | 1.6 a 2.1 m |
+| `corpo` | Corpo | [0.05,0.052,0.056] | cor |
+| `detalhe` | Detalhe | terracotta | cor |
+| `lona` | Lona | [0.028,0.028,0.031] | cor |
+| `metal` | Colunas | [0.32,0.32,0.33] | cor |
+
+### Bicicleta ergométrica (`bicicleta-ergometrica`)
+
+Apoio: chão; posição: centro; tamanho padrão: 0.51 × 1.12 × 1.16 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `selim` | Altura do selim | 0.96 | 0.8 a 1.1 m |
+| `cor` | Quadro | [0.05,0.052,0.056] | cor |
+| `detalhe` | Volante | terracotta | cor |
+| `metal` | Metal | steel | cor |
+
+### Estação de musculação (`estacao-musculacao`)
+
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.02 × 1.38 × 2.10 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `altura` | Altura | 2.1 | 1.95 a 2.3 m |
+| `placas` | Placas de peso | 15 | 8 a 18, inteiro |
+| `cor` | Estrutura | [0.05,0.052,0.056] | cor |
+| `estofado` | Estofado | terracotta | cor |
+| `metal` | Metal | steel | cor |
+
+### Suporte com halteres (`suporte-halteres`)
+
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.60 × 0.62 × 0.97 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 1.6 | 0.9 a 2.4 m |
+| `niveis` | Níveis | 3 | 2 a 3, inteiro |
+| `cor` | Estrutura | [0.05,0.052,0.056] | cor |
+| `pesos` | Pesos | [0.028,0.028,0.031] | cor |
+| `metal` | Pegadas | steel | cor |
+
+### Banco de treino (`banco-treino`)
+
+Apoio: chão; posição: centro; tamanho padrão: 0.47 × 1.18 × 0.84 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `altura` | Altura do assento | 0.45 | 0.4 a 0.52 m |
+| `inclinacao` | Inclinação do encosto, em graus | 30 | 0 a 80 |
+| `cor` | Estofado | [0.028,0.028,0.031] | cor |
+| `estrutura` | Estrutura | [0.05,0.052,0.056] | cor |
+
+### Bola de pilates (`bola-pilates`)
+
+Apoio: chão; posição: centro; tamanho padrão: 0.64 × 0.64 × 0.63 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `raio` | Raio | 0.32 | 0.2 a 0.4 m |
+| `cor` | Cor | petroleo | cor |
+
+## Garagem
+
+### Carro (`carro`)
+
+Apoio: chão; posição: centro; tamanho padrão: 2.10 × 4.07 × 1.48 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `modelo` | Modelo | hatch | hatch (Hatch), seda (Sedã), suv (SUV) |
+| `comprimento` | Comprimento | 4.05 | 3.7 a 4.9 m |
+| `largura` | Largura | 1.76 | 1.65 a 1.9 m |
+| `cor` | Pintura | [0.42,0.055,0.03] | cor |
+| `rodas` | Rodas | [0.5,0.5,0.51] | cor |
+
+### Vaga pintada (`vaga-garagem`)
+
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.50 × 4.98 × 0.10 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 2.5 | 2.2 a 3.8 m |
+| `comprimento` | Comprimento | 5 | 4.2 a 5.5 m |
+| `numero` | Número (0 não pinta) | 1 | 0 a 99, inteiro |
+| `cor` | Tinta | [0.72,0.71,0.68] | cor |
+| `batente` | Batente das rodas | true | true ou false |
+
+### Pilar (`pilar`)
+
+Apoio: chão; posição: centro; tamanho padrão: 0.35 × 0.50 × 2.60 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 0.35 | 0.2 a 0.8 m |
+| `profundidade` | Profundidade | 0.5 | 0.2 a 1.2 m |
+| `altura` | Altura | 2.6 | 2.2 a 3.5 m |
+| `cor` | Concreto | [0.5,0.49,0.47] | cor |
+| `faixa` | Faixa | [0.72,0.42,0.03] | cor |
+| `protecao` | Faixa de proteção | true | true ou false |
+
+### Portão automático (`portao-garagem`)
+
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 4.00 × 0.24 × 2.30 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 4 | 2.4 a 5.5 m |
+| `altura` | Altura | 2.3 | 2 a 2.8 m |
+| `cor` | Pintura | [0.2,0.21,0.22] | cor |
+
+### Porta de elevador (`porta-elevador`)
+
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.30 × 0.06 × 2.20 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura da porta | 0.9 | 0.8 a 1.2 m |
+| `altura` | Altura da porta | 2.1 | 2 a 2.3 m |
+| `metal` | Metal | [0.55,0.55,0.55] | cor |
+
+### Carregador de carro elétrico (`carregador-carro`)
+
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.29 × 0.19 × 0.70 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `cor` | Caixa | [0.78,0.76,0.72] | cor |
+| `sinal` | Luz de sinal | [0.06,0.5,0.2] | cor |
+| `cabo` | Cabo | [0.024,0.024,0.027] | cor |
+
+### Extintor (`extintor`)
+
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.24 × 0.20 × 0.96 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `cor` | Cor | [0.5,0.02,0.015] | cor |
+
+### Câmera de segurança (`camera-seguranca`)
+
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.09 × 0.26 × 0.17 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `cor` | Cor | [0.78,0.76,0.72] | cor |
+
+### Faixa pintada na parede (`faixa-parede`)
+
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 3.00 × 0.00 × 0.35 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 3 | 0.2 a 20 m |
+| `altura` | Altura | 0.35 | 0.05 a 1.5 m |
+| `cor` | Tinta | petroleo | cor |
+
+### Luminária linear (`luminaria-linear`)
+
+Apoio: teto; posição: centro; tamanho padrão: 0.11 × 1.25 × 0.08 m; acende.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `comprimento` | Comprimento | 1.25 | 0.6 a 2.4 m |
+| `cor` | Corpo | [0.6,0.6,0.59] | cor |
 
 ## Cores
 

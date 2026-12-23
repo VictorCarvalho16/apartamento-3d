@@ -9,7 +9,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const programas = process.env.CHROME ? [process.env.CHROME] : process.platform === 'darwin' ? ['Google Chrome', 'Microsoft Edge', 'Chromium', 'Brave Browser'].map((n) => `/Applications/${n}.app/Contents/MacOS/${n}`) : process.platform === 'win32' ? [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean).flatMap((p) => [join(p, 'Google/Chrome/Application/chrome.exe'), join(p, 'Microsoft/Edge/Application/msedge.exe')]) : ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge'].flatMap((n) => [`/usr/bin/${n}`, `/usr/local/bin/${n}`, `/snap/bin/${n}`]);
 const achar = (canal, re, o) => new Promise((ok, erro) => { let t = ''; const fim = setTimeout(() => erro(new Error(`${o} não respondeu`)), 20000); canal.on('data', (d) => { t += d; const m = re.exec(t); if (m) { clearTimeout(fim); ok(m[0]); } }); });
 
-// raiz: pasta do projeto. Devolve js (roda um texto na página), falhas (erros dela) e fechar
+// raiz: pasta do projeto. Devolve js (roda um texto na página), pedir (comando direto ao navegador), ouvir (eventos do navegador), falhas (erros dela) e fechar
 export async function abrirNavegador(raiz, id, qualidade) {
   const programa = programas.find((p) => existsSync(p)); if (!programa) throw new Error('não encontrei o Chrome. Instale-o ou diga onde está com a variável CHROME=/caminho/do/chrome');
   // porta livre dada pelo sistema, para várias fotos ao mesmo tempo não disputarem a mesma
@@ -20,7 +20,7 @@ export async function abrirNavegador(raiz, id, qualidade) {
   try {
     const [base, ws] = await Promise.all([achar(servidor.stdout, /http:\/\/localhost:\d+/, 'O servidor'), achar(chrome.stderr, /ws:\/\/\S+/, 'O Chrome')]);
     const aba = (await (await fetch(`http://127.0.0.1:${new URL(ws).port}/json`)).json()).find((t) => t.type === 'page'), s = new WebSocket(aba.webSocketDebuggerUrl); await new Promise((ok, erro) => { s.onopen = ok; s.onerror = erro; });
-    let n = 0; const pend = new Map(), falhas = []; s.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const [ok, erro] = pend.get(m.id); pend.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); } else if (m.method === 'Runtime.exceptionThrown') falhas.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
+    let n = 0; const pend = new Map(), falhas = [], ouvintes = []; s.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method) for (const f of ouvintes) f(m); if (m.id) { const [ok, erro] = pend.get(m.id); pend.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); } else if (m.method === 'Runtime.exceptionThrown') falhas.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
     const pedir = (method, params = {}) => new Promise((ok, erro) => { pend.set(++n, [ok, erro]); s.send(JSON.stringify({ id: n, method, params })); });
     const js = async (expression) => { const q = await pedir('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (q.exceptionDetails) throw new Error(q.exceptionDetails.exception?.description ?? q.exceptionDetails.text); return q.result.value; };
     await pedir('Runtime.enable'); const carregar = () => pedir('Page.navigate', { url: `${base}/?planta=${id}` }); await carregar();
@@ -28,7 +28,7 @@ export async function abrirNavegador(raiz, id, qualidade) {
     for (let vez = 1; ; vez++) try { await pronto(); break; } catch (e) { if (vez > 3 || !/WebGL2/.test(e.message)) throw e; falhas.length = 0; await espera(1500); await carregar(); } // com vários navegadores abertos, a placa de vídeo pode demorar
     if (qualidade) { await js(`casa.level !== '${qualidade}' && casa.change('${qualidade}'), 1`); await espera(200); await pronto(); }
     await js(`document.querySelector('#start').classList.add('off'),1`); // sem isto a câmera da tela inicial balança durante a foto
-    return { js, falhas, fechar };
+    return { js, pedir, falhas, fechar, ouvir: (f) => ouvintes.push(f) };
   } catch (e) { await fechar(); throw e; }
 }
 
