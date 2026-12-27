@@ -1,5 +1,5 @@
 // Objetos e tecidos que servem para qualquer cômodo.
-import { T, lerp } from '../geometry.js';
+import { T, V, lerp } from '../geometry.js';
 import { M } from '../materials.js';
 import { C, BOOKC, pillow, book, bookRow, frame, pot, bush, leaf, plant, curtainPanel, curtainRod } from '../parts.js';
 import { peca, medida, numero, cor, liga, opcao, material, lista, interno } from './campos.js';
@@ -27,7 +27,7 @@ const livro = peca('Livro', 'Objetos', {
 });
 const fileira = peca('Fileira de livros', 'Objetos', { // começa na origem, com as lombadas para a frente
   frente: 'oeste', apoio: 'mesa', campos: { comprimento: medida('Comprimento', 0.4, 0.1, 2), profundidade: medida('Profundidade', 0.2, 0.13, 0.3), inclinado: liga('Último livro inclinado', false) },
-  monta(b, p) { const e = bookRow(b, 0, 0, 0, p.comprimento, p.profundidade); if (p.inclinado) b.with([T.move(0.02, 0.001, e + 0.012), T.rotX(0.24)], () => b.box([0, 0, 0], [0.15, 0.21, 0.024], M.matte, BOOKC[8], { r: 0.0025, k: 1 })); },
+  monta(b, p) { const e = bookRow(b, 0, 0, 0, p.comprimento, p.profundidade); if (p.inclinado) b.with([T.move(0.02, 0.001, e + 0.05), T.rotX(-0.24)], () => b.box([0, 0, 0], [0.15, 0.21, 0.024], M.matte, BOOKC[8], { r: 0.0025, k: 1 })); },
 });
 const quadro = peca('Quadro', 'Objetos', {
   apoio: 'parede', campos: { largura: medida('Largura', 0.52, 0.2, 1.6), altura: medida('Altura', 0.7, 0.2, 1.6), gravura: material('Gravura', 'art1', ['art1', 'art2', 'art3', 'art4']), moldura: cor('Moldura', 'lightOak') },
@@ -61,7 +61,7 @@ const vasoPlanta = peca('Vaso com planta', 'Plantas', {
   apoio: 'mesa', campos: { raio: medida('Raio do vaso', 0.07, 0.03, 0.25), altura: medida('Altura do vaso', 0.12, 0.05, 0.5), vaso: cor('Vaso', [0.62, 0.6, 0.56]), estilo: opcao('Planta', 'arbusto', { arbusto: 'Arbusto', lanca: 'Folhas em lança', pendente: 'Pendente' }), ...FOLHAS, terra: interno('Altura onde nascem as folhas', null) },
   ocupa: (p) => (p.raio >= 0.09 ? [[-p.raio, -p.raio, p.raio, p.raio]] : []),
   monta(b, p) {
-    const y = p.terra ?? p.altura - 0.01; pot(b, 0, 0, 0, p.raio, p.altura, p.vaso);
+    const y = Math.min(p.terra ?? 1, p.altura * 0.87); pot(b, 0, 0, 0, p.raio, p.altura, p.vaso);
     if (p.estilo === 'arbusto') bush(b, 0, y, 0, p.folhas, p.comprimento, p.abertura, p.folha, p.subida);
     else if (p.estilo === 'lanca') for (let i = 0; i < p.folhas; i++) leaf(b, [0, y, 0], i * 2.4, lerp(0.3, 1.3, b.rnd()), p.comprimento + 0.05 * b.rnd(), p.comprimento * 0.045 / 0.13, p.folha, 5);
     else for (let i = 0; i < p.folhas; i++) { const a = i * 2.4, dn = i > 11; leaf(b, [(dn ? 0.1 : 0.03) * Math.cos(a), y - (dn ? 0.02 * (i - 11) : 0), 0.01 + (dn ? 0.13 + 0.02 * b.rnd() : 0.03 * Math.sin(a))], dn ? Math.PI / 2 + (b.rnd() - 0.5) * 1.8 : a, dn ? -0.9 : 0.7, p.comprimento, p.comprimento * 0.6, p.folha, 5); }
@@ -70,11 +70,12 @@ const vasoPlanta = peca('Vaso com planta', 'Plantas', {
 const jiboia = peca('Jiboia', 'Plantas', { // cai para a frente da prateleira
   frente: 'oeste', apoio: 'mesa', campos: { vaso: cor('Vaso', [0.6, 0.57, 0.52]), folha: cor('Folhas', [0.13, 0.27, 0.07]) },
   monta(b, p) {
-    b.with(T.move(0, 0, 0), () => { b.lathe([[0.0005, 0.001], [0.038, 0.001], [0.05, 0.075], [0.046, 0.075], [0.044, 0.062]], 24, M.matte, p.vaso); b.lathe([[0.0455, 0.063], [0.0005, 0.066]], 16, M.soil, [0.05, 0.03, 0.02]); });
-    for (let i = 0; i < 26; i++) {
-      const a = i * 2.4, r = 0.03 + 0.07 * b.rnd(), h = i < 14 ? 0.09 + 0.07 * b.rnd() : lerp(0.06, -0.26, (i - 14) / 12);
-      const dir = i < 14 ? a : Math.PI + (b.rnd() - 0.5) * 1.6, rr = i < 14 ? r : 0.12 + 0.03 * b.rnd();
-      leaf(b, [Math.cos(dir) * rr * 0.6, 0.002 + h, Math.sin(dir) * rr], dir, i < 14 ? 0.5 : -0.9, 0.075 + 0.03 * b.rnd(), 0.055, p.folha, 5);
+    pot(b, 0, 0, 0, 0.05, 0.075, p.vaso);
+    for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.02 + 0.05 * b.rnd(); leaf(b, [Math.cos(a) * r * 0.6, 0.065 + 0.07 * b.rnd(), Math.sin(a) * r], a, lerp(0.1, 0.9, b.rnd()), 0.075 + 0.03 * b.rnd(), 0.058, p.folha, 5); }
+    for (const [z, L] of [[-0.075, 0.24], [0.02, 0.37], [0.09, 0.15]]) { // ramos que passam da borda e caem, com as folhas alternadas
+      const L1 = L * (0.92 + 0.12 * b.rnd()), at = (t) => { const s = t * (0.13 + L1), d = Math.max(0, s - 0.13); return [-0.13 * Math.sin(Math.min(1, s / 0.13) * Math.PI / 2) - 0.012 * Math.sin(d * 14), 0.066 + 0.035 * Math.sin(Math.min(1, s / 0.13) * Math.PI) - d, z * Math.min(1, s / 0.1) + 0.014 * Math.sin(d * 19 + z * 40)]; };
+      b.tube(Array.from({ length: 14 }, (_, i) => at(i / 13)), 0.0018, 5, M.matte, V.mul(p.folha, 1.3), { dens: 20 });
+      const n = Math.round(L1 / 0.032) + 2; for (let i = 0; i < n; i++) { const t = lerp(0.3, 1, i / (n - 1)); leaf(b, at(t), Math.PI + (i % 2 ? 1 : -1) * lerp(0.5, 1.2, b.rnd()), lerp(-0.2, -0.9, b.rnd()), lerp(0.085, 0.055, t) * (0.85 + 0.3 * b.rnd()), lerp(0.062, 0.042, t), p.folha, 5); }
     }
   },
 });

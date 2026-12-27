@@ -5,7 +5,7 @@
   "tipo": "estúdio",
   "parede": 0.15,
   "sol": [-0.7, 0.6, -0.62],
-  "inicio": {"em": [6.15, 3.2], "giro": 234, "inclina": -8},
+  "inicio": {"em": [6.0, 2.45], "giro": 270, "inclina": -7},
   "acesas": ["banho"],
   "noite": ["abajur", "luminaria", "jantar"],
   "circuitos": [

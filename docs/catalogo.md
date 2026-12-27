@@ -92,7 +92,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.18 × 0.25 ×
 
 ### Fileira de livros (`fileira-livros`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.36 × 0.20 × 0.24 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.40 × 0.21 × 0.25 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -182,7 +182,7 @@ Apoio: chão; posição: centro; tamanho padrão: 2.70 × 2.00 × 0.01 m; apoia 
 
 ### Almofada (`almofada`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.50 × 0.25 × 0.48 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.51 × 0.24 × 0.47 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -228,7 +228,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.20 × 0.15 ×
 
 ### Folhagem (`folhagem`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.38 × 0.45 × 0.24 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.39 × 0.37 × 0.20 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -240,7 +240,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.38 × 0.45 ×
 
 ### Vaso com planta (`vaso-planta`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.30 × 0.27 × 0.21 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.28 × 0.28 × 0.17 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -256,7 +256,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.30 × 0.27 ×
 
 ### Jiboia (`jiboia`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.32 × 0.29 × 0.51 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.27 × 0.30 × 0.51 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -265,7 +265,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.32 × 0.29 ×
 
 ### Planta alta (`planta-alta`)
 
-Apoio: chão; posição: centro; tamanho padrão: 0.55 × 0.52 × 1.59 m.
+Apoio: chão; posição: centro; tamanho padrão: 0.49 × 0.49 × 1.58 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -358,7 +358,7 @@ Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.80 × 0.37 �
 
 ### Ar-condicionado (`ar-condicionado`)
 
-Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.84 × 0.19 × 0.29 m.
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.84 × 0.20 × 0.29 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -476,7 +476,7 @@ Apoio: chão; posição: centro; tamanho padrão: 0.65 × 0.65 × 1.09 m.
 
 ### Sofá (`sofa`)
 
-Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.30 × 1.63 × 0.89 m; apoia objetos.
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.30 × 1.63 × 0.88 m; apoia objetos.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -493,7 +493,7 @@ Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.30 × 1.63 �
 
 ### Manta (`manta`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.64 × 0.72 × 0.41 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.63 × 0.71 × 0.42 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -795,7 +795,7 @@ Apoio: chão; posição: meio da borda de trás; tamanho padrão: 0.60 × 0.64 �
 
 ### Gabinete com cuba (`gabinete-banheiro`)
 
-Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.06 × 0.52 × 0.66 m; apoia objetos.
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.06 × 0.52 × 0.65 m; apoia objetos.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -1039,11 +1039,11 @@ Apoio: chão; posição: centro; tamanho padrão: 0.64 × 0.64 × 0.63 m.
 
 ### Carro (`carro`)
 
-Apoio: chão; posição: centro; tamanho padrão: 2.10 × 4.07 × 1.48 m.
+Apoio: chão; posição: centro; tamanho padrão: 2.00 × 4.06 × 1.46 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
-| `modelo` | Modelo | hatch | hatch (Hatch), seda (Sedã), suv (SUV) |
+| `modelo` | Modelo | hatch | hatch (Hatch), seda (Sedã), suv (SUV), picape (Picape) |
 | `comprimento` | Comprimento | 4.05 | 3.7 a 4.9 m |
 | `largura` | Largura | 1.76 | 1.65 a 1.9 m |
 | `cor` | Pintura | [0.42,0.055,0.03] | cor |
@@ -1060,6 +1060,8 @@ Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.50 × 4.98 �
 | `numero` | Número (0 não pinta) | 1 | 0 a 99, inteiro |
 | `cor` | Tinta | [0.72,0.71,0.68] | cor |
 | `batente` | Batente das rodas | true | true ou false |
+| `entrada` | Número no chão da entrada, fora da vaga | false | true ou false |
+| `placa` | Número também na parede do fundo | false | true ou false |
 
 ### Pilar (`pilar`)
 
@@ -1147,4 +1149,4 @@ Nomes aceitos em qualquer ajuste de cor. Também vale `[r, g, b]` de 0 a 1, em e
 
 ## Materiais
 
-`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`
+`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`

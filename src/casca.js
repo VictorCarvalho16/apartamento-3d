@@ -96,11 +96,11 @@ function rodape(b, q, casa) {
     const cut = [...casa.aberturas.filter((o) => o.tipo !== 'janela' && ((o.a === q.z && o.lado === lado) || (o.b === q.z && o.side.eixo === ax && o.side.s === -side.s))).map((o) => { const m = o.tipo === 'porta-vidro' ? 0 : 0.07; return [o.de - m, o.ate + m]; })].sort((p, s) => p[0] - s[0]);
     const out = []; let a = q.lo[o2] + ins; for (const [p, s] of [...cut, [end, end]]) { if (Math.min(p, end) - a > 0.02) out.push([lado, a, Math.min(p, end)]); a = Math.max(a, s); } return out;
   });
-  for (const [lado, a, e] of r ?? auto()) { const s = LADOS[lado], c = s.s > 0 ? q.hi[s.eixo] : q.lo[s.eixo], [p, k] = s.s > 0 ? [c - t, c] : [c, c + t]; if (s.eixo) baseboard(b, [a, 0, p], [e, H, k]); else baseboard(b, [p, 0, a], [k, H, e]); }
+  for (const [lado, a, e] of r ?? auto()) { const s = LADOS[lado], c = s.s > 0 ? q.hi[s.eixo] : q.lo[s.eixo], [p, k] = s.s > 0 ? [c - t, c] : [c, c + t]; const atras = (s.s > 0 ? '+' : '-') + (s.eixo ? 'z' : 'x'); if (s.eixo) baseboard(b, [a, 0, p], [e, H, k], atras); else baseboard(b, [p, 0, a], [k, H, e], atras); }
 }
 function moldura(b, q) {
   if (q.room.moldura === false || q.externo) return; const [x0, , z0] = q.lo, [x1, h, z1] = q.hi, k = 0.05;
-  crown(b, [x0, h - k, z0], [x1, h, z0 + k]); crown(b, [x0, h - k, z1 - k], [x1, h, z1]); crown(b, [x0, h - k, z0 + k], [x0 + k, h, z1 - k]); crown(b, [x1 - k, h - k, z0 + k], [x1, h, z1 - k]);
+  crown(b, [x0, h - k, z0], [x1, h, z0 + k], '-z-x+x'); crown(b, [x0, h - k, z1 - k], [x1, h, z1], '+z-x+x'); crown(b, [x0, h - k, z0 + k - 0.02], [x0 + k, h, z1 - k + 0.02], '-x-z+z'); crown(b, [x1 - k, h - k, z0 + k - 0.02], [x1, h, z1 - k + 0.02], '+x-z+z'); // entram 2 cm nas vizinhas, para fechar a quina arredondada
 }
 function interruptores(b, q) { // e tomadas: "y" muda a altura
   for (const s of q.room.interruptores ?? []) {

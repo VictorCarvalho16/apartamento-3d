@@ -33,7 +33,7 @@
       "entrega": ["Sala de 60 m² com piso de borracha e espelho", "2 esteiras, 2 bicicletas e 1 estação de musculação", "Ar-condicionado instalado"],
       "ilustrativo": ["Marcas e modelos dos aparelhos", "Pesos avulsos, bancos, colchonetes, TV e decoração", "A vista da janela no 3D"],
       "planta": "academia",
-      "entrada": {"em": [0.75, 2.75], "giro": 84, "inclina": -7}
+      "entrada": {"em": [0.5, 1.75], "giro": 71, "inclina": -8}
     },
     {
       "id": "salao",
@@ -43,7 +43,7 @@
       "entrega": ["Salão de 48 m² e varanda de 16 m²", "Bancada com pia e armários", "Pontos para TV e internet"],
       "ilustrativo": ["Sofás, mesas, estantes, quadros e plantas", "A vista da varanda no 3D"],
       "planta": "lazer",
-      "entrada": {"em": [4.4, 0.9], "giro": 348, "inclina": -8}
+      "entrada": {"em": [4.2, 0.7], "giro": 29, "inclina": -8}
     },
     {
       "id": "piscina",
@@ -61,7 +61,7 @@
       "entrega": ["1 vaga por apartamento, coberta", "Portão automático e câmeras na entrada", "Tubulação pronta para instalar carregador de carro elétrico"],
       "ilustrativo": ["Carros, números e posição das vagas", "Carregador instalado: não está incluído"],
       "planta": "garagem",
-      "entrada": {"em": [10.7, 9.7], "giro": 223, "inclina": -7}
+      "entrada": {"em": [10.6, 8.7], "giro": 222, "inclina": -9}
     }
   ]
 }

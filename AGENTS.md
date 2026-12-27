@@ -22,7 +22,7 @@ Antes de começar uma destas tarefas, abra o arquivo correspondente:
 - luz definitiva: `.claude/skills/calcular-luz/SKILL.md`
 - entrega grande, dividida entre agentes: `.claude/skills/dividir-trabalho/SKILL.md`
 
-Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node tools/conferir-visita.mjs` precisa passar.
+Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node tools/conferir-visita.mjs` precisa passar. Mudou a imagem do 3D (sombreado, texturas, peças)? As de `docs/fotorrealismo.md`, com `node tools/conferir-imagem.mjs`.
 
 ## Coordenadas
 
@@ -51,6 +51,7 @@ Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node
 | `src/moveis/`, `src/catalogo.js` | biblioteca de peças |
 | `src/casca.js`, `src/pecas.js`, `src/scene.js` | constroem paredes e colocam as peças |
 | `src/renderer.js`, `src/shaders.js` | desenham |
+| `src/paisagem.js` | vista das janelas |
 | `tools/` | conferir, catálogo, fotos e cálculo da luz |
 | `visita/` | página de venda: apartamento, prédio, bairro e contato |
 | `docs/planta.md`, `docs/moveis.md` | formato completo da planta e das peças |

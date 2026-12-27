@@ -37,7 +37,7 @@ Na tela inicial e no Menu há cinco opções: Automática, Alta, Média, Baixa e
 - **Planta:** cada imóvel é um arquivo em `plantas/`, com cômodos, portas, janelas, luzes e móveis. `src/planta.js` deduz dele colisão, reflexos, botões e entrada de luz, `src/conferir.js` aponta erros e `src/casca.js` constrói paredes e aberturas.
 - **Móveis:** `src/moveis/` tem 95 peças com medidas e cores ajustáveis, reunidas em `src/catalogo.js`. `src/pecas.js` coloca cada uma no lugar, `src/parts.js` tem as formas comuns, `src/geometry.js` gera as malhas e `src/scene.js` junta tudo.
 - `tools/bake.mjs` calcula a iluminação global com ray tracing na CPU e grava em `tools/luz/`. Depois, `tools/luz.mjs` divide o resultado em arquivos por cômodo e por qualidade, em `assets/luz/`. Cada circuito de luz é calculado em separado, e por isso liga e desliga em tempo real.
-- `src/renderer.js` e `src/shaders.js` desenham a cena: sombra do sol, reflexos por cômodo, espelhos, vidros, bloom e exposição automática. Só os cômodos visíveis pelas portas são desenhados.
+- `src/renderer.js` e `src/shaders.js` desenham a cena: sombra do sol, reflexos por cômodo, espelhos, vidros, sombra de contato, bloom e exposição automática. Só os cômodos visíveis pelas portas são desenhados. `src/paisagem.js` cria a vista das janelas, uma cidade ilustrativa diferente para cada imóvel.
 - `src/textures.js` cria madeira, mármore, cimento, tecidos e quadros ao carregar a página.
 - `src/loader.js` e `src/luz-worker.js` baixam a luz por cômodo, primeiro o que está na tela. `src/quality.js` tem os níveis de qualidade.
 - Na qualidade Alta, a imagem é desenhada em até 1080p (1920 × 1080 pixels no total) com antialiasing 4x. Se a máquina não sustentar 60 quadros por segundo, a resolução interna cai sozinha.

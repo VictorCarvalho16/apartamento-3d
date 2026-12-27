@@ -48,6 +48,12 @@ Acrescente-a ao `export default` do arquivo e ela já pode ser usada nas plantas
 - `espelhos` e `vidros`: superfícies que refletem ou deixam ver através.
 - `confere`: conferência extra dos ajustes.
 
+Formas que poupam trabalho, em `src/geometry.js` e `src/parts.js`:
+
+- Em madeira, o veio segue sozinho o lado mais comprido da peça; `grain` só é preciso para contrariar isso.
+- `box` com `skip: '-z'` não desenha a face escondida e deixa reta a quina encostada, sem fresta. `reto` faz o mesmo sem tirar a face.
+- `soft` aceita `{ jeito, vivo }`: um amassado próprio e uma costura em volta de uma face. `tube` com `fora` desenha só o lado visível de um cordão.
+
 Para sortear variações, use só `b.rnd()`, que depende da `semente` da peça: assim ela sai sempre igual e mexer em uma não altera as outras.
 
 ## Preparado para um editor

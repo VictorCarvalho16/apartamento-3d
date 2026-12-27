@@ -49,6 +49,11 @@ const def = [
   ['art3', { layer: LAYER.ART3, tile: 1, rough: 0.55, nrm: 0 }],
   ['art4', { layer: LAYER.ART4, tile: 1, rough: 0.55, nrm: 0 }],
   ['black', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.06, nrm: 0 }],
+  // novos sempre no fim: o número do material entra na conferência da luz calculada
+  ['borracha', { layer: LAYER.PLAIN, tile: 0.3, rough: 0.82, nrm: 0.2 }],
+  ['pintura', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.16, nrm: 0 }],
+  ['cromo', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.12, metal: 1, nrm: 0 }],
+  ['couro', { layer: LAYER.PLASTER, tile: 0.16, rough: 0.5, nrm: 0.2, sheen: 0.05 }],
 ];
 export const MATS = def.map(([name, m]) => ({ name, metal: 0, sheen: 0, special: 0, emit: 0, p: [1, 1, 0, 0], ...m }));
 export const M = Object.fromEntries(def.map(([n], i) => [n, i]));

@@ -1,5 +1,5 @@
 // Sala de estar: sofá, manta, mesas de centro, poltrona, rack suspenso, estante e enfeites.
-import { T, V, noise2, smooth, lerp } from '../geometry.js';
+import { T, V, noise2, smooth, lerp, hash } from '../geometry.js';
 import { M } from '../materials.js';
 import { C, subdivBox, soft } from '../parts.js';
 import { peca, medida, numero, cor, liga, opcao, material } from './campos.js';
@@ -12,6 +12,9 @@ function assentos({ largura, chaise, larguraChaise }) { // divisões entre as al
   const a = -largura / 2 + 0.205, c = largura / 2 - 0.205, fim = chaise ? c - Math.min(larguraChaise, (c - a) / 2) : c, n = Math.max(1, Math.round((fim - a) / 0.9));
   const div = Array.from({ length: n + 1 }, (_, i) => lerp(a, fim, i / n)); if (chaise) div.push(c); return div;
 }
+// marcas de uso, diferentes em cada almofada: o assento afunda perto da frente; o encosto desce, com a barriga embaixo e a borda de cima cedida
+const assentou = (s, fundo) => { const dx = lerp(-0.3, 0.3, hash(s * 71)), dz = lerp(-0.35, 0.1, hash(s * 71 + 1)); return ([x, y, z], [a, c, e]) => { const t = (c + 1) / 2, m = (1 - a * a) * (1 - e * e); return [x, y - t * fundo * Math.exp(-((a - dx) ** 2 * 1.5 + (e - dz) ** 2 * 2)) + t * 0.007 * Math.max(0, m) * noise2(x * 4 + s, z * 4, 3), z]; }; };
+const encostou = (s, frente) => { const dx = lerp(-0.35, 0.35, hash(s * 53)), k = lerp(0.6, 1.2, hash(s * 53 + 1)); return ([x, y, z], [a, c, e]) => { const t = (c + 1) / 2, f = (e * frente + 1) / 2, m = Math.max(0, 1 - a * a); return [x + 0.006 * k * dx * t, y - 0.02 * k * t * t * Math.exp(-((a - dx) ** 2) * 3) * (0.4 + 0.6 * f), z + frente * f * m * (0.016 * k * (1 - c * c) * (1 - t) - 0.014 * Math.exp(-((a - dx) ** 2 * 2 + (c - 0.25) ** 2 * 4)) + 0.007 * noise2(x * 4 + s, y * 4, 5))]; }; };
 const pontaChaise = (p) => -SOFA_FOLGA - Math.max(p.comprimentoChaise, p.profundidade + 0.25);
 const sofa = peca('Sofá', 'Sala', {
   frente: 'norte',
@@ -30,8 +33,8 @@ const sofa = peca('Sofá', 'Sala', {
     b.box([x0 + 0.02, 0.1, zf + 0.04], [x1 - 0.02, ya - 0.165, zb - 0.02], F, c, { r: 0.02, k: 2 }); if (p.chaise) b.box([xc, 0.1, zc + 0.04], [x1 - 0.2, ya - 0.165, zf + 0.06], F, c, { r: 0.02, k: 2 });
     for (const x of [x0, x1 - 0.2]) subdivBox(b, [x, 0.1, zf], [x + 0.2, ya + 0.175, zb], 0.06, F, c, 12);
     subdivBox(b, [x0 + 0.17, 0.12, zb - 0.18], [x1 - 0.17, p.altura, zb], 0.06, F, c, 12);
-    for (let i = 0; i < n; i++) { const longa = p.chaise && i === n - 1; soft(b, [div[i] + (i ? 0.002 : 0), ya - 0.17, longa ? zc : zf - 0.02], [div[i + 1] - (i < n - 1 ? 0.002 : 0), ya, zb - 0.13], 0.05, F, c, [0, longa ? 0.026 : 0.028, 0.012], 14); }
-    for (let i = 0; i < n; i++) b.with([T.move(0, ya - 0.005, zb - 0.36), T.rotX(0.2)], () => soft(b, [div[i] + (i ? 0 : 0.005), -0.01, -0.02], [div[i + 1] - (i < n - 1 ? 0.01 : 0.005), p.altura - ya + 0.095, 0.17], 0.07, F, c, [0.01, 0.03, 0.045], 14));
+    for (let i = 0; i < n; i++) { const longa = p.chaise && i === n - 1; soft(b, [div[i] + (i ? 0.002 : 0), ya - 0.17, longa ? zc : zf - 0.02], [div[i + 1] - (i < n - 1 ? 0.002 : 0), ya, zb - 0.13], 0.05, F, c, [0, longa ? 0.026 : 0.028, 0.012], 14, { jeito: assentou(b.seed + i, longa ? 0.006 : 0.015), vivo: [1, 1] }); }
+    for (let i = 0; i < n; i++) b.with([T.move(0, ya - 0.005, zb - 0.36), T.rotX(0.2)], () => soft(b, [div[i] + (i ? 0 : 0.005), -0.01, -0.02], [div[i + 1] - (i < n - 1 ? 0.01 : 0.005), p.altura - ya + 0.095, 0.17], 0.07, F, c, [0.01, 0.03, 0.045], 14, { jeito: encostou(b.seed + 40 + i, -1), vivo: [2, -1] }));
     const pes = [[x0 + 0.08, zf + 0.1], [x0 + 0.08, zb - 0.08], [x1 - 0.08, zf + 0.1], [x1 - 0.08, zb - 0.08]]; if (p.chaise) pes.push([xc + 0.08, zc + 0.12], [x1 - 0.28, zc + 0.12]); if (p.largura > 2.6) pes.push([0, zf + 0.1], [0, zb - 0.08]);
     for (const [x, z] of pes) b.with(T.move(x, 0.012, z), () => b.lathe([[0.014, 0], [0.02, 0.092]], 12, M.wood, p.pes));
   },
@@ -43,11 +46,16 @@ const manta = peca('Manta', 'Sala', {
   campos: { largura: medida('Largura', 0.6, 0.35, 0.8), comprimento: medida('Comprimento', 1.05, 0.7, 1.3), sobre: medida('Parte sobre o assento', 0.62, 0.3, 0.9), tecido: material('Tecido', 'knit', ['knit', 'cotton', 'uphol']), cor: cor('Cor', [0.5, 0.36, 0.14]) },
   monta(b, p, { altura }) {
     const top = p.sobre, r = 0.06, L = Math.min(p.comprimento, top + r * Math.PI / 2 + Math.max(0, altura - 0.06)), z0 = top - 0.03, h = p.largura / 2;
-    b.surface((u, v) => {
-      const s = v * L, x = lerp(-h, h, u) + 0.02 * noise2(v * 3, 0.4, 5) + 0.04 * v, w = 0.007 * noise2(u * 6, v * 3, 9) + 0.004 * Math.sin(u * 40 + 3 * noise2(u * 3, v * 2, 2));
-      const y0 = 0.037 - 0.012 * (2 * u - 1) ** 2; if (s < top) return [x, y0 + w, z0 - s]; const a = Math.min(Math.PI / 2, (s - top) / r), d = Math.max(0, s - top - r * Math.PI / 2);
-      return [x, y0 - r * (1 - Math.cos(a)) - d + w * Math.cos(a), z0 - top - r * Math.sin(a) - 0.02 * smooth(0, 0.2, d) - w * Math.sin(a) * 2.4];
-    }, 60, 46, p.tecido, p.cor, { dens: 70, flip: false, uv: (u, v) => [u * p.largura, v * L] });
+    // pregas soltas: cada uma nasce em um ponto, serpenteia e morre. Só somam altura, então o tecido nunca entra no assento
+    const pregas = [[0.1, 0.03, 0.9, 0.1], [0.27, 0.019, 0.55, 0.45], [0.43, 0.04, 1.1, 0.25], [0.63, 0.022, 0.6, 0], [0.76, 0.034, 0.8, 0.5], [0.93, 0.024, 0.7, 0.3]];
+    const prega = (u, s) => pregas.reduce((t, [c, l, k, n], i) => t + k * smooth(n * top, n * top + 0.35, s) * (0.75 + 0.5 * noise2(s * 2.4, i * 3.7, 9)) * Math.exp(-(((u - c - 0.045 * noise2(s * 2.1, i * 2.3, 4)) * p.largura / l) ** 2)), 0);
+    const at = (u, v) => {
+      const s = v * L * (1 - 0.05 * u * smooth(0.5, 1, v)), g = prega(u, s), x = lerp(-h, h, u) * (1 - 0.05 * smooth(top, L, s)) + 0.02 * noise2(v * 3, 0.4, 5) + 0.04 * v + 0.012 * noise2(u * 2, s * 5, 6);
+      const y0 = 0.034 - 0.011 * (2 * u - 1) ** 2 + 0.005 * noise2(u * 4, s * 5, 11), zi = z0 - 0.03 * u * (1 - v) - 0.014 * (1 + noise2(u * 3, 1.3, 7)) * (1 - v); if (s < top) return [x, y0 + 0.011 * g, zi - s]; const a = Math.min(Math.PI / 2, (s - top) / r), d = Math.max(0, s - top - r * Math.PI / 2);
+      return [x, y0 - r * (1 - Math.cos(a)) - d + 0.011 * g * Math.cos(a), zi - top - r * Math.sin(a) - 0.012 * smooth(0, 0.2, d) - g * Math.sin(a) * (0.012 + 0.016 * smooth(0, 0.3, d))];
+    };
+    b.surface(at, 60, 46, p.tecido, p.cor, { dens: 70, flip: false, uv: (u, v) => [u * p.largura, v * L] });
+    for (const f of [(t) => at(0, t), (t) => at(1, t), (t) => at(t, 0), (t) => at(t, 1)]) b.tube(Array.from({ length: 37 }, (_, i) => f(i / 36)), 0.0038, 5, p.tecido, p.cor, { dens: 25 }); // barra
   },
 });
 
@@ -82,8 +90,8 @@ const poltrona = peca('Poltrona', 'Sala', {
       b.box([s * x - 0.03, 0.55 + y, t], [s * x + 0.03, 0.575 + y, f], M.wood, W, { r: 0.01, k: 3, grain: 2 }); b.box([s * x - 0.012, 0.25 + y, t + 0.05], [s * x + 0.012, 0.29 + y, f - 0.05], M.wood, W, { r: 0.004, grain: 2 });
     }
     for (const z of [t + 0.07, f - 0.08]) b.box([-x, 0.25 + y, z - 0.015], [x, 0.29 + y, z + 0.015], M.wood, W, { r: 0.004 });
-    b.with([T.move(0, 0.29 + y, 0), T.rotX(-0.07)], () => soft(b, [0.03 - x, 0, t + 0.08], [x - 0.03, 0.14, f - 0.03], 0.05, p.tecido, c, [0, 0.03, 0.01], 14));
-    b.with([T.move(0, 0.4 + y, t + 0.09), T.rotX(-0.28)], () => soft(b, [0.03 - x, 0, -0.08], [x - 0.03, 0.52, 0.06], 0.05, p.tecido, c, [0, 0.01, 0.035], 14));
+    b.with([T.move(0, 0.29 + y, 0), T.rotX(-0.07)], () => soft(b, [0.03 - x, 0, t + 0.08], [x - 0.03, 0.14, f - 0.03], 0.05, p.tecido, c, [0, 0.03, 0.01], 14, { jeito: assentou(b.seed, 0.012), vivo: [1, 1] }));
+    b.with([T.move(0, 0.4 + y, t + 0.09), T.rotX(-0.28)], () => soft(b, [0.03 - x, 0, -0.08], [x - 0.03, 0.52, 0.06], 0.05, p.tecido, c, [0, 0.01, 0.035], 14, { jeito: encostou(b.seed + 1, 1), vivo: [2, 1] }));
   },
 });
 
@@ -117,7 +125,7 @@ const estante = peca('Estante aberta', 'Sala', {
   ocupa: (p) => [[-p.largura / 2 - 0.02, 0, p.largura / 2 + 0.02, p.profundidade + 0.01]],
   monta(b, p) {
     const s1 = p.largura / 2, s0 = -s1, d = p.profundidade;
-    for (const x of [s0, s1 - 0.022]) for (const z of [0.02, d - 0.022]) b.box([x, 0, z], [x + 0.022, p.altura, z + 0.022], M.matte, p.metal, { r: 0.002, k: 1, skip: '-y' });
+    for (const x of [s0, s1 - 0.022]) for (const z of [0.02, d - 0.026]) b.box([x, 0, z], [x + 0.022, p.altura, z + 0.022], M.matte, p.metal, { r: 0.002, k: 1, skip: '-y' });
     for (const y of niveis(p)) b.box([s0 - 0.004, y, 0.014], [s1 + 0.004, y + 0.026, d], M.wood, p.madeira, { r: 0.003, k: 1, dens: 70 });
   },
 });

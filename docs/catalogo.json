@@ -388,9 +388,9 @@
    "apoio": "mesa",
    "posicao": "centro",
    "tamanho": [
-    0.36,
-    0.2,
-    0.24
+    0.4,
+    0.21,
+    0.25
    ],
    "ajustes": {
     "comprimento": {
@@ -532,9 +532,9 @@
    "apoio": "mesa",
    "posicao": "centro",
    "tamanho": [
-    0.38,
-    0.45,
-    0.24
+    0.39,
+    0.37,
+    0.2
    ],
    "ajustes": {
     "folhas": {
@@ -583,9 +583,9 @@
    "apoio": "mesa",
    "posicao": "centro",
    "tamanho": [
-    0.3,
-    0.27,
-    0.21
+    0.28,
+    0.28,
+    0.17
    ],
    "ajustes": {
     "raio": {
@@ -667,8 +667,8 @@
    "apoio": "mesa",
    "posicao": "centro",
    "tamanho": [
-    0.32,
-    0.29,
+    0.27,
+    0.3,
     0.51
    ],
    "ajustes": {
@@ -698,9 +698,9 @@
    "apoio": "chao",
    "posicao": "centro",
    "tamanho": [
-    0.55,
-    0.52,
-    1.59
+    0.49,
+    0.49,
+    1.58
    ],
    "ajustes": {
     "cheia": {
@@ -736,9 +736,9 @@
    "apoio": "mesa",
    "posicao": "centro",
    "tamanho": [
-    0.5,
-    0.25,
-    0.48
+    0.51,
+    0.24,
+    0.47
    ],
    "ajustes": {
     "largura": {
@@ -1267,7 +1267,7 @@
    "posicao": "meio da borda de trás",
    "tamanho": [
     0.84,
-    0.19,
+    0.2,
     0.29
    ],
    "ajustes": {
@@ -1825,7 +1825,7 @@
    "tamanho": [
     2.3,
     1.63,
-    0.89
+    0.88
    ],
    "apoiaObjetos": true,
    "ajustes": {
@@ -1908,9 +1908,9 @@
    "apoio": "mesa",
    "posicao": "centro",
    "tamanho": [
-    0.64,
-    0.72,
-    0.41
+    0.63,
+    0.71,
+    0.42
    ],
    "ajustes": {
     "largura": {
@@ -3127,7 +3127,7 @@
    "tamanho": [
     1.06,
     0.52,
-    0.66
+    0.65
    ],
    "apoiaObjetos": true,
    "ajustes": {
@@ -4104,9 +4104,9 @@
    "apoio": "chao",
    "posicao": "centro",
    "tamanho": [
-    2.1,
-    4.07,
-    1.48
+    2,
+    4.06,
+    1.46
    ],
    "ajustes": {
     "modelo": {
@@ -4116,7 +4116,8 @@
      "opcoes": {
       "hatch": "Hatch",
       "seda": "Sedã",
-      "suv": "SUV"
+      "suv": "SUV",
+      "picape": "Picape"
      }
     },
     "comprimento": {
@@ -4199,6 +4200,16 @@
      "nome": "Batente das rodas",
      "tipo": "liga",
      "padrao": true
+    },
+    "entrada": {
+     "nome": "Número no chão da entrada, fora da vaga",
+     "tipo": "liga",
+     "padrao": false
+    },
+    "placa": {
+     "nome": "Número também na parede do fundo",
+     "tipo": "liga",
+     "padrao": false
     }
    }
   },
@@ -4649,6 +4660,10 @@
   "towel",
   "art3",
   "art4",
-  "black"
+  "black",
+  "borracha",
+  "pintura",
+  "cromo",
+  "couro"
  ]
 }

@@ -195,7 +195,7 @@ function lost(e) {
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 function advance(dt) {
   st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(dt);
-  if (R.avgLum) { const want = Math.min(14, Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74))); R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-dt * 2.2)); }
+  if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-dt * 2.2)); }
 }
 function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
   if (!loader) { if (need !== 'ok') entrar('Luz provisória: rode "npm run bake" para calcular a definitiva. '); return; }
@@ -206,7 +206,7 @@ function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; 
 }
 function entrar(extra = velha ? 'A luz é de antes da última mudança na planta: rode "npm run bake" para atualizar. ' : '') {
   need = 'ok'; session.set('montando', null); if (!entered) { R.skipFade(); const t = performance.now(); for (let i = 0; i < 96 && performance.now() - t < 400; i++) R.stepEnv(st); }
-  const note = session.get('aviso'); session.set('aviso', null); status.textContent = `${note ? `${note} ` : ''}${extra}${matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique'} em ${entered ? 'Continuar' : 'Entrar'} para andar pelo ${casa.tipo}.`; $('#enter').hidden = false;
+  const note = session.get('aviso'); session.set('aviso', null); status.textContent = `${note ? `${note} ` : ''}${extra}${matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique'} em ${entered ? 'Continuar' : 'Entrar'} para andar ${/(a|gem)$/.test(casa.tipo) ? 'pela' : 'pelo'} ${casa.tipo}.`; $('#enter').hidden = false;
 }
 function frame(t) {
   requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } R.resize(...dims(), scaleNow()); if (!R.cabe) { last = t; return; }

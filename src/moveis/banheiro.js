@@ -6,6 +6,10 @@ import { peca, medida, numero, cor, liga } from './campos.js';
 
 const PRETO = [0.025, 0.025, 0.027], PEDRA = [0.6, 0.585, 0.56], LOUCA = 'white';
 
+const VIDRO = [0.2, 0.36, 0.31]; // borda polida do vidro temperado
+// metal pintado de preto precisa de brilho para mostrar o volume; os claros são metal de verdade
+const metalico = (c) => (Math.max(...c) < 0.12 ? M.plastic : M.metal);
+
 // ---------- bancada suspensa: gavetões, tampo de pedra com rodabanca, cuba de apoio e torneira
 function cuba(b, x, y, z, k, louca, metal) { // k encolhe a cuba quando a bancada é pequena
   const s = (dy, rx, rz, n) => [y + dy, x, z, rx * k, rz * k, n], q = { dens: 70 };
@@ -13,10 +17,12 @@ function cuba(b, x, y, z, k, louca, metal) { // k encolhe a cuba quando a bancad
   loft(b, [s(0.12, 0.17, 0.24, 2.9), s(0.124, 0.166, 0.236, 2.9), s(0.12, 0.161, 0.231, 2.9)], 48, 4, M.louca, louca, q);
   loft(b, [s(0.12, 0.161, 0.231, 2.9), s(0.075, 0.15, 0.215, 2.8), s(0.035, 0.12, 0.175, 2.6), s(0.02, 0.06, 0.09, 2.2), s(0.018, 0.002, 0.002, 2)], 48, 14, M.louca, louca, q);
   b.with(T.move(x, y + 0.019, z), () => b.lathe([[0.024, 0], [0.022, 0.004], [0.0005, 0.005]], 18, M.metal, C.steel));
-  b.with(T.move(0.055, y, z), () => {
-    b.lathe([[0.024, 0], [0.024, 0.008], [0.015, 0.01], [0.015, 0.25]], 20, M.matte, metal);
-    b.tube([[0, 0.24, 0], [0.06, 0.25, 0], [0.12, 0.248, 0], [0.135, 0.235, 0], [0.137, 0.222, 0]], 0.011, 12, M.matte, metal, { caps: true });
-    b.tube([[0, 0.25, 0], [0, 0.27, 0], [0, 0.285, 0.035]], 0.006, 8, M.matte, metal, { caps: true });
+  const mt = metalico(metal), arco = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  b.with(T.move(0.055, y, z), () => { // base, corpo com anel, bica em curva com arejador e alavanca
+    b.lathe([[0.027, 0], [0.027, 0.005], [0.024, 0.009], [0.018, 0.012], [0.0165, 0.02], [0.0165, 0.243], [0.018, 0.245], [0.018, 0.249], [0.0165, 0.251], [0.0165, 0.268], [0.0145, 0.272], [0.0005, 0.273]], 24, mt, metal, { crease: 1 });
+    b.tube([[0.008, 0.222, 0], ...arco(9, (t) => { const a = t * Math.PI / 2; return [0.1 + 0.037 * Math.sin(a), 0.228 + 0.012 * Math.sin(t * Math.PI) * (1 - t) - 0.028 * (1 - Math.cos(a)), 0]; }), [0.137, 0.19, 0]], 0.0115, 14, mt, metal);
+    b.with(T.move(0.137, 0.178, 0), () => b.lathe([[0.0005, 0.003], [0.0095, 0.002], [0.0125, 0], [0.0135, 0.002], [0.0135, 0.013], [0.0115, 0.015]], 18, mt, metal, { crease: 1 }));
+    b.tube([[0, 0.262, 0.01], [0, 0.268, 0.03], [0, 0.277, 0.056]], (t) => 0.0062 - 0.0016 * t, 10, mt, metal, { caps: true });
   });
 }
 const gabinete = peca('Gabinete com cuba', 'Banheiro', {
@@ -119,12 +125,13 @@ const box = peca('Box de vidro', 'Banheiro', {
     soleira: liga('Soleira de pedra', true), metal: cor('Perfis', PRETO), pedra: cor('Soleira', PEDRA),
   },
   ocupa: (p) => { const [a, c] = vaoBox(p); return [[a, -0.02, c + 0.01, 0.02]]; },
-  vidros: (p) => { const [a, c] = vaoBox(p); return [{ eixo: 'z', c: 0, a: [a, c], y: [0.03, p.altura], k: 0.03 }]; },
+  vidros: (p) => { const [a, c] = vaoBox(p); return [{ eixo: 'z', c: 0, a: [a, c], y: [0.014, p.altura], k: 0.03 }]; },
   monta(b, p) {
     const [x0, x, x1] = vaoBox(p), h = p.altura;
-    b.box([x0, 0, -0.012], [x, 0.03, 0.012], M.matte, p.metal, { skip: '-y-x' }); b.box([x0, h, -0.012], [x, h + 0.025, 0.012], M.matte, p.metal, { skip: '-x' });
-    b.box([x - 0.008, 0.03, -0.01], [x + 0.01, h, 0.01], M.matte, p.metal); b.box([x0, 0.03, -0.01], [x0 + 0.02, h, 0.01], M.matte, p.metal, { skip: '-x' });
-    b.tube([[x, h + 0.012, 0], [x1, h + 0.012, 0]], 0.009, 8, M.matte, p.metal);
+    // perfis finos só onde seguram o vidro; a ponta livre mostra a espessura da chapa, de 8 mm, em vez de um montante
+    const mt = metalico(p.metal), o = { r: 0.0015, k: 1 }; b.box([x0, 0, -0.008], [x, 0.014, 0.008], mt, p.metal, { ...o, skip: '-y-x' }); b.box([x0, h, -0.008], [x + 0.004, h + 0.016, 0.008], mt, p.metal, { ...o, skip: '-x' });
+    b.box([x - 0.003, 0.014, -0.004], [x, h, 0.004], M.gloss, VIDRO, { skip: '-y+y' }); b.box([x0, 0.014, -0.008], [x0 + 0.012, h, 0.008], mt, p.metal, { ...o, skip: '-x-y+y' });
+    b.tube([[x, h + 0.008, 0], [x1, h + 0.008, 0]], 0.0075, 10, mt, p.metal); b.with([T.move(x1, h + 0.008, 0), T.rotZ(Math.PI / 2)], () => b.lathe([[0.02, 0], [0.02, 0.004], [0.008, 0.007]], 18, mt, p.metal));
     if (p.soleira) b.box([x + 0.01, 0, -0.03], [x1, 0.012, 0.03], M.stone, p.pedra, { r: 0.002, k: 1, skip: '-y' });
   },
 });
@@ -137,10 +144,10 @@ const chuveiro = peca('Chuveiro', 'Banheiro', { // origem no chão, junto à par
   },
   monta(b, p) {
     const y = p.altura, x = p.braco, r = p.raio, v = p.alturaRegistro;
-    b.tube([[0, y + 0.06, 0], [x - 0.18, y + 0.08, 0], [x - 0.02, y + 0.08, 0], [x, y + 0.06, 0], [x, y + 0.02, 0]], 0.01, 10, M.matte, p.metal);
-    b.with(T.move(x, y, 0), () => b.lathe([[0.0005, 0], [r, 0], [r + 0.002, 0.006], [r - 0.005, 0.012], [0.02, 0.02], [0.012, 0.03]], 40, M.matte, p.metal, { crease: 1 }));
-    for (let i = 0; i < p.registros; i++) b.with([T.move(0, v + 0.18 * i, 0), T.rotZ(-Math.PI / 2)], () => b.lathe([[0.04, 0], [0.04, 0.008], [0.02, 0.01], [0.02, 0.05], [0.0005, 0.052]], 26, M.matte, p.metal));
-    b.box([0.04, v - 0.01, -0.005], [0.05, v + 0.01, 0.06], M.matte, p.metal, { r: 0.003 });
+    b.tube([[0, y + 0.06, 0], [x - 0.18, y + 0.08, 0], [x - 0.02, y + 0.08, 0], [x, y + 0.06, 0], [x, y + 0.02, 0]], 0.01, 10, metalico(p.metal), p.metal);
+    b.with(T.move(x, y, 0), () => b.lathe([[0.0005, 0], [r, 0], [r + 0.002, 0.006], [r - 0.005, 0.012], [0.02, 0.02], [0.012, 0.03]], 40, metalico(p.metal), p.metal, { crease: 1 }));
+    for (let i = 0; i < p.registros; i++) b.with([T.move(0, v + 0.18 * i, 0), T.rotZ(-Math.PI / 2)], () => b.lathe([[0.04, 0], [0.04, 0.008], [0.02, 0.01], [0.02, 0.05], [0.0005, 0.052]], 26, metalico(p.metal), p.metal));
+    b.box([0.04, v - 0.01, -0.005], [0.05, v + 0.01, 0.06], metalico(p.metal), p.metal, { r: 0.003 });
   },
 });
 
@@ -163,7 +170,7 @@ const toalheiro = peca('Toalheiro', 'Banheiro', { // origem na altura da barra
   ocupa: (p) => [[-0.09, -p.largura / 2 - 0.02, 0, p.largura / 2 + 0.02]],
   monta(b, p) {
     const x = -0.07, w = p.largura / 2, t = w - 0.08, L1 = p.queda, L2 = L1 * 0.42 / 0.62; // a parte de trás é mais curta
-    b.tube([[0, 0, -w], [x, 0, -w], [x, 0, w], [0, 0, w]], 0.008, 8, M.matte, p.metal);
+    b.tube([[0, 0, -w], [x, 0, -w], [x, 0, w], [0, 0, w]], 0.008, 10, metalico(p.metal), p.metal);
     if (p.toalha) b.surface((u, v) => {
       const s = lerp(-L2, L1, v), r = 0.017, a = Math.max(-1, Math.min(1, s / 0.026)) * Math.PI / 2, d = Math.max(0, Math.abs(s) - 0.026), wv = 0.006 * Math.sin(u * 11 + 2 * noise2(u * 2, v * 2, 4)) * Math.min(1, d * 5);
       return [x - r * Math.sin(a) - (s > 0 ? wv : -Math.abs(wv) * 0.3), r * Math.cos(a) - d, lerp(-t, t, u) + 0.006 * noise2(v * 4, u, 7)];

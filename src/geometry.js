@@ -3,6 +3,7 @@
 // navegador (desenho) e no Node (pré-cálculo da luz), então os dois sempre concordam.
 
 import { shrink } from './luz.js';
+import { MATS, LAYER, SP } from './materials.js';
 
 export const V = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -57,9 +58,13 @@ const cumulative = (n, dist) => {
   return [s, L];
 };
 
+// madeira: o veio (u da textura) segue o comprimento da peça, como sai da serra
+export const temVeio = (mat) => MATS[mat]?.layer === LAYER.GRAIN;
+
 export class Builder {
   constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; this.group = 0; this.part = -1; }
   rnd() { return hash(this.seed++); }
+  marca(k = 0) { return hash(Math.imul(this.seed, 7919) ^ Math.imul(this.patches.length, 104729) ^ k); } // sorteio de textura: não mexe na sequência de rnd()
   with(fns, body) { const k = Array.isArray(fns) ? fns : [fns]; this.stack.push(...k); body(); this.stack.length -= k.length; }
 
   // P/N/UV: grade (nu+1)x(nv+1). fns da pilha: a última empilhada é aplicada primeiro.
@@ -102,11 +107,14 @@ export class Builder {
     this.emit(nu, nv, P, N, UV, mat, tint, dens);
   }
 
-  // Caixa com cantos arredondados (r=0 => caixa simples). grain: eixo do veio. skip: "-y+z" etc.
-  box(min, max, mat, tint, { r = 0, k = 2, grain = 0, skip = '', dens } = {}) {
+  // Caixa com cantos arredondados (r=0 => caixa simples). grain: eixo do veio (na madeira, sem dizer, o lado mais longo). skip: "-y+z" etc.
+  // reto: lados encostados em outra peça, onde a quina não arredonda; senão sobra uma fresta. O padrão são as faces puladas.
+  box(min, max, mat, tint, { r = 0, k = 2, grain, skip = '', reto = skip, dens } = {}) {
     const c = V.mul(V.add(min, max), 0.5), h = V.mul(V.sub(max, min), 0.5);
     r = Math.min(r, h[0], h[1], h[2]);
-    const off = [this.rnd() * 7, this.rnd() * 7];
+    const off = [this.rnd() * 7, this.rnd() * 7], lenho = temVeio(mat), vira = [0, 1].map((i) => (lenho && (off[i] * 97) % 1 > 0.5 ? -1 : 1)); // painéis vizinhos: outra origem e, às vezes, espelhado
+    const lo = h.map((x, d) => x - (reto.includes('-' + 'xyz'[d]) ? 0 : r)), hi = h.map((x, d) => x - (reto.includes('+' + 'xyz'[d]) ? 0 : r));
+    grain ??= lenho ? h.indexOf(Math.max(...h)) : 0;
     const line = (H) => {
       if (r === 0) return [-H, H];
       const a = [], b = [];
@@ -117,17 +125,18 @@ export class Builder {
     for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
       if (skip.includes((s < 0 ? '-' : '+') + 'xyz'[a])) continue;
       let u = (a + 1) % 3, v = (a + 2) % 3; if (s < 0) [u, v] = [v, u];
+      const g = grain === a && lenho ? (h[u] > h[v] ? u : v) : grain === v ? v : u, w = u + v - g; // no topo da tábua, o veio segue o lado maior
       const U = line(h[u]), W = line(h[v]), nu = U.length - 1, nv = W.length - 1, n = U.length * W.length;
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2);
       for (let j = 0, i3 = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, i3++) {
         const p = [0, 0, 0]; p[a] = s * h[a]; p[u] = U[i]; p[v] = W[j];
         let m = [0, 0, 0]; m[a] = s; let q = p;
         if (r > 0) {
-          const inn = p.map((x, d) => Math.max(-(h[d] - r), Math.min(h[d] - r, x)));
+          const inn = p.map((x, d) => Math.max(-lo[d], Math.min(hi[d], x)));
           m = V.norm(V.sub(p, inn)); q = V.add(inn, V.mul(m, r));
         }
         P.set(V.add(q, c), i3 * 3); N.set(m, i3 * 3);
-        UV.set(grain === v ? [q[v] + off[0], q[u] + off[1] + a] : [q[u] + off[0], q[v] + off[1] + a], i3 * 2);
+        UV.set([vira[0] * q[g] + off[0], vira[1] * q[w] + off[1] + a], i3 * 2);
       }
       this.emit(nu, nv, P, N, UV, mat, tint, dens);
     }
@@ -166,6 +175,8 @@ export class Builder {
         const a = pr[Math.max(0, i - 1)], b = pr[Math.min(nv, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
         return [dy / l, -dx / l];
       });
+      // madeira torneada: pés com o veio de pé; tampos, tigelas e bolas saem de um bloco com o veio deitado; a borda fina leva uma fita
+      const R = Math.max(...pr.map((p) => p[0])), dy = Math.abs(pr[nv][1] - pr[0][1]), dr = R - Math.min(...pr.map((p) => p[0])), modo = !temVeio(mat) ? 0 : dr > dy * 0.45 ? 1 : dy > R ? 2 : 3, o = [this.marca(1) * 7, this.marca(2) * 7];
       let acc = 0;
       for (let j = 0, k = 0; j <= nv; j++) {
         if (j) acc += Math.hypot(pr[j][0] - pr[j - 1][0], pr[j][1] - pr[j - 1][1]);
@@ -173,7 +184,7 @@ export class Builder {
           const a = -(i / segs) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
           P.set([pr[j][0] * c, pr[j][1], pr[j][0] * s], k * 3);
           N.set([nr[j][0] * c, nr[j][1], nr[j][0] * s], k * 3);
-          UV.set([(i / segs) * 0.6, acc], k * 2);
+          const g = (i / segs) * 2 * Math.PI * R; UV.set(modo === 1 ? [P[k * 3] + o[0], P[k * 3 + 2] + 0.35 * pr[j][1] + o[1]] : modo === 2 ? [acc + o[0], g + o[1]] : modo === 3 ? [g + o[0], acc + o[1]] : [(i / segs) * 0.6, acc], k * 2);
         }
       }
       this.emit(segs, nv, P, N, UV, mat, tint, dens);
@@ -189,19 +200,20 @@ export class Builder {
     flush();
   }
 
-  // Tubo ao longo de uma polilinha.
-  tube(path, r, segs, mat, tint, { dens = 30, caps = false } = {}) {
+  // Tubo ao longo de uma polilinha. fora: em cada ponto, a direção que aparece; desenha só esse lado (cordão costurado em um estofado)
+  tube(path, r, segs, mat, tint, { dens = 30, caps = false, fora } = {}) {
     const rad = typeof r === 'function' ? r : () => r, m = path.length - 1;
     const dir = (i) => V.norm(V.sub(path[Math.min(m, i + 1)], path[Math.max(0, i - 1)]));
     let up = Math.abs(dir(0)[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
     const fr = path.map((_, i) => { const t = dir(i), a = V.norm(V.cross(t, up)), b = V.cross(a, t); up = b; return [a, b, t]; });
-    const n = (segs + 1) * (m + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2);
+    const n = (segs + 1) * (m + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2), lenho = temVeio(mat), o = [this.marca(1) * 7, this.marca(2) * 7], volta = 2 * Math.PI * rad(0);
     let acc = 0;
     for (let j = 0, k = 0; j <= m; j++) {
       if (j) acc += V.len(V.sub(path[j], path[j - 1]));
       for (let i = 0; i <= segs; i++, k++) {
-        const a = -(i / segs) * Math.PI * 2, q = V.add(V.mul(fr[j][0], Math.cos(a)), V.mul(fr[j][1], Math.sin(a)));
-        P.set(V.add(path[j], V.mul(q, rad(j / m))), k * 3); N.set(q, k * 3); UV.set([i / segs * 0.2, acc], k * 2);
+        const a = fora ? (0.5 - i / segs) * 3.6 : -(i / segs) * Math.PI * 2, q = fora ? V.add(V.mul(fora[j], Math.cos(a)), V.mul(V.cross(fora[j], fr[j][2]), Math.sin(a))) : V.add(V.mul(fr[j][0], Math.cos(a)), V.mul(fr[j][1], Math.sin(a)));
+        P.set(V.add(path[j], V.mul(q, rad(j / m))), k * 3); N.set(fora ? V.norm(V.add(V.mul(fora[j], 0.7), V.mul(q, 0.3))) : q, k * 3); // cordão costurado: sombreia como o pano em volta, senão vira um fio de luz ao sol
+        UV.set(lenho ? [acc + o[0], i / segs * volta + o[1]] : [i / segs * 0.2, acc], k * 2);
       }
     }
     this.emit(segs, m, P, N, UV, mat, tint, dens);
@@ -252,7 +264,7 @@ export class Builder {
       for (const p of patches) {
         if (p.zone !== z || !!matList[p.mat].two !== !!two) continue;
         p.v0 = v0; p.i0 = k;
-        const w = p.nu + 1;
+        const w = p.nu + 1; let base = 1e9; for (let q = 1; q < p.P.length; q += 3) base = Math.min(base, p.P[q]);
         for (let j = 0, q = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++, q++) {
           const o = (v0 + q) * 10;
           f.set([p.P[q * 3], p.P[q * 3 + 1], p.P[q * 3 + 2]], o);
@@ -262,7 +274,7 @@ export class Builder {
             const n16 = Math.round(p.N[q * 3 + c] * 32767); b[by + c * 2] = n16 & 255; b[by + c * 2 + 1] = (n16 >> 8) & 255;
             b[by + 8 + c] = Math.round(Math.sqrt(Math.min(1, p.tint[c])) * 255);
           }
-          b[by + 6] = p.mat; b[by + 7] = p.group; b[by + 11] = Math.round(255 * j / p.nv); // último: altura relativa, usada pela cúpula acesa
+          b[by + 6] = p.mat; b[by + 7] = p.group; b[by + 11] = matList[p.mat].special === SP.SHADE ? Math.round(255 * j / p.nv) : base < 0.03 ? 255 : 0; // último: na cúpula acesa, a altura relativa; no resto, se a superfície chega ao chão (sombra de contato)
         }
         // orienta os triângulos de acordo com as normais
         let s = 0;

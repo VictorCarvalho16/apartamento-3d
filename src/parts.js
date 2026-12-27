@@ -1,5 +1,5 @@
 // Cores e peças reutilizadas nos cômodos.
-import { T, V, noise2, fbm, lerp } from './geometry.js';
+import { T, V, noise2, fbm, lerp, smooth, hash, temVeio } from './geometry.js';
 import { M } from './materials.js';
 
 // Cores em espaço linear
@@ -13,15 +13,21 @@ export const C = {
 
 export const ridge = (n) => Math.pow(1 - Math.min(1, Math.sqrt(n * n + 0.012)), 3); // crista suave, sem quina
 
+// Almofada em pé: o enchimento desce, a base assenta, a borda de cima cede e os cantos repuxam, cada um do seu jeito
 export function pillow(b, w, h, t, mat, tint, seed, fns) {
+  const q = (k) => hash(Math.imul(Math.round(seed) + 17, 2654435) ^ (k * 7907)), lado = [lerp(0.035, 0.085, q(1)), lerp(0.035, 0.085, q(2))], cede = lerp(0.085, 0.14, q(3)), pende = lerp(-0.022, 0.022, q(4)), mx = lerp(-0.3, 0.3, q(5)), my = lerp(0.05, 0.4, q(6));
+  const borda = (a, c) => [(w / 2) * a * (1 - lado[a > 0 ? 1 : 0] * (1 - c * c) * a * a) + w * pende * (c + 1) / 2 * (1 - a * a * 0.4), (h / 2) * c * (1 - (c > 0 ? cede * (1 - a * a) : 0.055 - 0.02 * a * a) * c * c)]; // a base, amassada pelo peso, sobe um pouco
   b.with(fns, () => {
     for (const s of [1, -1]) b.surface((u, v) => {
-      const a = Math.sin((u - 0.5) * Math.PI), c = Math.sin((v - 0.5) * Math.PI);
-      const x = (w / 2) * a * (1 - 0.055 * (1 - c * c) * a * a), y = (h / 2) * c * (1 - 0.075 * (1 - a * a) * c * c);
-      const e = Math.pow(Math.max(0, (1 - a * a * a * a) * (1 - c * c * c * c)), 0.55);
-      const wr = 0.016 * fbm(x * 5 + seed, y * 5, 3, seed) + 0.01 * ridge(noise2(x * 5 + y * 3, y * 6 - x * 2, seed + 9) * 1.8);
-      return [x, y, s * e * (t / 2 + wr) * (1 - 0.18 * Math.exp(-(a * a + c * c) * 3) * (s > 0 ? 1 : 0))];
+      const a = Math.sin((u - 0.5) * Math.PI), c = Math.sin((v - 0.5) * Math.PI), [x, y] = borda(a, c), m = c + 0.24 * (1 - c * c); // m: a barriga fica abaixo do meio
+      const e = Math.pow(Math.max(0, (1 - a * a * a * a) * (1 - m * m * m * m)), 0.55);
+      let wr = 0.013 * fbm(x * 5 + seed, y * 5, 3, seed) + 0.009 * ridge(noise2(x * 5 + y * 3, y * 6 - x * 2, seed + 9) * 1.8);
+      for (const i of [-1, 1]) for (const j of [-1, 1]) { const dx = w / 2 - i * x, dy = h / 2 - j * y, d = Math.hypot(dx, dy); wr += 0.0075 * Math.exp(-d / 0.085) * smooth(0.01, 0.06, d) * Math.sin(Math.atan2(dy, dx) * 10 + 9 * q(10 + i * 2 + j)); } // pregas que saem dos cantos
+      return [x, y, s * e * (t / 2 * (1 - 0.08 * c) + wr) * (1 - (s > 0 ? 0.2 : 0.06) * Math.exp(-((a - mx) ** 2 + (c - my) ** 2) * 3.2))];
     }, 30, 22, mat, tint, { flip: s < 0, dens: 90, uv: (u, v) => [u * w, v * h] });
+    if (mat === M.knit) return; // costura em volta
+    const volta = Array.from({ length: 45 }, (_, i) => { const k = i / 44 * 4, l = Math.min(3, Math.floor(k)), g = Math.sin((k - l - 0.5) * Math.PI); return [[g, -1], [1, g], [-g, 1], [-1, -g]][l]; });
+    b.tube(volta.map(([a, c]) => [...borda(a, c), 0]), 0.0032, 4, mat, V.mul(tint, 0.92), { dens: 25, fora: volta.map(([a, c]) => V.norm([a ** 5, c ** 5, 0])) });
   });
 }
 
@@ -35,61 +41,93 @@ export function book(b, w, h, t, col, fns) { // deitado: w(x) h(z) t(y)
 }
 export const BOOKC = [C.vinho, C.marinho, C.areia, C.mata, C.ocre, C.grafite, C.gelo, C.ameixa, C.petroleo, C.tijolo];
 
-export function bookRow(b, x, y, z0, z1, depth) { // livros em pé, lombada para -x
-  let z = z0, i = 0;
+// livros em pé, lombada para -x: alguns em coleção, um ou outro apoiado no vizinho, às vezes uma pilha deitada no fim
+export function bookRow(b, x, y, z0, z1, depth) {
+  const novaCor = () => { const c = BOOKC[Math.floor(b.rnd() * BOOKC.length)], k = lerp(0.65, 1.2, b.rnd()), g = (c[0] + c[1] + c[2]) / 3, m = 0.3 * b.rnd(); return c.map((v) => Math.min(0.75, lerp(v, g, m) * k)); };
+  const pilha = b.rnd() > 0.6 && z1 - z0 > 0.36; let z = z0, i = 0, serie = 0, em = 0, cor, h, t, w, alto = 0.2, alta = false, torto = false; // toda fileira tem ao menos um livro grande e no máximo um torto
   while (true) {
-    const t = lerp(0.016, 0.042, b.rnd()), h = lerp(0.17, 0.25, b.rnd()), w = lerp(0.12, depth, b.rnd()); if (z + t > z1) break;
-    const c = BOOKC[Math.floor(b.rnd() * BOOKC.length)], x0 = x + 0.01 + b.rnd() * 0.012;
-    b.box([x0, y, z], [x0 + w, y + h, z + t - 0.0012], M.matte, c, { r: 0.0025, k: 1, skip: '-y' });
-    if (b.rnd() > 0.4) { const g = b.rnd() > 0.5 ? C.brass : [0.65, 0.62, 0.55]; for (const q of [0.16, 0.8]) b.box([x0 - 0.0006, y + h * q, z + 0.003], [x0 + 0.002, y + h * q + 0.006, z + t - 0.0042], M.matte, g, { skip: '+x' }); }
-    z += t; i++;
+    if (serie-- > 0) { t = Math.max(0.012, t * lerp(0.8, 1.2, b.rnd())); em++; } else { serie = b.rnd() > 0.62 ? 1 + Math.floor(b.rnd() * 3) : 0; em = 0; cor = novaCor(); t = lerp(0.013, 0.042, b.rnd() ** 1.3); h = lerp(i && !alta ? 0.235 : 0.15, 0.252, b.rnd()); alta ||= h > 0.23; w = lerp(0.115, depth, b.rnd()); }
+    const resta = z1 - z; if (resta < 0.012) break; if (t > resta) t = resta; // o último fecha a fileira
+    if (pilha && resta > 0.17 && resta < 0.225) { // pilha deitada
+      let q = y; for (let k = 0; k < 3; k++) { const e = lerp(0.016, 0.034, b.rnd()), l = Math.min(resta, lerp(0.17, 0.24, b.rnd())) - 0.012 * k, r = x + 0.012 + 0.016 * b.rnd(), f = z + 0.006 + 0.008 * b.rnd(); b.box([r, q, f], [r + 0.13, q + e, f + l - 0.01], M.matte, novaCor(), { r: 0.0025, k: 1, skip: k ? '' : '-y' }); q += e; }
+      return z + resta;
+    }
+    const a = i > 2 && !torto && em === 0 && resta > 0.09 && b.rnd() > 0.72 ? lerp(0.1, 0.19, b.rnd()) : 0, S = Math.sin(a), x0 = x + 0.008 + b.rnd() * 0.016, livro = () => {
+      b.box([x0, 0, 0], [x0 + w, h, t - 0.0012], M.matte, cor, { r: 0.0025, k: 1, skip: a ? '' : '-y' });
+      b.quad([x0 + 0.006, h + 0.0004, t - 0.0045], [w - 0.012, 0, 0], [0, 0, 0.0078 - t], M.matte, [0.62, 0.57, 0.46], { dens: 20 }); // miolo
+      const m = b.rnd(), g = b.rnd() > 0.5 ? C.brass : [0.65, 0.62, 0.55], faixa = (p, l) => b.box([x0 - 0.0006, h * p, 0.0028], [x0 + 0.002, h * p + l, t - 0.004], M.matte, g, { skip: '+x' });
+      if (m > 0.75) faixa(0.55, h * 0.24); else if (m > 0.35) for (const p of m > 0.55 ? [0.16, 0.8] : [0.74, 0.79, 0.12]) faixa(p, 0.005);
+    };
+    torto ||= a > 0; if (a) z += Math.min(h * S, alto * S / Math.cos(a)); // encosta na quina do vizinho
+    b.with(a ? [T.move(0, y, z), T.rotX(-a)] : [T.move(0, y, z)], livro);
+    z += t; alto = h * Math.cos(a); i++;
   }
   return z;
 }
 
 export function subdivBox(b, min, max, r, mat, tint, N = 16) { // caixa arredondada com faces subdivididas, para poder curvar
-  const c = V.mul(V.add(min, max), 0.5), h = V.mul(V.sub(max, min), 0.5);
+  const c = V.mul(V.add(min, max), 0.5), h = V.mul(V.sub(max, min), 0.5), L = h.indexOf(Math.max(...h)), o1 = b.marca(1) * 7, o2 = b.marca(2) * 7;
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
     let u = (a + 1) % 3, v = (a + 2) % 3; if (s < 0) [u, v] = [v, u];
     const f = (t, H) => { const x = (t * 2 - 1), k = r / H; const e = Math.abs(x); // concentra vértices nas bordas
       return Math.sign(x) * (e < 0.6 ? (e / 0.6) * (H - r) : H - r + r * Math.tan((Math.PI / 4) * (e - 0.6) / 0.4)) + 0 * k; };
-    b.surface((p, q) => {
+    const ponto = (p, q) => {
       const o = [0, 0, 0]; o[a] = s * h[a]; o[u] = f(p, h[u]); o[v] = f(q, h[v]);
       const inn = o.map((x, d) => Math.max(-(h[d] - r), Math.min(h[d] - r, x))), m = V.norm(V.sub(o, inn));
       return V.add(c, V.add(inn, V.mul(m, r)));
-    }, h[u] < 0.05 ? 8 : N, h[v] < 0.05 ? 8 : N, mat, tint, { eps: 2e-3 });
+    }, g = L === a ? (h[u] > h[v] ? u : v) : L; // madeira: veio no comprimento, também nas bordas
+    b.surface(ponto, h[u] < 0.05 ? 8 : N, h[v] < 0.05 ? 8 : N, mat, tint, { eps: 2e-3, uv: temVeio(mat) ? (p, q) => { const P = ponto(p, q); return [P[g] + o1, P[u + v - g] + o2 + a]; } : undefined });
   }
 }
 
 export function leaf(b, p, az, el, len, wid, tint, seg = 8, droop = 1.1) {
-  const j = 0.8 + 0.4 * b.rnd(), col = V.mul(tint, j), roll = (b.rnd() - 0.5) * 0.7;
+  const j = 0.8 + 0.4 * b.rnd(), k = b.rnd(), col = [tint[0] * j * lerp(0.85, 1.3, k), tint[1] * j, tint[2] * j * lerp(1.1, 0.85, k)], roll = (b.rnd() - 0.5) * 0.7, fina = wid < len * 0.22; // folha fina: menos divisões e ponta afilada
   b.surface((u, v) => {
-    const w = wid * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 0.75), s = (u - 0.5) * 2;
+    const w = wid * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(v, fina ? 0.5 : 0.72)), fina ? 0.9 : 0.75), s = (u - 0.5) * 2;
     const ang = el - droop * v * v * 0.8, r = len * v, x = s * w, y = -0.18 * Math.abs(s) * -w + 0.03 * len * Math.sin(v * 9 + s * 2) * Math.abs(s);
     const cy = Math.sin(ang) * r + y * Math.cos(roll) + x * Math.sin(roll), cr = Math.cos(ang) * r;
     return [p[0] + Math.cos(az) * cr - Math.sin(az) * x, p[1] + cy, p[2] + Math.sin(az) * cr + Math.cos(az) * x];
-  }, 6, seg, M.leaf, col, { uv01: true, dens: 70, eps: 0.02 });
+  }, fina ? 2 : 6, seg, M.leaf, col, { uv01: true, dens: 70, eps: 0.02 });
 }
 
-export function plant(b, k = 1, pote = [0.62, 0.58, 0.52], folha = [0.065, 0.16, 0.045]) { // o canto das paredes fica em +X e -Z: as folhas encolhem desse lado
-  b.with(T.move(0, 0, 0), () => {
-    b.lathe([[0.0005, 0.02], [0.125, 0.02], [0.135, 0.03], [0.165, 0.3], [0.168, 0.33], [0.155, 0.332], [0.15, 0.29]], 40, M.matte, pote, { crease: 1.1 });
-    b.lathe([[0.1535, 0.29], [0.0005, 0.297]], 24, M.soil, [0.05, 0.032, 0.02]);
-    b.lathe([[0.12, 0], [0.12, 0.02]], 24, M.wood, C.walnut);
-  });
-  const stems = [[0.02, 0.01, 1.22, 0.05, 0.02], [-0.05, 0.03, 0.95, -0.1, 0.09], [0.03, -0.04, 0.78, 0.06, -0.07]];
-  let i = 0;
-  for (const [ox, oz, H, lx, lz] of stems) {
-    const at = (t) => [ox + lx * t * t + 0.012 * Math.sin(t * 7), 0.28 + H * t, oz + lz * t * t + 0.012 * Math.cos(t * 6)];
-    b.tube(Array.from({ length: 12 }, (_, k) => at(k / 11)), (t) => 0.011 - 0.006 * t, 8, M.matte, [0.16, 0.1, 0.055]);
-    const n = Math.round(H * 15 * k);
-    for (let k = 0; k < n; k++, i++) {
-      const t = lerp(0.36, 1, k / (n - 1)), p = at(t), az = i * 2.399 + 0.5, toWall = Math.max(0, Math.cos(az)) + Math.max(0, -Math.sin(az));
-      const L = lerp(0.27, 0.17, t) * (1 - 0.28 * toWall) * (0.85 + 0.3 * b.rnd());
-      leaf(b, V.add(p, [Math.cos(az) * 0.015, 0, Math.sin(az) * 0.015]), az, lerp(0.35, 1.05, t) + 0.35 * toWall, L, L * 0.56, folha, 9);
+// formas de vaso: [raio, altura] relativos à boca e à altura; a terra fica sempre na mesma altura
+const FORMAS = [
+  [[0.76, 0], [1, 1], [0.92, 1], [0.88, 0.85]], // cone
+  [[0.86, 0], [0.93, 0.02], [0.95, 0.08], [0.97, 0.985], [0.955, 1], [0.9, 1], [0.88, 0.85]], // cilindro
+  [[0.56, 0], [0.7, 0.05], [0.9, 0.25], [0.99, 0.5], [0.97, 0.75], [0.87, 0.97], [0.85, 1], [0.8, 1], [0.79, 0.85]], // bojudo
+  [[0.64, 0], [0.86, 0.74], [1, 0.745], [1, 0.985], [0.985, 1], [0.9, 1], [0.87, 0.85]], // barro, com gola
+];
+const formaDe = (tint, seed) => (tint[0] > tint[2] * 2.2 ? 3 : Math.floor(hash(seed ^ 90001) * 3)); // cor de barro pede vaso de barro
+const vasoDe = (b, r, h, forma, tint, mat, segs) => { const f = FORMAS[forma]; b.lathe([[0.0005, 0.001], ...f.map(([x, y]) => [x * r, Math.max(0.001, y * h)])], segs, mat, tint, { crease: forma === 3 ? 0.9 : 1.1 }); b.lathe([[f.at(-1)[0] * r + 0.002, h * 0.86], [0.0005, h * 0.88]], 16, M.soil, [0.05, 0.032, 0.02]); };
+
+// Planta de chão, de quatro espécies conforme a semente. O canto das paredes fica em +X e -Z: as folhas encolhem desse lado
+export function plant(b, k = 1, pote = [0.62, 0.58, 0.52], folha = [0.065, 0.16, 0.045]) {
+  const sem = b.seed, especie = Math.floor(hash(sem ^ ESPECIE) * 4), parede = (az) => Math.max(0, Math.cos(az)) + Math.max(0, -Math.sin(az)), fora = (az, r) => [Math.cos(az) * r, 0, Math.sin(az) * r];
+  b.with(T.move(0, 0.012, 0), () => vasoDe(b, 0.168, 0.32, formaDe(pote, sem), pote, M.matte, 40)); b.lathe([[0.1, 0], [0.1, 0.014]], 24, M.wood, C.walnut);
+  const caule = (at, r0, r1, n = 12) => b.tube(Array.from({ length: n }, (_, i) => at(i / (n - 1))), (t) => lerp(r0, r1, t), 8, M.matte, [0.16, 0.1, 0.055]);
+  const curva = (ox, oz, H, lx, lz) => (t) => [ox + lx * t * t + 0.012 * Math.sin(t * 7), 0.28 + H * t, oz + lz * t * t + 0.012 * Math.cos(t * 6)];
+  if (especie === 1) { // dracena: varas nuas com um tufo de folhas compridas na ponta
+    [[0.02, 0.015, 1.06, 0.02, 0.01], [-0.05, 0.03, 0.68, -0.03, 0.03], [0.01, -0.05, 0.36, -0.02, -0.03]].forEach(([ox, oz, H, lx, lz], i) => {
+      const at = curva(ox, oz, H, lx, lz), n = Math.round((26 - i * 3) * k); caule(at, 0.014, 0.011);
+      for (let j = 0; j < n; j++) { const f = j / (n - 1), az = j * 2.399 + i, w = parede(az), L = (0.31 - i * 0.02) * (1 - 0.34 * w) * (0.85 + 0.25 * b.rnd()); leaf(b, V.add(at(1), [0, -0.06 + 0.08 * f, 0]), az, lerp(0.05, 1.42, f ** 0.8) + 0.3 * w, L, 0.04, V.mul(folha, 1.15), 8, lerp(1.0, 1.9, b.rnd())); }
+    });
+  } else if (especie === 2) { // bananeirinha: folhas grandes em hastes que saem da terra
+    const n = Math.max(6, Math.round(10 * k)); for (let i = 0; i < n; i++) {
+      const f = i / (n - 1), az = i * 2.399 + 1.9, w = parede(az), H = lerp(0.4, 0.98, f) * (0.94 + 0.12 * b.rnd()), r = lerp(0.095, 0.03, f) * (1 - 0.5 * w), at = (t) => V.add([0.03 * Math.cos(az), 0.27 + H * t, 0.03 * Math.sin(az)], fora(az, r * t * t));
+      b.tube(Array.from({ length: 7 }, (_, j) => at(j / 6)), (t) => lerp(0.0095, 0.0055, t), 7, M.matte, V.mul(folha, 1.7)); leaf(b, at(0.985), az, lerp(0.75, 1.25, f) + 0.25 * w, lerp(0.255, 0.315, f) * (1 - 0.27 * w), 0.165, V.mul(folha, 1.25), 14, lerp(1.35, 0.8, f));
+    }
+  } else { // 0: ficus de três hastes · 3: figueira-lira, de um tronco só e folhas largas
+    const lira = especie === 3, hastes = lira ? [[0, 0, 1.2, 0.02, 0.02, 0.42], [0.015, 0.01, 0.98, -0.12, 0.08, 0.62]] : [[0.02, 0.01, 1.22, 0.05, 0.02, 0.36], [-0.05, 0.03, 0.95, -0.1, 0.09, 0.36], [0.03, -0.04, 0.78, 0.06, -0.07, 0.36]]; let i = 0;
+    for (const [ox, oz, H0, lx, lz, nu] of hastes) {
+      const H = H0 * (0.95 + 0.07 * b.rnd()), at = curva(ox, oz, H, lx + 0.05 * (b.rnd() - 0.5), lz + 0.05 * (b.rnd() - 0.5)), n = Math.round(H * (lira ? 17 : 15) * k); caule(at, lira ? 0.015 : 0.011, lira ? 0.008 : 0.005);
+      for (let j = 0; j < n; j++, i++) {
+        const t = lerp(nu, 1, j / (n - 1)), az = i * 2.399 + 0.5 + 0.5 * b.rnd(), w = parede(az), L = (lira ? lerp(0.26, 0.2, t) : lerp(0.27, 0.17, t)) * (1 - 0.28 * w) * (0.85 + 0.3 * b.rnd());
+        leaf(b, V.add(at(t), fora(az, 0.015)), az, lerp(lira ? 0.15 : 0.35, 1.05, t) + 0.35 * w, L, L * (lira ? 0.78 : 0.5), lira ? V.mul(folha, 1.3) : folha, 9, lira ? 0.8 : 1.2);
+      }
     }
   }
 }
+const ESPECIE = 10;
 
 // ---------- paredes com vãos. face: +1 ou -1 (lado para onde a parede olha); vãos: [a0, a1, y0, y1]
 function wall(put, face, a0, a1, h, holes) {
@@ -135,8 +173,13 @@ export function frameX(b, x, za, zb, y0, y1, t, tint, d = 0.03) { // quadro de e
   b.box([x, y0, za], [x + d, y1, za + t], M.paint, tint, k); b.box([x, y0, zb - t], [x + d, y1, zb], M.paint, tint, k);
   b.box([x, y0, za + t], [x + d, y0 + t, zb - t], M.paint, tint, k); b.box([x, y1 - t, za + t], [x + d, y1, zb - t], M.paint, tint, k);
 }
-export const baseboard = (b, a, c) => b.box(a, c, M.paint, C.white, { r: 0.004, k: 1, skip: '-y' });
-export const crown = (b, a, c) => b.box(a, c, M.paint, C.ceil, { r: 0.02, k: 3, skip: '+y' });
+// skip: faces encostadas na parede ou na peça vizinha
+export const baseboard = (b, a, c, skip = '') => b.box(a, c, M.paint, C.white, { r: 0.004, k: 1, skip: '-y' + skip });
+export function crown(b, a, c, skip = '') {
+  b.box(a, c, M.paint, C.ceil, { r: 0.02, k: 3, skip: '+y' + skip });
+  // aba escondida acima do teto: sem ela, os últimos milímetros da moldura escapam da sombra do sol
+  const e = 0.06; b.quad([a[0] - e, c[1] + 0.02, a[2] - e], [c[0] - a[0] + 2 * e, 0, 0], [0, 0, c[2] - a[2] + 2 * e], M.paint, C.ceil, { dens: 4 });
+}
 export function plate(b, x, y, z, s, verso = false) { // verso: desenha também o fundo da tecla
   const f = (e, g) => (s > 0 ? [z + e, z + g] : [z - g, z - e]), [a, c] = f(0, 0.008), [d, e] = f(0.008, 0.013), sk = s > 0 ? '-z' : '+z';
   b.box([x - 0.036, y - 0.058, a], [x + 0.036, y + 0.058, c], M.plastic, C.white, { r: 0.004, skip: sk }); b.box([x - 0.013, y - 0.025, d], [x + 0.013, y + 0.025, e], M.plastic, C.white, { r: 0.002, k: 1, skip: verso ? '' : sk }); }
@@ -157,9 +200,17 @@ export function curtainRod(b, x, y, z0, z1, wallX) {
 }
 
 // almofada: caixa macia e estufada
-export function soft(b, min, max, r, mat, tint, puff = [0, 0.02, 0], N = 10) {
+// jeito(p, q): amassado próprio, com q de -1 a 1 em cada eixo · vivo: [eixo, lado] da face contornada por uma costura
+export function soft(b, min, max, r, mat, tint, puff = [0, 0.02, 0], N = 10, { jeito, vivo } = {}) {
   const c = V.mul(V.add(min, max), 0.5), h = V.mul(V.sub(max, min), 0.5);
-  b.with((p) => { const q = [0, 1, 2].map((k) => (p[k] - c[k]) / h[k]), f = q.map((x) => Math.max(0, 1 - x * x)); return [p[0] + puff[0] * q[0] * f[1] * f[2], p[1] + puff[1] * q[1] * f[0] * f[2], p[2] + puff[2] * q[2] * f[0] * f[1]]; }, () => subdivBox(b, min, max, r, mat, tint, N));
+  b.with((p) => { const q = [0, 1, 2].map((k) => (p[k] - c[k]) / h[k]), f = q.map((x) => Math.max(0, 1 - x * x)), m = [p[0] + puff[0] * q[0] * f[1] * f[2], p[1] + puff[1] * q[1] * f[0] * f[2], p[2] + puff[2] * q[2] * f[0] * f[1]]; return jeito ? jeito(m, q) : m; }, () => {
+    subdivBox(b, min, max, r, mat, tint, N); if (!vivo) return;
+    const [a, s] = vivo, u = (a + 1) % 3, v = (a + 2) % 3, e = r * 0.707, path = [], fora = [], reta = 7; // corre pelo meio da quina arredondada
+    for (let k = 0; k < 4; k++) { const cu = [1, -1, -1, 1][k] * (h[u] - r), cv = [1, 1, -1, -1][k] * (h[v] - r), nu = [-1, -1, 1, 1][k] * (h[u] - r), nv = [1, -1, -1, 1][k] * (h[v] - r), P = (x, y, g) => { const o = [0, 0, 0], f = [0, 0, 0]; o[a] = s * (h[a] - r + e); o[u] = x; o[v] = y; f[a] = s * 0.707; f[u] = 0.707 * Math.cos(g); f[v] = 0.707 * Math.sin(g); path.push(V.add(c, o)); fora.push(f); };
+      for (let i = 0; i < 3; i++) { const g = (k + i / 3) * Math.PI / 2; P(cu + e * Math.cos(g), cv + e * Math.sin(g), g); }
+      const g = (k + 1) * Math.PI / 2; for (let i = 0; i < reta; i++) P(lerp(cu, nu, i / reta) + e * Math.cos(g), lerp(cv, nv, i / reta) + e * Math.sin(g), g); }
+    path.push(path[0]); fora.push(fora[0]); b.tube(path, 0.0036, 4, mat, V.mul(tint, 0.94), { dens: 25, fora });
+  });
 }
 const catmull = (a, t) => { const n = a.length - 1, x = Math.min(n - 1e-9, Math.max(0, t * n)), i = Math.floor(x), f = x - i, g = (k) => a[Math.min(n, Math.max(0, k))];
   return a[0].map((_, c) => { const p = g(i - 1)[c], q = g(i)[c], r = g(i + 1)[c], s = g(i + 2)[c]; return 0.5 * (2 * q + (r - p) * f + (2 * p - 5 * q + 4 * r - s) * f * f + (3 * q - p - 3 * r + s) * f * f * f); }); };
@@ -179,9 +230,16 @@ export function frame(b, w, h, mat, wood = C.lightOak, d = 0.028) { // quadro na
 export function downlight(b, x, y, z, r, mat) {
   b.with(T.move(x, y, z), () => { b.lathe([[0.0005, -0.006], [r, -0.006]], 28, mat, C.white); b.lathe([[r, -0.007], [r + 0.012, -0.007], [r + 0.015, 0]], 28, M.paint, C.white, { crease: 0.4 }); });
 }
-export function pot(b, x, y, z, r, h, tint, mat = M.matte) {
-  b.with(T.move(x, y, z), () => { b.lathe([[0.0005, 0.001], [r * 0.76, 0.001], [r, h], [r * 0.92, h], [r * 0.88, h * 0.85]], 26, mat, tint, { crease: 1.1 }); b.lathe([[r * 0.9, h * 0.86], [0.0005, h * 0.88]], 16, M.soil, [0.05, 0.03, 0.02]); });
+export function pot(b, x, y, z, r, h, tint, mat = M.matte, forma = formaDe(tint, b.seed)) {
+  b.with(T.move(x, y, z), () => vasoDe(b, r, h, forma, tint, mat, 26));
 }
-export function bush(b, x, y, z, n, L, spread, tint, up = 0.8) { // folhagem baixa
-  for (let i = 0; i < n; i++) { const a = i * 2.4 + b.rnd() * 0.5, t = b.rnd(); leaf(b, [x + Math.cos(a) * spread * 0.15, y, z + Math.sin(a) * spread * 0.15], a, lerp(up * 0.45, up * 1.75, t), L * (0.75 + 0.5 * b.rnd()), L * 0.42, tint, 6); }
+export function bush(b, x, y, z, n, L, spread, tint, up = 0.8) { // folhagem baixa: folha oval, estreita e arqueada, ou redonda na ponta de uma haste
+  const tipo = Math.floor(hash(b.seed ^ 4243) * 3), m = tipo === 1 ? Math.round(n * 1.5) : n;
+  for (let i = 0; i < m; i++) {
+    const a = i * 2.4 + b.rnd() * 0.5, t = b.rnd(), el = lerp(up * 0.45, up * 1.75, t), l = L * (0.75 + 0.5 * b.rnd()), p = [x + Math.cos(a) * spread * 0.15, y, z + Math.sin(a) * spread * 0.15];
+    if (tipo === 1) { leaf(b, p, a, Math.min(1.45, el + 0.15), l * 0.95, L * 0.19, tint, 7, Math.min(1.9, (el + 0.65) / 0.8)); continue; }
+    if (!tipo) { leaf(b, p, a, el, l, L * 0.42, tint, 6); continue; }
+    const c = l * 0.56, at = (s) => [p[0] + Math.cos(a) * Math.cos(el) * c * s, p[1] + Math.sin(el) * c * s * (1.12 - 0.12 * s), p[2] + Math.sin(a) * Math.cos(el) * c * s];
+    b.tube([at(0), at(0.5), at(1)], 0.0028 * Math.min(2, L / 0.13), 5, M.matte, V.mul(tint, 1.35), { dens: 20 }); leaf(b, at(0.97), a, el * 0.8, l * 0.5, L * 0.44, tint, 6, Math.min(1.2, (el * 0.8 + 0.5) / 0.8));
+  }
 }

@@ -11,7 +11,7 @@ const tubinhos = (b, xs, zs, perfil, mat, tint, segs = 12) => { for (const x of 
 const Z0 = -2.4; // o ruído das dobras foi desenhado com a parede da cabeceira em z = -2.4
 
 // Tecido caindo sobre a cama em três lados. a: distância do eixo da cama; z: já somado de Z0
-function drape({ hw, zf, top }, a, z, lift, { hem = 1, flare = 1 } = {}) {
+function drape({ hw, zf, top }, a, z, lift, { hem = 1, flare = 1, barra = 0.016 } = {}) {
   const r0 = 0.05, W = hw - r0, Zf = zf - r0, sg = Math.sign(a) || 1;
   const da = Math.max(Math.abs(a) - W, 0), db = Math.max(z - Zf, 0), d0 = Math.hypot(da, db), m = Math.max(da, db);
   const d = m * (1 + 0.2 * (da * db) / (m * m + 1e-9)); // canto arredondado: não deixa a ponta arrastar
@@ -19,14 +19,14 @@ function drape({ hw, zf, top }, a, z, lift, { hem = 1, flare = 1 } = {}) {
   // rugas do topo: cristas alongadas + volume macio
   const wx = a * 2.1 + 0.6 * fbm(a * 1.7, z * 1.7, 2, 31), wz = z * 1.5 + 0.6 * fbm(a * 1.5, z * 1.5, 2, 47);
   const rid = ridge(noise2(wx * 1.4 + wz * 0.8, wz * 1.0 - wx * 0.3, 5) * 1.6), rid2 = ridge(noise2(wx * 2.4 - wz * 1.3, wz * 2.0, 9) * 1.7);
-  const bump = 0.014 * rid + 0.006 * rid2 + 0.02 * fbm(a * 2.2, z * 2.2, 3, 3) + 0.006, curl = 0.016 * Math.pow(1 - Math.min(1, Math.max(hem, 0) / 0.035), 2);
+  const bump = 0.014 * rid + 0.006 * rid2 + 0.02 * fbm(a * 2.2, z * 2.2, 3, 3) + 0.006, curl = barra * Math.pow(1 - Math.min(1, Math.max(hem, 0) / 0.035), 2);
   if (d <= 0) return [a, top + lift + bump - curl, z - Z0];
   const ux = da / d0, uz = db / d0, ang = Math.atan2(db, da), s = az + ang * 0.35 + (sg > 0 ? 0 : 7.3) + (db > 0 ? W - ax : 0);
   const arc = R * Math.PI / 2, th = Math.min(d, arc) / R, hang = Math.max(0, d - arc);
   let out = R * Math.sin(th), down = R * (1 - Math.cos(th)) + hang;
   const g = smooth(0.0, 0.3, hang) * flare, fold = 0.5 + 0.5 * Math.sin(s * 21 + 3 * noise2(s * 2.3, 0.3, 77)) * (0.55 + 0.6 * noise2(s * 1.7, 4.1, 13));
-  out += g * (0.012 + 0.05 * fold * fold) + 0.006 * g * noise2(s * 9, hang * 7, 21) + bump * 0.5 * (1 - g) - curl;
-  down -= bump * Math.cos(th);
+  out += g * (0.012 + 0.05 * fold * fold) + 0.006 * g * noise2(s * 9, hang * 7, 21) + bump * 0.5 * (1 - g) - curl * Math.sin(th);
+  down -= (bump - curl) * Math.cos(th);
   return [sg * (ax + ux * out), Math.max(0.03, top + lift - down), az + uz * out - Z0];
 }
 
@@ -59,20 +59,21 @@ const cama = peca('Cama', 'Quarto', {
     b.surface((u, v) => {
       const a = lerp(-Af, Af, u), s = v * (len + roll); let lift, z;
       if (s < roll) { const t = (s / roll) * Math.PI; lift = 0.034 - 0.022 * Math.cos(t); z = z0 - 0.028 * Math.sin(t); } else { lift = 0.056; z = z0 + (s - roll); }
-      return drape(B, a, z + 0.018 * noise2(a * 2.3, 1.7, 5), lift, { hem: s < roll ? 1 : Math.min(len + roll - s, Af - Math.abs(a)), flare: 1.12 });
+      return drape(B, a, z + 0.018 * noise2(a * 2.3, 1.7, 5), lift, { hem: s < roll ? 1 : Math.min(len + roll - s, Af - Math.abs(a)), flare: 1.12, barra: 0.022 });
     }, nu, 34, M.duvet, p.lencol, { dens: 95, flip: true, uv: (u, v) => [u * 2 * A, v * 0.45] });
-    if (p.manta) { // tricô no pé da cama
-      const t0 = B.zf - 0.61, t1 = B.zf - 0.1, At = hw + 0.27;
+    if (p.manta) { // tricô jogado no pé da cama: bordas tortas, um lado mais recolhido e pregas soltas, sempre por cima do edredom
+      const t0 = B.zf - 0.61, t1 = B.zf - 0.1, At = hw + 0.27, dobras = [[0.12, 0.022, 0.8, -0.7], [0.34, 0.032, 1.1, -0.1], [0.55, 0.02, 0.7, 0.35], [0.8, 0.03, 0.9, -0.35]];
       b.surface((u, v) => {
-        const a = lerp(-At, At, u), z = lerp(t0, t1, v) + 0.035 * noise2(a * 1.3, 2.2, 8) + a * 0.05;
-        return drape(B, a, z, 0.044, { hem: Math.min(At - Math.abs(a), z - t0 + 0.02, t1 - z + 0.02) + 0.004, flare: 1.18 });
+        const a = lerp(-At, At, u), j = smooth(-0.1, 1, a / At), z = lerp(t0 + 0.13 * j, t1 - 0.03 * j, v) + 0.045 * noise2(a * 1.3, 2.2 + v * 0.6, 8) + a * 0.05;
+        const g = dobras.reduce((s, [c, l, k, n], i) => s + k * smooth(n - 0.25, n + 0.3, a / hw * (i % 2 ? 1 : -1)) * Math.exp(-(((v - c - 0.09 * noise2(a * 1.9, i * 2.7, 6)) * 0.5 / l) ** 2)), 0);
+        return drape(B, a, z, 0.05 + 0.013 * g, { hem: Math.min(At - Math.abs(a), v * 0.5 + 0.004, (1 - v) * 0.5 + 0.004), flare: 1.18, barra: 0.009 });
       }, Math.round(130 * At / 1.06), 34, M.knit, p.corManta, { dens: 95, flip: true, uv: (u, v) => [u * 2.1 * At / 1.06, v * 0.52] });
     }
     // travesseiros: duas colunas de casal para cima, uma no solteiro
     const par = hw >= 0.64, W = par ? hw - 0.09 : Math.min(0.7, 2 * hw - 0.14), x = W / 2;
     const trav = (w, h, t, mat, tint, seed, em, ry, rx, rz) => pillow(b, w, h, t, mat, tint, seed, [T.move(em[0], y + em[1], em[2]), T.rotY(ry), T.rotX(rx), T.rotZ(rz)]);
     trav(W, 0.48, 0.19, M.cotton, p.lencol, 3, [par ? -x - 0.04 : 0, 0.215, 0.27], 0.03, -0.42, 0); if (par) trav(W, 0.48, 0.19, M.cotton, p.lencol, 11, [x + 0.04, 0.215, 0.27], -0.05, -0.42, 0);
-    trav(W - 0.04, 0.45, 0.17, M.cotton, p.travesseiros, 23, [par ? -x - 0.01 : 0.01, 0.175, 0.445], 0.1, -0.62, 0.03); if (par) trav(W - 0.04, 0.45, 0.17, M.cotton, p.travesseiros, 37, [x + 0.02, 0.175, 0.44], -0.07, -0.6, -0.04);
+    trav(W - 0.04, 0.45, 0.17, M.cotton, p.travesseiros, 23, [par ? -x - 0.01 : 0.01, 0.189, 0.445], 0.1, -0.62, 0.03); if (par) trav(W - 0.04, 0.45, 0.17, M.cotton, p.travesseiros, 37, [x + 0.02, 0.193, 0.44], -0.07, -0.6, -0.04);
     if (p.almofada) trav(0.5, 0.3, 0.14, M.uphol, p.corAlmofada, 51, [0.03, 0.135, 0.625], 0.06, -0.66, 0.05);
   },
 });

@@ -4,7 +4,7 @@
   "nome": "Modelo",
   "tipo": "imóvel",
   "sol": [-0.7, 0.6, 0.5],
-  "inicio": {"em": [3.7, 0.7], "giro": 235},
+  "inicio": {"em": [4.0, 0.6], "giro": 308, "inclina": -7},
   "acesas": ["banheiro"],
   "circuitos": [
     {"id": "teto", "nome": "Teto", "alvo": "luz da sala"},

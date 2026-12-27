@@ -5,9 +5,9 @@
   "tipo": "garagem",
   "sol": [-0.7, 0.6, 0.5],
   "inicio": {
-    "em": [10.7, 9.7],
-    "giro": 223,
-    "inclina": -7
+    "em": [10.6, 8.7],
+    "giro": 222,
+    "inclina": -9
   },
   "acesas": [
     "vagas",
@@ -57,7 +57,7 @@
       "piso": {
         "mat": "concrete",
         "cor": [0.21, 0.21, 0.205],
-        "pontos": 45
+        "pontos": 50
       },
       "teto": {
         "cor": "white",
@@ -89,26 +89,27 @@
         }
       ],
       "itens": [
-        {"id": "luz-vagas-1", "tipo": "luminaria-linear", "em": [1.6, 4.6], "giro": 90, "circuito": "vagas"},
-        {"id": "luz-vagas-2", "tipo": "luminaria-linear", "em": [4.8, 4.6], "giro": 90, "circuito": "vagas"},
-        {"id": "luz-vagas-3", "tipo": "luminaria-linear", "em": [8, 4.6], "giro": 90, "circuito": "vagas"},
-        {"id": "luz-vagas-4", "tipo": "luminaria-linear", "em": [11.2, 4.6], "giro": 90, "circuito": "vagas"},
-        {"id": "luz-vagas-5", "tipo": "luminaria-linear", "em": [14.4, 4.6], "giro": 90, "circuito": "vagas"},
+        {"id": "luz-vagas-1", "tipo": "luminaria-linear", "em": [1.55, 4.6], "giro": 90, "circuito": "vagas"},
+        {"id": "luz-vagas-2", "tipo": "luminaria-linear", "em": [4.05, 4.6], "giro": 90, "circuito": "vagas"},
+        {"id": "luz-vagas-3", "tipo": "luminaria-linear", "em": [6.55, 4.6], "giro": 90, "circuito": "vagas"},
+        {"id": "luz-vagas-4", "tipo": "luminaria-linear", "em": [9.45, 4.6], "giro": 90, "circuito": "vagas"},
+        {"id": "luz-vagas-5", "tipo": "luminaria-linear", "em": [11.95, 4.6], "giro": 90, "circuito": "vagas"},
+        {"id": "luz-vagas-6", "tipo": "luminaria-linear", "em": [14.45, 4.6], "giro": 90, "circuito": "vagas"},
         {"id": "luz-corredor-1", "tipo": "luminaria-linear", "em": [1.6, 8.4], "giro": 90, "circuito": "corredor"},
         {"id": "luz-corredor-2", "tipo": "luminaria-linear", "em": [4.8, 8.4], "giro": 90, "circuito": "corredor"},
         {"id": "luz-corredor-3", "tipo": "luminaria-linear", "em": [8, 8.4], "giro": 90, "circuito": "corredor"},
         {"id": "luz-corredor-4", "tipo": "luminaria-linear", "em": [11.2, 8.4], "giro": 90, "circuito": "corredor"},
         {"id": "luz-corredor-5", "tipo": "luminaria-linear", "em": [14.4, 8.4], "giro": 90, "circuito": "corredor"},
-        {"id": "vaga-1", "tipo": "vaga-garagem", "em": [1.55, 0], "ajustes": {"numero": 41}},
-        {"id": "vaga-2", "tipo": "vaga-garagem", "em": [4.05, 0], "ajustes": {"numero": 42}},
-        {"id": "vaga-3", "tipo": "vaga-garagem", "em": [6.55, 0], "ajustes": {"numero": 43}},
-        {"id": "vaga-4", "tipo": "vaga-garagem", "em": [9.45, 0], "ajustes": {"numero": 44}},
-        {"id": "vaga-5", "tipo": "vaga-garagem", "em": [11.95, 0], "ajustes": {"numero": 45}},
-        {"id": "vaga-6", "tipo": "vaga-garagem", "em": [14.45, 0], "ajustes": {"numero": 46}},
-        {"id": "carro-1", "tipo": "carro", "em": [1.55, 2.95], "ajustes": {"modelo": "suv", "comprimento": 4.35, "largura": 1.82, "cor": "marinho"}},
-        {"id": "carro-2", "tipo": "carro", "em": [4.05, 2.85], "ajustes": {"modelo": "hatch", "cor": [0.42, 0.055, 0.03]}},
-        {"id": "carro-3", "tipo": "carro", "em": [9.45, 3.0], "ajustes": {"modelo": "seda", "comprimento": 4.6, "largura": 1.8, "cor": [0.42, 0.43, 0.44]}},
-        {"id": "carro-4", "tipo": "carro", "em": [14.45, 2.85], "ajustes": {"modelo": "hatch", "comprimento": 3.95, "cor": [0.62, 0.61, 0.58]}},
+        {"id": "vaga-1", "tipo": "vaga-garagem", "em": [1.55, 0], "ajustes": {"numero": 41, "entrada": true, "placa": true}},
+        {"id": "vaga-2", "tipo": "vaga-garagem", "em": [4.05, 0], "ajustes": {"numero": 42, "entrada": true, "placa": true}},
+        {"id": "vaga-3", "tipo": "vaga-garagem", "em": [6.55, 0], "ajustes": {"numero": 43, "entrada": true, "placa": true}},
+        {"id": "vaga-4", "tipo": "vaga-garagem", "em": [9.45, 0], "ajustes": {"numero": 44, "entrada": true, "placa": true}},
+        {"id": "vaga-5", "tipo": "vaga-garagem", "em": [11.95, 0], "ajustes": {"numero": 45, "entrada": true, "placa": true}},
+        {"id": "vaga-6", "tipo": "vaga-garagem", "em": [14.45, 0], "ajustes": {"numero": 46, "entrada": true, "placa": true}},
+        {"id": "carro-1", "tipo": "carro", "em": [1.55, 2.62], "ajustes": {"modelo": "suv", "comprimento": 4.35, "largura": 1.82, "cor": [0.03, 0.033, 0.038], "rodas": [0.7, 0.7, 0.71]}},
+        {"id": "carro-2", "tipo": "carro", "em": [4.05, 2.5], "ajustes": {"modelo": "hatch", "cor": [0.08, 0.008, 0.011], "rodas": [0.7, 0.7, 0.71]}},
+        {"id": "carro-3", "tipo": "carro", "em": [9.45, 2.62], "ajustes": {"modelo": "seda", "comprimento": 4.6, "largura": 1.8, "cor": [0.15, 0.154, 0.16], "rodas": [0.7, 0.7, 0.71]}},
+        {"id": "carro-4", "tipo": "carro", "em": [14.45, 2.6], "ajustes": {"modelo": "picape", "comprimento": 4.5, "cor": [0.68, 0.68, 0.66]}},
         {"id": "pilar-1", "tipo": "pilar", "em": [8, 0.6], "ajustes": {"altura": 2.7, "largura": 0.3, "profundidade": 0.7}},
         {"id": "pilar-2", "tipo": "pilar", "em": [8, 4.3], "ajustes": {"altura": 2.7, "largura": 0.3, "profundidade": 0.7}},
         {"id": "carregador", "tipo": "carregador-carro", "em": [6.55, 1.35, 0]},

@@ -1,0 +1,60 @@
+# Fotorrealismo: contrato e metas
+
+**Objetivo:** quem entra em um cômodo pelo celular ou pelo computador deve reconhecer materiais, distância e luz como em uma foto, sem perder fluidez.
+
+Junta as issues #10 (paisagem), #11 (brancos e exposição), #12 (madeira, tecidos, vidro e plantas), #13 (garagem, academia e salão) e #14 (vistas iniciais). A linha de base no Apple M1 vem da #22.
+
+## Metas de verificação
+
+`node tools/conferir-imagem.mjs --base <cópia do original>` testa as automáticas em um navegador de verdade. `--fotos <pasta>` fotografa as poses fixas nos três horários, para as metas de olhar: compare sempre a mesma pose, antes e depois.
+
+| Meta | Cumprida quando | Prova |
+| --- | --- | --- |
+| F1 Abre | as seis plantas abrem na Alta e na Mínima, nos três horários, sem erro na página | conferidor |
+| F2 Brancos | até 0,5% da cama e da sala estourados ao sol | conferidor |
+| F3 Exposição | parada, varia até 2%, inclusive com a TV ligada; ao sair e voltar à varanda, retorna ao mesmo valor; os três horários continuam diferentes | conferidor |
+| F4 Medidas | nos imóveis que compartilham peças, a colisão é idêntica e nenhum móvel muda mais de 3 cm (plantas, 12 cm) | conferidor |
+| F5 Peso | triângulos, atlas de luz e download até 15% acima (garagem e academia, até 60% mais triângulos) | conferidor |
+| F6 Desempenho | 1080p na Alta em até 16,7 ms por quadro e soma das poses até 8% acima da base; o mesmo limite relativo na Mínima | conferidor, com o computador livre |
+| F7 Luz | a luz calculada é desta geometria, na qualidade final | conferidor |
+| F8 Chegada | o modelo abre com sofá e janela à vista | conferidor |
+| O1 Paisagem | da varanda se distinguem copas próximas, prédios no meio e horizonte; fachadas vizinhas não se repetem no centro do quadro; caixilhos legíveis contra o céu; à noite as luzes não piscam ao girar | olhar: varanda, varanda-lado, sala-varanda, 3 horários |
+| O2 Tecido e sombra | dobras do edredom visíveis ao sol; tapete e manta distinguíveis do piso; pés de cadeira com sombra de contato, sem halo preto; banheiro apagado com orientação possível | olhar: cama, cama-perto, sofa, jantar, box com `--luzes nenhuma` |
+| O3 Madeira | portas vizinhas não repetem o mesmo nó na mesma posição; o veio segue a direção em que a peça seria fabricada | olhar: cozinha, jantar, cama, estudio/cozinha |
+| O4 Maciez | almofadas e manta assimétricas, com queda natural e sem atravessar assento ou colchão | olhar: cama-perto, sofa |
+| O5 Vidro e metal | no box, de dois ângulos, o vidro se percebe sem esconder os frascos nem duplicar o fundo; o contorno não domina; a torneira tem volume | olhar: box, box-lado, pia |
+| O6 Plantas e livros | plantas vizinhas distinguíveis; lombadas variadas em altura, inclinação e cor | olhar: varanda-lado, sala, estante, lazer/estar |
+| O7 Garagem | carros com vidro, faróis, pneus e aros convincentes; quatro pneus no chão; silhuetas diferentes; pilar e luminária sem se atravessar; numeração e vagas legíveis | olhar: garagem inteira |
+| O8 Academia | a chegada mostra cardio e força sem cortar o painel da esteira principal; aço, borracha e estofado se distinguem | olhar: academia inteira |
+| O9 Salão | sem ler o título, não se confunde com a sala do apartamento: mesa comprida, pendentes e varanda no quadro | olhar: lazer/chegada e apartamento/sala |
+| O10 Estúdio | a chegada separa cama, estar e cozinha, sem o abajur alinhado à mesa e à janela | olhar: estudio/chegada |
+
+## Donos
+
+Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no relatório.
+
+| Parte | Issues | Arquivos |
+| --- | --- | --- |
+| A. Paisagem | #10 | `src/paisagem.js` |
+| B. Luz da imagem | #11 e o vidro da #12 | `src/shaders.js`, `src/renderer.js` e, em `src/main.js`, só a linha da exposição em `advance` |
+| C. Materiais e móveis | #12 | `src/textures.js`, `src/materials.js`, `src/geometry.js`, `src/parts.js`, `src/casca.js` e, em `src/moveis/`: `banheiro`, `cozinha`, `decoracao`, `escritorio`, `jantar`, `luzes`, `quarto`, `sala`, `varanda` |
+| D. Áreas comuns | #13 | `src/moveis/garagem.js`, `src/moveis/academia.js`, `plantas/garagem.json`, `plantas/academia.json`, `plantas/lazer.json` |
+| Integração | #14 | `plantas/estudio.json`, `plantas/modelo.json`, `src/quality.js`, `index.html`, `tools/`, `assets/luz/`, `docs/`, `fotos/` |
+
+`plantas/apartamento.json` não muda.
+
+## Contrato entre as partes
+
+- **Paisagem:** `src/paisagem.js` exporta `PANO_FS(Q, semente)`, `SKY_FS` e `sementeDe(id)`. O panorama é desenhado uma vez por horário (`uMode` = dia, entardecer, noite) em `Q.pano` pontos; `Q.pano[0] <= 1280` é o perfil econômico. `SKY_FS` roda a cada quadro e precisa ser barato. `uSkyK` e `enc()` já cuidam da exposição: a paisagem devolve luz linear, com o céu de dia perto de 1 e as luzes da noite abaixo de 1. A paralaxe é de um plano só, a 180 m: com copas e prédios em planos separados, as paredes dos prédios entortavam. O sol da vista é fixo e não segue o `sol` da planta.
+- **`shaders.js`** continua exportando `NOISE` e `OUTPUT` com os mesmos nomes e uniforms (`uExp`, `uRaw`, `enc`, `dec`). A exposição escreve em `R.exposure` e lê `R.avgLum`.
+- **Materiais:** índices nunca mudam de ordem; novo material só no fim da lista. Já existem para os carros e a academia: `borracha`, `pintura`, `cromo` e `couro`. O tom médio de cada camada de textura é 1× a tinta: a luz calculada só enxerga a tinta.
+- **Geometria:** a luz calculada depende da quantidade, da ordem e do tamanho dos retângulos (`patches`). Mudar só `UV` não a invalida. Toda variação sai de `b.rnd()` ou da semente da peça, nunca de `Math.random()`: a mesma planta dá sempre a mesma casa.
+- **Peças:** nomes, ajustes, padrões e `ocupa` não mudam. Ajuste novo é opcional e tem padrão que não altera plantas existentes.
+
+## Resultado da primeira entrega (27/12/2026)
+
+- F1 a F5, F7 e F8 passam.
+- F6: o limite absoluto tem folga (pior quadro na Alta a 1080p: 12,3 ms, para um teto de 16,7). A comparação com o original oscila de uma medição para outra: no apartamento, a soma das poses foi de -6% a +14%, e parte das rodadas passou dos 8%. Uma medição que alterna antes e depois quadro a quadro deu cerca de +1% na Alta e de +7% a +8% na Mínima. Para decidir de novo, meça com a máquina livre e mais de uma vez.
+- Falta conferir em celular de verdade, em outros navegadores e em um Apple M1.
+- Leve, só na Mínima: a sombra da manta da chaise sai em dentes de serra ao sol, mais marcada que antes.
+- Defeitos antigos que continuam: sombra em dentes no chão sob a lateral do sedã e um ponto claro no canto do teto do salão.
