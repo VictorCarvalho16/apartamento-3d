@@ -205,8 +205,11 @@ export class Renderer {
     gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
   }
 
+  // janela baixa demais (um iframe espremido, por exemplo) não tem espaço nem para o primeiro nível do brilho: nada é desenhado até ela crescer
+  get cabe() { return !!this.bloom?.length; }
+
   render(st, cam) {
-    const gl = this.gl; let q = null;
+    if (!this.cabe) return; const gl = this.gl; let q = null;
     if (this.timer && this.queries.length < 4) { q = gl.createQuery(); gl.beginQuery(this.timer.TIME_ELAPSED_EXT, q); }
     this.eyeZone = this.casa.zoneAt(cam.p); this._fade(st); this.stepEnv(st);
     const proj = mat4.persp(cam.fov, this.W / this.H, 0.04, 60), view = mat4.view(cam.x, cam.y, cam.z, cam.p), vp = mat4.mul(proj, view), zones = this.seen = this.visible(this.eyeZone, vp), through = this.through; this.need = zones; this.share = new Map([...through].map(([z, r]) => [z, (r[2] - r[0]) * (r[3] - r[1])])); this.sumLights(st, zones); // share: parte da tela de cada cômodo

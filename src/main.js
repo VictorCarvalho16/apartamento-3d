@@ -43,7 +43,15 @@ function toggle(id) {
 let room = -1;
 function buildBar() { // refaz os botões ao trocar de cômodo
   const bar = $('#bar'); $('#room').textContent = casa.zones[room].name; for (const b of bar.querySelectorAll('[data-light]')) b.remove();
-  casa.zones[room].botoes.forEach((id, i) => { const b = document.createElement('button'), k = document.createElement('kbd'); b.dataset.act = b.dataset.light = id; k.textContent = i + 1; b.append(k, casa.circuitos.find((c) => c.id === id).nome); b.onclick = () => press(id); bar.append(b); }); syncUI();
+  casa.zones[room].botoes.forEach((id, i) => { const b = document.createElement('button'), k = document.createElement('kbd'); b.dataset.act = b.dataset.light = id; k.textContent = i + 1; b.append(k, casa.circuitos.find((c) => c.id === id).nome); b.onclick = () => press(id); bar.append(b); }); syncUI(); arrumar();
+}
+// Zoom e analógico ficam entre o que há no alto da tela e as luzes, que podem ocupar mais de uma linha. Faltou altura: o zoom vira um botão e o analógico só aparece sob o dedo.
+const alto = { esquerda: 0, direita: 0 }; // quanto quem mostra a página em um iframe cobre no alto de cada lado
+function arrumar() {
+  const bar = $('#bar'), n = bar.children.length; bar.classList.remove('grade'); if (!bar.offsetHeight) return; // interface escondida
+  if (bar.offsetHeight > bar.firstElementChild.offsetHeight * 1.5) { bar.style.setProperty('--colunas', n < 5 ? 2 : n < 7 ? 3 : 4); bar.classList.add('grade'); } // linhas parelhas, sem botão sozinho
+  const b = bar.getBoundingClientRect(), pe = Math.max(innerHeight > 480 ? innerHeight - b.bottom + 94 : 0, innerHeight - b.top + 12), menu = $('#menu').getBoundingClientRect().bottom, livre = (topo) => innerHeight - pe - topo - 8, zoomLivre = livre(Math.max(alto.direita, menu));
+  $('#hud').style.setProperty('--pe', `${pe}px`); $('#hud').style.setProperty('--zoom', `${Math.min(190, zoomLivre - 32)}px`); $('#zoombox').classList.toggle('curto', zoomLivre < 128); $('#zoombox').classList.toggle('sem', zoomLivre < 44); $('#stick').classList.toggle('curto', livre(Math.max(alto.esquerda, menu && 40)) < 116);
 }
 const press = (id) => { toggle(id); label(); canvas.focus(); };
 function syncUI() { $('#timeLabel').textContent = MODES[target.time]; for (const b of document.querySelectorAll('[data-light]')) { b.classList.toggle('on', !!target[b.dataset.light]); b.setAttribute('aria-pressed', !!target[b.dataset.light]); } }
@@ -92,7 +100,7 @@ function stepZoom(dt) { // toque curto na tecla: um degrau; segurando: contínuo
 }
 function setupZoom() {
   const pad = 26, at = (e) => { const r = zoomBar.getBoundingClientRect(); setZoom(ZMAX ** ((r.bottom - pad - e.clientY) / (r.height - 2 * pad))); }; let id = null;
-  zoomBar.addEventListener('pointerdown', (e) => { if (id !== null) return; id = e.pointerId; zoomBar.setPointerCapture(id); at(e); }); zoomBar.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); });
+  zoomBar.addEventListener('pointerdown', (e) => { if (id !== null) return; if (zoomBar.parentNode.classList.contains('curto')) return setZoom(zoomTo >= ZMAX - 0.01 ? 1 : Math.floor(zoomTo + 1.01)); id = e.pointerId; zoomBar.setPointerCapture(id); at(e); }); zoomBar.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); });
   for (const n of ['pointerup', 'pointercancel']) zoomBar.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; canvas.focus(); } });
   canvas.addEventListener('wheel', (e) => { if (!playing) return; e.preventDefault(); setZoom(zoomTo * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
 }
@@ -117,7 +125,7 @@ function setupInput() {
     const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
     if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyH') $('#hud').hidden = !$('#hud').hidden; const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
   });
-  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom();
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
   document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
   // sem captura do mouse, ou no toque: arrastar olha; metade esquerda do toque anda
@@ -169,6 +177,7 @@ async function apply(quality) {
   await carregarFotos(); if (me !== turn) return;
   for (;;) {
     build(id); showQuality(); if (picked !== 'auto' || autoLevel) break; if (!(await pause('Medindo este aparelho…'))) return;
+    while (!R.cabe) { await new Promise((r) => setTimeout(r, 100)); if (me !== turn) return; R.resize(...dims(), scaleNow()); } // sem desenhar, a medida sairia zero e escolheria a Alta
     bench(3); const ms = measured = Math.min(bench(5), bench(5), bench(5)); if (ms <= FITS || id === ORDER.at(-1)) break; id = below(id, ms > 45 ? 2 : 1); // só depois baixa a luz, já no nível certo
   }
   if (picked === 'auto') autoLevel = id; loader = index.niveis ? new LightLoader(R, index.niveis[Q.light], Q.memory) : null; need = null; ready = true; showQuality();
@@ -200,7 +209,8 @@ function entrar(extra = velha ? 'A luz é de antes da última mudança na planta
   const note = session.get('aviso'); session.set('aviso', null); status.textContent = `${note ? `${note} ` : ''}${extra}${matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique'} em ${entered ? 'Continuar' : 'Entrar'} para andar pelo ${casa.tipo}.`; $('#enter').hidden = false;
 }
 function frame(t) {
-  requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
+  requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } R.resize(...dims(), scaleNow()); if (!R.cabe) { last = t; return; }
+  const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
   advance(dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
   acc += ms; if (++cnt && acc > 500) { $('#fps').textContent = `${Math.round(1000 * cnt / acc)} FPS`; acc = cnt = 0; }
 }
@@ -223,7 +233,7 @@ async function boot() {
   await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; },
+  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); R.render(st, cam); lightStatus(0.08); } },
   };

@@ -44,7 +44,7 @@ Cada aba é um módulo que exporta `montar(el, ctx)` e devolve `{ abrir(alvo), f
 - `estado`: `{ andar, interesses: [área], rotina: [lugar], comodos: [cômodo visitado] }`. Leia direto; para mudar, `mudar({ campo: valor })`. `aoMudar(fn)` avisa depois de cada mudança.
 - `ir(aba, alvo)`: troca de aba. `contato()`: abre a mensagem.
 - `minutos(metros)`: tempo a pé a 80 m por minuto, no mínimo 1.
-- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair }`, chamada no Esc, como terceiro parâmetro. Devolve `{ pronto, irPara({ em, giro, inclina }), focar(), pausar(sim), fechar(), casa }`.
+- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair }`, chamada no Esc, como terceiro parâmetro. Devolve `{ pronto, irPara({ em, giro, inclina }), focar(), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
 
 Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vêm de fora.
 
