@@ -6,7 +6,7 @@ export function montar(el, ctx) {
   let tour = null, relogio = 0, aqui = null;
 
   const barra = novo('div', 'ap-comodos'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', 'Cômodos');
-  for (const c of imovel.comodos) { const b = novo('button', '', c.nome); b.type = 'button'; b.dataset.comodo = c.id; b.onclick = (e) => visitar(c, e.detail > 0); botoes.set(c.id, b); barra.append(b); }
+  for (const c of imovel.comodos) { const b = novo('button', '', c.nome); b.type = 'button'; b.dataset.comodo = c.id; b.setAttribute('aria-label', `Ir para ${c.nome}`); b.onclick = (e) => visitar(c, e.detail > 0); botoes.set(c.id, b); barra.append(b); }
 
   const resumo = novo('details', 'ap-resumo'), lista = novo('dl'), titulo = novo('summary', '', 'Resumo do imóvel'); resumo.append(titulo, lista);
   // aberto por conta própria só onde sobra espaço; depois que a pessoa mexe, vale o que ela escolheu
@@ -49,11 +49,13 @@ export function montar(el, ctx) {
   }
   // onde a pessoa está agora; sala e cozinha dividem o mesmo cômodo da planta, então vale a vista mais próxima
   function acompanhar() {
-    const casa = tour?.casa; if (!casa) return; const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.hypot(c.em[0] - p[0], c.em[1] - p[2]);
+    const casa = tour?.casa; if (!casa) return; const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.min(...[c, c.retrato].filter(Boolean).map(({ em }) => Math.hypot(em[0] - p[0], em[1] - p[2])));
     const perto = imovel.comodos.filter((c) => c.comodo === zona).sort((a, b) => longe(a) - longe(b))[0]; if (perto) marcar(perto);
   }
   // o relógio para durante a troca: a câmera ainda está no cômodo antigo e o botão voltaria para trás
-  let pedidos = 0, viajando = false; async function visitar(c, comFoco) { const n = ++pedidos; viajando = true; await tour.irPara(c); if (n !== pedidos) return; viajando = false; if (!relogio) return; acompanhar(); if (comFoco) focar(); }
+  // em pé a tela mostra menos dos lados: o cômodo pode ter outro enquadramento. Só vale ao abrir ou escolher; girar o aparelho não move a câmera
+  const enquadre = (c) => (c.retrato && palco.clientHeight > palco.clientWidth ? c.retrato : c);
+  let pedidos = 0, viajando = false; async function visitar(c, comFoco) { const n = ++pedidos; viajando = true; await tour.irPara(enquadre(c)); if (n !== pedidos) return; viajando = false; if (!relogio) return; acompanhar(); if (comFoco) focar(); }
 
   recados();
   return {

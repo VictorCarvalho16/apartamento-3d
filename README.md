@@ -20,7 +20,7 @@ Depois abra o endereço que aparece no terminal (http://localhost:5173, ou a pr�
 | Mouse | olhar |
 | Shift / C | andar mais rápido / agachar |
 | E ou clique | acender ou apagar o que está na mira |
-| 1 a 5 | luzes e TV do cômodo onde você está (os botões embaixo mostram quais) |
+| 1 a 9 | luzes e TV do cômodo onde você está; os botões embaixo e a tela inicial mostram quais |
 | T | dia, entardecer, noite |
 | + e − | aproximar e afastar, até 3× (a roda do mouse também) |
 | H | esconder a interface |

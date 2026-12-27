@@ -127,32 +127,42 @@ export function montar(el, ctx) {
   const menos = no('button', { type: 'button', 'aria-label': 'Um andar abaixo' }, '−'), mais = no('button', { type: 'button', 'aria-label': 'Um andar acima' }, '+'), barra = no('input', { id: 'predio-andar', type: 'range', 'data-andar': '', min: 1, max: predio.andares, step: 1 }), limpar = no('button', { type: 'button', class: 'limpar' }, 'Ainda não sei');
   linha.append(menos, barra, mais); bloco.append(rotulo, linha, dito, limpar);
   const andarValido = () => (estado.andar >= 1 && estado.andar <= predio.andares ? estado.andar : null), escolherAndar = (n) => { n = Math.max(1, Math.min(predio.andares, n)); if (n !== estado.andar) ctx.mudar({ andar: n }); };
-  barra.value = Math.ceil(predio.andares / 2); barra.oninput = barra.onclick = () => escolherAndar(Number(barra.value)); menos.onclick = () => escolherAndar(andarValido() ? andarValido() - 1 : Number(barra.value)); mais.onclick = () => escolherAndar(andarValido() ? andarValido() + 1 : Number(barra.value));
+  const meio = Math.ceil(predio.andares / 2), passo = (d) => () => escolherAndar((andarValido() ?? meio) + d); barra.oninput = barra.onclick = () => escolherAndar(Number(barra.value)); menos.onclick = passo(-1); mais.onclick = passo(1);
   limpar.onclick = () => { ctx.mudar({ andar: null }); barra.focus(); };
 
   lateral.append(no('h2', {}, 'O prédio por dentro'), no('p', {}, 'Escolha uma área no desenho ou na lista para ver o que será entregue.'), no('p', { class: 'fraco' }, 'Desenho ilustrativo, sem escala.'), lista, ficha, bloco); caixa.append(lateral, palco); el.append(caixa);
 
   const bloquinho = (titulo, itens, classe) => { const d = no('div', { class: `bloco ${classe}` }), ul = no('ul'); ul.append(...itens.map((t) => no('li', {}, t))); d.append(no('h4', {}, titulo), ul); return d; };
   const atualizar = () => {
-    const andar = andarValido(); desenho.mostrar(andar); if (andar) barra.value = andar; barra.setAttribute('aria-valuetext', andar ? `${andar}º andar, piso a cerca de ${alturaDoPiso(andar)} metros da rua` : 'Nenhum andar escolhido');
-    dito.textContent = andar ? `${andar}º andar. Piso a cerca de ${alturaDoPiso(andar)} m da rua (altura aproximada).` : 'Nenhum andar escolhido. Mova a barra para ver no desenho.'; limpar.hidden = !andar; menos.disabled = andar === 1; mais.disabled = andar === predio.andares;
+    const andar = andarValido(); desenho.mostrar(andar); barra.value = andar ?? meio; bloco.classList.toggle('sem-andar', !andar); barra.setAttribute('aria-valuetext', andar ? `${andar}º andar, piso a cerca de ${alturaDoPiso(andar)} metros da rua` : `Nenhum andar escolhido. A barra parte do ${meio}º`);
+    dito.textContent = andar ? `${andar}º andar. Piso a cerca de ${alturaDoPiso(andar)} m da rua (altura aproximada).` : `Nenhum andar escolhido. Use a barra ou os botões, a partir do ${meio}º, para ver no desenho.`; limpar.hidden = !andar; menos.disabled = andar === 1; mais.disabled = andar === predio.andares;
     const b = ficha.querySelector('[data-interesse]'); if (b) { const sim = estado.interesses.includes(b.dataset.interesse); b.setAttribute('aria-pressed', sim); b.textContent = sim ? 'Marcado para o corretor' : 'Isto me interessa'; }
   };
 
-  // o mesmo botão entra e sai: assim ele não some com o foco em cima nem fica sem efeito enquanto o 3D está aberto
-  const rotular3d = () => { const b = ficha.querySelector('[data-tres-d]'); if (b) { b.textContent = tour ? 'Voltar ao prédio' : 'Entrar em 3D'; b.classList.toggle('principal', !tour); } };
-  function fechar3d(devolverFoco) {
-    if (!tour) return; tour.fechar(); tour = null; dica?.remove(); dica = null; janela3d.remove(); janela3d = null; desenho.svg.style.visibility = ''; rotular3d(); if (devolverFoco) ficha.querySelector('[data-tres-d]')?.focus({ preventScroll: true });
+  // com o 3D aberto, sair e ampliar ficam só em cima dele; o botão da ficha some e volta com o foco ao fechar
+  const rotular3d = () => { const b = ficha.querySelector('[data-tres-d]'); if (b) b.hidden = !!tour; };
+  let ampliado = false, rolagem = 0; const botaoAmpliar = no('button', { type: 'button', 'data-ampliar': '' }, 'Ampliar 3D');
+  function ampliar(sim) { // o 3D cobre a ficha inteira, que sai da ordem de foco e volta onde estava
+    if (sim === ampliado) return; if (sim) rolagem = lateral.scrollTop; ampliado = sim; caixa.classList.toggle('ampliado', sim); lateral.inert = sim; botaoAmpliar.textContent = sim ? 'Reduzir 3D' : 'Ampliar 3D'; if (!sim) { lateral.scrollTop = rolagem; mostrarTitulo(); }
   }
+  botaoAmpliar.onclick = (e) => { ampliar(!ampliado); if (e.detail > 0) tour?.focar(); };
+  // título da ficha inteiro à vista, sem animação: quem volta do 3D cai onde estava
+  function mostrarTitulo() { const h = ficha.querySelector('h3'); if (!h) return; const t = h.getBoundingClientRect(), l = lateral.getBoundingClientRect(); if (t.top < l.top + 4 || t.bottom > l.bottom) lateral.scrollTop += t.top - l.top - 12; }
+  function fechar3d(devolverFoco) {
+    if (!tour) return; ampliar(false); olho.disconnect(); tour.fechar(); tour = null; dica?.remove(); dica = null; janela3d.remove(); janela3d = null; desenho.svg.style.visibility = ''; rotular3d(); if (!devolverFoco) return; mostrarTitulo(); ficha.querySelector('[data-tres-d]')?.focus({ preventScroll: true });
+  }
+  const reduzir = () => { ampliar(false); botaoAmpliar.focus({ preventScroll: true }); };
+  // o analógico fica abaixo dos botões que estão por cima do 3D; o zoom já tem a coluna dele livre
+  const olho = new ResizeObserver(() => { const t = janela3d?.querySelector('.topo'); if (t) tour?.reservar(t.offsetTop + t.offsetHeight, 0); });
   async function abrir3d(a) {
-    janela3d = no('div', { class: 'tres-d' }); const sair = no('button', { type: 'button', 'data-fechar-3d': '' }, 'Voltar ao prédio'), topo = no('div', { class: 'topo' }); sair.onclick = () => fechar3d(true); topo.append(sair);
-    palco.append(janela3d); desenho.svg.style.visibility = 'hidden'; const este = tour = ctx.criarTour(janela3d, a.planta, { aoSair: () => fechar3d(true) }), foco = document.activeElement; janela3d.append(topo); rotular3d();
+    janela3d = no('div', { class: 'tres-d' }); const sair = no('button', { type: 'button', 'data-fechar-3d': '' }, 'Voltar ao prédio'), topo = no('div', { class: 'topo' }); sair.onclick = () => fechar3d(true); topo.append(sair, botaoAmpliar);
+    palco.append(janela3d); desenho.svg.style.visibility = 'hidden'; const este = tour = ctx.criarTour(janela3d, a.planta, { aoSair: () => (ampliado ? reduzir() : fechar3d(true)) }); janela3d.append(topo); const foco = sair; if (ficha.contains(document.activeElement)) sair.focus({ preventScroll: true }); rotular3d(); mostrarTitulo(); olho.observe(topo); for (const b of topo.children) olho.observe(b);
     if (a.entrada) este.irPara(a.entrada); if (!await este.pronto || tour !== este) return;
     if (!dicaVista()) { // no toque a dica vai para a ficha: em cima do 3D ela taparia o analógico
       const toque = matchMedia('(pointer:coarse)').matches, entendi = no('button', { type: 'button' }, 'Entendi'); dica = no('div', { class: 'dica' });
       dica.append(no('p', {}, toque ? 'Ande com o analógico à esquerda. Para olhar em volta, arraste o lado direito da tela.' : 'Arraste para olhar em volta. Para andar, use W, A, S e D.'), entendi);
       entendi.onclick = () => { try { localStorage.setItem(DICA, '1'); } catch { /* sem armazenamento: a dica volta na próxima vez */ } dica?.remove(); dica = null; este.focar(); };
-      if (toque) { ficha.prepend(dica); mostrarFicha(); } else topo.append(dica);
+      if (toque) { ficha.querySelector('h3 + p').after(dica); mostrarFicha(); } else topo.append(dica);
     }
     if ([foco, document.body].includes(document.activeElement) || janela3d.contains(document.activeElement)) este.focar(); // quem já foi para outro botão enquanto abria continua nele
   }
@@ -165,7 +175,7 @@ export function montar(el, ctx) {
     for (const e of el.querySelectorAll('[data-area]')) e.setAttribute('aria-pressed', e.dataset.area === id);
     const acoes = no('div', { class: 'acoes' }), interesse = no('button', { type: 'button', 'data-interesse': id });
     interesse.onclick = () => ctx.mudar({ interesses: estado.interesses.includes(id) ? estado.interesses.filter((x) => x !== id) : [...estado.interesses, id] });
-    if (a.planta) { const b = no('button', { type: 'button', class: 'principal', 'data-tres-d': id }, 'Entrar em 3D'); b.onclick = () => (tour ? fechar3d(true) : abrir3d(a)); acoes.append(b); } acoes.append(interesse);
+    if (a.planta) { const b = no('button', { type: 'button', class: 'principal', 'data-tres-d': id }, 'Entrar em 3D'); b.onclick = () => abrir3d(a); acoes.append(b); } acoes.append(interesse);
     ficha.replaceChildren(no('h3', {}, a.nome), no('p', { class: 'fraco' }, a.piso), no('p', {}, a.texto), acoes, bloquinho('Será entregue', a.entrega, 'entrega'), bloquinho('Ilustrativo', a.ilustrativo, 'ilustrativo'));
     if (!a.planta) ficha.append(no('p', { class: 'fraco' }, 'Esta área ainda é só um desenho: não dá para entrar nela em 3D.')); ficha.hidden = false; rotular3d(); atualizar();
     if (rolar) mostrarFicha();
@@ -173,7 +183,7 @@ export function montar(el, ctx) {
 
   el.addEventListener('click', (e) => { const alvo = e.target.closest('[data-area]'), piso = e.target.closest('[data-piso]'); if (alvo) selecionar(alvo.dataset.area, true); else if (piso) escolherAndar(Number(piso.dataset.piso)); });
   desenho.svg.addEventListener('keydown', (e) => { const alvo = e.target.closest('[data-area]'); if (alvo && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selecionar(alvo.dataset.area, true); } });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && tour && !document.querySelector('dialog[open]')) fechar3d(true); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && tour && !document.querySelector('dialog[open]')) { if (ampliado) reduzir(); else fechar3d(true); } });
   ctx.aoMudar(atualizar); atualizar();
   return { abrir(alvo) { if (alvo) selecionar(alvo, true); }, fechar() { fechar3d(); } };
 }

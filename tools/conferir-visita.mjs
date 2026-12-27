@@ -53,7 +53,7 @@ try {
   await meta('V2 Apartamento', async () => {
     await pronto3d('apartamento'); await foto('apartamento'); const { casa } = revisar(imovel.planta);
     for (const c of imovel.comodos) {
-      exige(livre(casa, ...c.em), `${c.nome}: a câmera para em cima de um móvel`); await clicar(`[data-comodo=${c.id}]`); await espera(700); await pronto3d('apartamento');
+      exige(livre(casa, ...c.em), `${c.nome}: a câmera para em cima de um móvel`); if (c.retrato) exige(livre(casa, ...c.retrato.em) && casa.zones[casa.zoneAt([c.retrato.em[0], 1.6, c.retrato.em[1]])]?.id === c.comodo, `${c.nome}: a câmera em pé para em cima de um móvel ou fora do cômodo`); await clicar(`[data-comodo=${c.id}]`); await espera(700); await pronto3d('apartamento');
       const onde = await js(`(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa,p=c.cam.p;return{id:c.dados.zones[c.dados.zoneAt(p)]?.id,p:[p[0],p[2]]}})()`); exige(onde.id === c.comodo && Math.hypot(onde.p[0] - c.em[0], onde.p[1] - c.em[1]) < 0.3, `${c.nome}: a câmera foi para ${onde.id} em ${onde.p}`); await foto(`comodo-${c.id}`);
     }
   });
@@ -85,8 +85,12 @@ try {
     for (const a of predio.areas) { exige(a.entrega?.length && a.ilustrativo?.length, `${a.nome}: falta dizer o que é entregue ou o que é ilustrativo`); await clicar(`button[data-area=${a.id}]`); const t = await js(`${q('[data-painel=predio] [data-ficha]')}?.innerText??''`); for (const x of [a.nome, ...a.entrega, ...a.ilustrativo]) exige(t.includes(x), `${a.nome}: a ficha não mostra "${x}"`); }
     exige(!!predio.areas.some((a) => a.planta), 'nenhuma área abre em 3D'); for (const area of predio.areas.filter((a) => a.planta)) {
     await clicar(`button[data-area=${area.id}]`); await clicar(`[data-tres-d=${area.id}]`); await pronto3d('predio'); await espera(800); await foto(`predio-3d-${area.id}`);
+    if (area === predio.areas.find((a) => a.planta)) { const largura = () => js(`${q('[data-painel=predio] iframe')}.getBoundingClientRect().width`), antes = await largura(); await clicar('[data-ampliar]'); exige(await largura() > antes && await js(`${q('.predio .lateral')}.inert`), 'ampliar o 3D não cobre a ficha'); await clicar('[data-ampliar]'); exige(await largura() === antes && !await js(`${q('.predio .lateral')}.inert`), 'reduzir o 3D não devolve a ficha'); }
     const { casa } = revisar(area.planta), p = await js(`(()=>{const p=document.querySelector('[data-painel=predio] iframe').contentWindow.casa.cam.p;return[p[0],p[2]]})()`); exige(livre(casa, ...p), `${area.nome}: a visita 3D começa em cima de um móvel`); await clicar('[data-fechar-3d]'); await espera(300); exige(!await js(`!!${q('[data-painel=predio] iframe')}`), `${area.nome}: o 3D continua aberto depois de fechar`);
     }
+    // andar: sem escolha, cada botão dá um passo a partir do meio da barra, e limpar volta a ela
+    const meio = Math.ceil(predio.andares / 2), limpar = '.predio .limpar', andar = () => js(`({v:+${q('[data-andar]')}.value,t:${q('.predio .andar output')}.innerText,a:document.querySelector('.predio .piso.aceso')?.dataset.piso??null})`);
+    for (const [rotulo, n] of [['Um andar acima', meio + 1], ['Um andar abaixo', meio - 1]]) { await clicar(`[aria-label="${rotulo}"]`); let e = await andar(); exige(e.v === n && e.a === String(n) && e.t.startsWith(`${n}º andar`), `${rotulo}, sem andar escolhido: foi para ${JSON.stringify(e)}, deveria ${n}`); await clicar(limpar); e = await andar(); exige(e.v === meio && e.a === null && /Nenhum andar/.test(e.t), `limpar o andar deixou ${JSON.stringify(e)}`); }
     await js(`(()=>{const e=${q('[data-andar]')};e.value=7;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   });
   await meta('V6 Contato', async () => {
@@ -94,7 +98,7 @@ try {
     await clicar(`button[data-area=${area.id}]`); await clicar(`[data-interesse=${area.id}]`); exige(await js(`${q(`[data-interesse=${area.id}]`)}.getAttribute('aria-pressed')`) === 'true', 'o interesse não ficou marcado');
     await clicar('[data-aba=bairro]'); for (const l of [l1, l2]) { await clicar(`[data-tipo=${l.tipo}]`); await clicar(`.lateral [data-lugar="${l.id}"]`); await clicar(`[data-rotina="${l.id}"]`); }
     await js(`window.__abriu=0,window.open=()=>{window.__abriu++},1`); await clicar('header [data-contato]'); await foto('contato'); const m = await js(`({t:${q('#mensagem')}.value,h:${q('#enviar')}.href,open:window.__abriu})`);
-    for (const x of [area.nome, l1.nome, l2.nome, imovel.nome]) exige(m.t.toLowerCase().includes(x.toLowerCase()), `a mensagem não cita ${x}`); exige(/\b7[ºo°]?/.test(m.t), 'a mensagem não cita o andar 7'); const u = new URL(m.h); exige(u.hostname === 'wa.me' && u.searchParams.get('text') === m.t, 'o link do WhatsApp não leva o texto da mensagem'); exige(m.open === 0, 'algo foi aberto sozinho');
+    for (const x of [area.nome, l1.nome, l2.nome, imovel.nome]) exige(m.t.toLowerCase().includes(x.toLowerCase()), `a mensagem não cita ${x}`); exige(/\b7[ºo°]?/.test(m.t), 'a mensagem não cita o andar 7'); const u = new URL(m.h); exige(u.hostname === 'wa.me' && u.searchParams.get('text') === m.t, 'o link do WhatsApp não leva o texto da mensagem'); exige(m.open === 0, 'algo foi aberto sozinho'); if (!imovel.telefone) exige(await js(`(()=>{const a=${q('#sem-numero')},b=${q('#enviar')};return !a.hidden&&a.getBoundingClientRect().bottom<=b.getBoundingClientRect().top})()`), 'sem telefone, o aviso de escolher o contato não vem antes do botão');
     await js(`(()=>{const e=${q('#mensagem')};e.value='Olá & até já? 100% #1\\nfim';e.dispatchEvent(new Event('input',{bubbles:true}))})()`); exige(new URL(await js(`${q('#enviar')}.href`)).searchParams.get('text') === 'Olá & até já? 100% #1\nfim', 'editar a mensagem não muda o link'); await js(`${q('#contato')}.close(),1`);
     await abrirVisita(false); await clicar('header [data-contato]'); const t = await js(`${q('#mensagem')}.value`); exige(t.includes(l1.nome), 'recarregar a página perdeu o que estava marcado'); await js(`${q('#contato')}.close(),1`);
   });

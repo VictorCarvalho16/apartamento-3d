@@ -20,9 +20,13 @@
 .predio .andar{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--linha)}.predio .andar label{font-weight:650}
 .predio .controle{display:flex;align-items:center;gap:10px}.predio .controle button{width:var(--toque);padding:0;font-size:22px;flex:none}.predio .controle button:disabled{opacity:.4;cursor:default}
 .predio .controle input{flex:1;height:var(--toque);margin:0;accent-color:var(--barro);cursor:pointer}.predio .limpar{align-self:start}
+.predio .sem-andar input{opacity:.45}
 .predio .andar output{font-size:15px;color:var(--tinta-2)}
 .predio .tres-d{position:absolute;inset:0;z-index:2}.predio .topo{position:absolute;top:12px;left:12px;right:72px;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}.predio .topo>*{pointer-events:auto;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 .predio .dica{display:flex;align-items:center;gap:12px;max-width:440px;padding:8px 8px 8px 14px;border-radius:var(--raio);background:#fff;font-size:14px;line-height:1.35}.predio .dica button{flex:none}.predio [data-ficha] .dica{max-width:none;background:var(--verde-claro);justify-content:space-between}
+/* 3D ampliado: ocupa a área toda, entre o cabeçalho e o aviso de demonstração */
+.predio.ampliado>.lateral{visibility:hidden}.predio.dividido.ampliado>.palco{position:absolute;inset:0;z-index:4}
+@media(max-width:420px){.predio .topo button{padding:0 10px;font-size:14px}}
 /* em pé: desenho em cima, da largura da tela; deitado e baixo: lado a lado mesmo em tela estreita */
 @media(orientation:portrait) and (max-width:1100px){
   .predio.dividido{grid-template-columns:minmax(0,1fr);grid-template-rows:min(87.5vw,62%) minmax(0,1fr)}.predio.dividido>.palco{order:0;grid-row:1}.predio.dividido>.lateral{grid-row:2;border-right:0;border-top:1px solid var(--linha)}
