@@ -47,7 +47,8 @@ const vec4 MC[${MATS.length}]=vec4[](${MATS.map((m) => vec(m.p)).join(',')});
 ${casa.sois.length > 1 ? 'uniform vec3 SD;' : `const vec3 SD=${vec(casa.sois[0].dir)};`} // para onde está o sol
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
 // rente à parede (rodapé, moldura) a folga do mapa deixa o sol vazar: testa um pouco mais para dentro. Com vários sóis, vale para as quatro paredes
-float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.)return 0.;vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
+// rente ao teto também: sem moldura, o canto de cima ficava com um ponto de sol
+float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.)return 0.;vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
  if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;float a=0.;for(int i=0;i<${q.taps};i++)a+=texture(uSun,vec4(s.xy+${q.taps > 1 ? 'PD[i]*uSunS' : 'vec2(0)'},uSunL,s.z));
  if(MB[vM].w>.2)c*=min(pow(c/max(SD.y,.1),.6),1.2); // tecido: o fio faz sombra em si mesmo, e a dobra que foge do sol escurece mais depressa. Deitado, recebe o mesmo de antes
  return a/${q.taps}.*c;}
