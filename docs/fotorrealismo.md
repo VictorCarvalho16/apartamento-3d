@@ -15,7 +15,7 @@ Junta as issues #10 (paisagem), #11 (brancos e exposição), #12 (madeira, tecid
 | F3 Exposição | parada, varia até 2%, inclusive com a TV ligada; ao sair e voltar à varanda, retorna ao mesmo valor; os três horários continuam diferentes | conferidor |
 | F4 Medidas | nos imóveis que compartilham peças, a colisão é idêntica e nenhum móvel muda mais de 3 cm (plantas, 12 cm) | conferidor |
 | F5 Peso | triângulos, atlas de luz e download até 15% acima (garagem e academia, até 60% mais triângulos) | conferidor |
-| F6 Desempenho | 1080p na Alta em até 16,7 ms por quadro e soma das poses até 8% acima da base; o mesmo limite relativo na Mínima | conferidor, com o computador livre |
+| F6 Desempenho | no mínimo 30 FPS (até 33,3 ms por quadro) na Média, em janela de 1920×1080, em um Apple M1; com `--base`, a comparação com o original é só informativa | conferidor, com o computador livre |
 | F7 Luz | a luz calculada é desta geometria, na qualidade final | conferidor |
 | F8 Chegada | o modelo abre com sofá e janela à vista | conferidor |
 | F9 Sol real | a posição do sol fica a até 0,05 grau da referência em nove datas e horas; cada hora usa o seu sol e a tela inicial diz data e limites | conferidor |

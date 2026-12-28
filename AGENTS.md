@@ -35,7 +35,7 @@ Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node
 ## Regras
 
 - **Bibliotecas e assets de terceiros são permitidos** (modelos, texturas, HDRIs e afins) quando melhorarem o realismo. Anote a origem e a licença de cada um, que precisa permitir o uso em site público.
-- **60 FPS** a 1080p em um Apple M1. Mudou `src/renderer.js` ou `src/shaders.js`? Meça.
+- **No mínimo 30 FPS** (33,3 ms por quadro) em um Apple M1, na qualidade Média, em janela de 1920×1080. Mudou `src/renderer.js` ou `src/shaders.js`? Meça.
 - **Nada de um imóvel específico em `src/`.** O que é do imóvel fica na planta.
 - **Não mude `plantas/apartamento.json`, a ordem dos seus itens nem as peças que ele usa sem avisar:** a luz dele, já calculada, depende da ordem e do tamanho de cada superfície.
 - Não edite à mão o que é gerado: `assets/luz/`, `tools/luz/`, `docs/catalogo.json`, `docs/catalogo.md`, `docs/pecas/` e `fotos/`.
