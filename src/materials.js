@@ -1,6 +1,6 @@
 // Camadas do array de texturas (geradas em textures.js)
-export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14 };
-export const NUM_LAYERS = 15;
+export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14, FELPA: 15 };
+export const NUM_LAYERS = 16;
 // Grupos de luz: o céu, o sol e, a partir de FIRST, um por circuito da planta. Cada um é calculado em separado, então liga e desliga em tempo real.
 export const G = { SKY: 0, SUN: 1 }, FIRST = 2;
 export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE: 6 };
@@ -20,13 +20,13 @@ const def = [
   ['duvet', { layer: LAYER.COTTON, tile: 0.3, rough: 0.92, nrm: 0.6, sheen: 0.3, two: true }],
   ['curtain', { layer: LAYER.COTTON, tile: 0.36, rough: 0.95, nrm: 0.9, sheen: 0.25, two: true, thin: true }],
   ['knit', { layer: LAYER.KNIT, tile: 0.2, rough: 1, nrm: 1, sheen: 0.4, two: true }],
-  ['rug', { layer: LAYER.RUG, tile: 0.34, rough: 1, nrm: 1, sheen: 0.35 }],
-  ['uphol', { layer: LAYER.UPHOL, tile: 0.24, rough: 0.95, nrm: 0.8, sheen: 0.3 }],
+  ['rug', { layer: LAYER.RUG, tile: 0.34, rough: 1, nrm: 1, sheen: 0.35, foto: { tile: 0.55, nrm: 0.8 } }],
+  ['uphol', { layer: LAYER.UPHOL, tile: 0.24, rough: 0.95, nrm: 0.8, sheen: 0.3, foto: { tile: 0.44, nrm: 1 } }],
   ['metal', { layer: LAYER.PLAIN, tile: 0.3, rough: 0.3, metal: 1, nrm: 0.08 }],
   ['plastic', { layer: LAYER.PLAIN, tile: 0.2, rough: 0.35, nrm: 0.1 }],
   ['gloss', { layer: LAYER.PLAIN, tile: 0.3, rough: 0.12, nrm: 0.03 }],
   ['leaf', { layer: LAYER.LEAF, tile: 1, rough: 0.38, nrm: 0.6, two: true, thin: true }],
-  ['soil', { layer: LAYER.RUG, tile: 0.2, rough: 1, nrm: 1 }],
+  ['soil', { layer: LAYER.FELPA, tile: 0.2, rough: 1, nrm: 1 }],
   ['art1', { layer: LAYER.ART1, tile: 1, rough: 0.55, nrm: 0 }],
   ['art2', { layer: LAYER.ART2, tile: 1, rough: 0.55, nrm: 0 }],
   ['screen', { layer: LAYER.SCREEN, tile: 1, rough: 0.25, nrm: 0, special: SP.EMIT, emit: -1 }],
@@ -45,7 +45,7 @@ const def = [
   ['louca', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.07, nrm: 0.01 }],
   ['shell', { layer: LAYER.PLAIN, tile: 0.2, rough: 0.38, nrm: 0.1 }],
   ['inox', { layer: LAYER.PLAIN, tile: 0.5, rough: 0.36, metal: 1, nrm: 0.05 }],
-  ['towel', { layer: LAYER.RUG, tile: 0.13, rough: 1, nrm: 0.7, sheen: 0.4, two: true }],
+  ['towel', { layer: LAYER.FELPA, tile: 0.13, rough: 1, nrm: 0.7, sheen: 0.4, two: true }],
   ['art3', { layer: LAYER.ART3, tile: 1, rough: 0.55, nrm: 0 }],
   ['art4', { layer: LAYER.ART4, tile: 1, rough: 0.55, nrm: 0 }],
   ['black', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.06, nrm: 0 }],

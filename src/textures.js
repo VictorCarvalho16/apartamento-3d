@@ -1,11 +1,11 @@
-// Texturas procedurais: geradas na GPU ao carregar (e em Canvas 2D para quadros e tela do monitor). A madeira vem de fotos.
+// Texturas procedurais: geradas na GPU ao carregar (e em Canvas 2D para quadros e tela do monitor). Madeira, estofado e tapete vêm de fotos.
 // Cor guardada como fator relativo: 0.5 linear = 1x a tinta do objeto.
 import { LAYER, NUM_LAYERS } from './materials.js';
 import { program, FULL_VS } from './gl.js';
 
 // Fotos de materiais reais (Poly Haven, CC0), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
-const FOTOS = { [LAYER.GRAIN]: 'madeira' }; let fotos = [], pedido = null;
+const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta' }; let fotos = [], pedido = null;
 const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 export const carregarFotos = () => (pedido ??= Promise.all(Object.entries(FOTOS).map(async ([l, n]) => { try { fotos.push([Number(l), ...await Promise.all([baixar(`${n}-cor`), baixar(`${n}-rel`)])]); } catch (e) { console.warn(`Sem a textura ${n}: ${e.message}`); } })));
 export const comFoto = (m) => (m.foto && fotos.some(([l]) => l === m.layer) ? { ...m, ...m.foto } : m);
@@ -13,12 +13,13 @@ export const comFoto = (m) => (m.foto && fotos.some(([l]) => l === m.layer) ? { 
 // desliza, espelha e estica por conta própria. A emenda fica entre dois nós, onde o veio é reto, e a textura continua sem fim nos dois sentidos.
 const FAIXAS = [0.039, 0.134, 0.244, 0.339, 0.435, 0.549, 0.652, 0.757, 0.874, 0.962];
 const FOTO_FS = `#version 300 es
-precision highp float;in vec2 vUV;layout(location=0) out vec4 oC;layout(location=1) out vec4 oN;uniform sampler2D uC,uR;uniform float uLod;
+precision highp float;in vec2 vUV;layout(location=0) out vec4 oC;layout(location=1) out vec4 oN;uniform sampler2D uC,uR;uniform float uLod;uniform int uFaixas;
 const float FX[${FAIXAS.length}]=float[](${FAIXAS});
 float h(float n){return fract(sin(n*127.1+4.7)*43758.5453);}
 void faixa(int i,out vec4 c,out vec3 r){float n=float(i),s=mod(n,2.)<.5?1.:-1.,p=6.2831853*(vUV.x+h(n+20.));
  vec2 u=vec2(s*(vUV.x+.05*sin(p))+fract(n*.381966+.13*h(n)),vUV.y);c=textureLod(uC,u,uLod);r=textureLod(uR,u,uLod).xyz;r.x=.5+(r.x-.5)*s*(1.+.314*cos(p));}
-void main(){float y=vUV.y+.004*sin(vUV.x*18.849556)+.0025*sin(vUV.x*43.982297+2.);int a=${FAIXAS.length - 1};for(int i=0;i<${FAIXAS.length};i++)if(y>=FX[i])a=i;
+void main(){if(uFaixas==0){oC=vec4(textureLod(uC,vUV,uLod).rgb,textureLod(uR,vUV,uLod).z);oN=vec4(textureLod(uR,vUV,uLod).xy,.5,1);return;} // tecido: a foto já repete sem emenda
+ float y=vUV.y+.004*sin(vUV.x*18.849556)+.0025*sin(vUV.x*43.982297+2.);int a=${FAIXAS.length - 1};for(int i=0;i<${FAIXAS.length};i++)if(y>=FX[i])a=i;
  int n=(a+1)%${FAIXAS.length};float e=FX[n]-y;if(e<0.)e+=1.;vec4 c,d;vec3 r,q;faixa(a,c,r);faixa(n,d,q);float k=smoothstep(.016,0.,e);c=mix(c,d,k);r=mix(r,q,k);
  oC=vec4(c.rgb,r.z);oN=vec4(r.xy,.5,1);}`;
 
@@ -53,7 +54,7 @@ vec3 mat(vec2 u,out float h,out float r){
  else if(uL==${LAYER.KNIT}){float n=20.;vec2 p=u*vec2(n,n*1.5);float cx=fract(p.x)-.5;float s=sign(cx);float y=fract(p.y+abs(cx)*1.5);
   float strand=pow(max(0.,sin(y*PI)),.7)*pow(max(0.,sin(abs(cx)*2.*PI)),.6);float fz=fb(u,vec2(120),2);
   h=5.*strand+.5*fz;c*=.42+.68*strand+.16*fz;}
- else if(uL==${LAYER.RUG}){vec2 a=cell(u+.006*vec2(pn(u*24.,vec2(24)),pn(u*24.+.5,vec2(24))),46.);float t=1.-smoothstep(0.,.75,a.x);float fz=fb(u,vec2(150),2);
+ else if(uL==${LAYER.RUG}||uL==${LAYER.FELPA}){vec2 a=cell(u+.006*vec2(pn(u*24.,vec2(24)),pn(u*24.+.5,vec2(24))),46.);float t=1.-smoothstep(0.,.75,a.x);float fz=fb(u,vec2(150),2);
   h=3.4*t+.7*fz;c*=(.5+.55*t+.2*fz)*(.85+.3*a.y);c*=mix(vec3(1.02,1,.97),vec3(.95,.97,1.02),a.y);}
  else if(uL==${LAYER.UPHOL}){float n=84.;vec2 p=u*n+.35*vec2(pn(u*vec2(12,60),vec2(12,60)),pn(u*vec2(60,12),vec2(60,12)));vec2 i=mod(floor(p),n),f=fract(p)-.5;float ch=mod(i.x+i.y,2.);
   float t=mix(cos(f.x*PI)*(.55+.45*cos(f.y*PI)),cos(f.y*PI)*(.55+.45*cos(f.x*PI)),ch);float id=mix(hs(vec2(i.x,floor(i.y/3.))),hs(vec2(floor(i.x/3.)+300.,i.y)),ch);
@@ -121,7 +122,7 @@ export function makeTextures(gl, size = 1024, aniso = 4) {
   if (fotos.length) {
     const f = program(gl, FULL_VS, FOTO_FS), t = [gl.createTexture(), gl.createTexture()]; gl.useProgram(f.id); gl.uniform1i(f.u.uC, 0); gl.uniform1i(f.u.uR, 1);
     for (const [l, ...im] of fotos) {
-      gl.uniform1f(f.u.uLod, Math.max(0, Math.log2(im[0].width / size)));
+      gl.uniform1f(f.u.uLod, Math.max(0, Math.log2(im[0].width / size))); gl.uniform1i(f.u.uFaixas, l === LAYER.GRAIN ? 1 : 0);
       for (const i of [0, 1]) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t[i]); gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im[i]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
