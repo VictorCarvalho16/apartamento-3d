@@ -57,5 +57,16 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - F1 a F5, F7 e F8 passam.
 - F6: o limite absoluto tem folga (pior quadro na Alta a 1080p: 12,3 ms, para um teto de 16,7). A comparação com o original oscila de uma medição para outra: no apartamento, a soma das poses foi de -6% a +14%, e parte das rodadas passou dos 8%. Uma medição que alterna antes e depois quadro a quadro deu cerca de +1% na Alta e de +7% a +8% na Mínima. Para decidir de novo, meça com a máquina livre e mais de uma vez.
 - Falta conferir em celular de verdade, em outros navegadores e em um Apple M1.
-- Leve, só na Mínima: a sombra da manta da chaise sai em dentes de serra ao sol, mais marcada que antes.
-- Defeitos antigos que continuam: sombra em dentes no chão sob a lateral do sedã e um ponto claro no canto do teto do salão.
+
+## Correções de 28/12/2026
+
+- Sombra da manta serrilhada na Mínima: o sol passou de 1 para 5 amostras (`src/quality.js`).
+- Ponto claro no canto do teto do salão: era sol vazando no encontro da parede com o teto (`src/shaders.js`).
+- Almofadas soltas afundadas no assento no salão, no modelo e no `sol-real`: subiram 2 cm nas plantas.
+- Luminária do estúdio encostada na janela: andou 15 cm. O F4 acusa essa mudança, que é intencional.
+
+Continuam:
+
+- Sombra em dentes no chão sob a lateral do sedã. Não sai sem a sombra de contato nem com 4× mais amostras na luminária.
+- Painéis da porta branca pontilhados: está na luz calculada; corrigir pede recalcular a do apartamento.
+- Almofadas afundam de 5 a 12 mm no apartamento: a correção é em `plantas/apartamento.json`.

@@ -28,7 +28,7 @@
       "itens": [
         {"id": "plafon", "tipo": "plafon", "em": [2.2, 1.8], "circuito": "teto"},
         {"id": "sofa", "tipo": "sofa", "em": [0, 1.8], "giro": 90, "ajustes": {"largura": 1.9, "chaise": false, "cor": "areia"}},
-        {"id": "almofada", "tipo": "almofada", "base": "sofa", "em": [0.6, 0.68, 0.55], "giro": 190, "ajustes": {"cor": "tijolo"}},
+        {"id": "almofada", "tipo": "almofada", "base": "sofa", "em": [0.6, 0.70, 0.55], "giro": 190, "ajustes": {"cor": "tijolo"}},
         {"id": "tapete", "tipo": "tapete", "em": [1.8, 1.8], "ajustes": {"largura": 1.6, "comprimento": 2.2}},
         {"id": "mesa-centro", "tipo": "mesa-centro", "em": [1.75, 0.014, 1.8]},
         {"id": "rack", "tipo": "rack-suspenso", "em": [4.4, 2.3], "giro": 270, "ajustes": {"largura": 1.5}},
