@@ -1,10 +1,12 @@
 // Transforma as fotos de um material (ex.: Poly Haven, CC0) no par de texturas do motor, em assets/texturas/.
 // Uso: node tools/preparar-textura.mjs <pasta> <prefixo> <nome> [contraste] [cinza]
 //   cinza: usa só a claridade da foto; para foto colorida, senão a cor dela distorce a tinta do objeto
+//   foto mais larga que alta se repete para baixo, sem esticar (a altura precisa caber um número inteiro de vezes)
 //   lê <pasta>/<prefixo>_diff.jpg, _nor_gl.jpg e _rough.jpg; grava <nome>-cor.webp e <nome>-rel.webp
 //   cor: relativa à média (0,5 linear = 1x a tinta do objeto). rel: relevo em x e y, aspereza relativa em z
 // Usadas hoje: poly_wool_herringbone -> estofado, contraste 1.8 · hessian_230 -> juta, contraste 1 · stretch_poplin -> percal, rough_linen -> linho,
 // terry_cloth -> felpa, contraste 1.5 (percal, 3.5) · leather_white -> couro, contraste 1 (estes quatro com cinza)
+// Do ambientCG (CC0), com cinza: Marble012 -> marmore, contraste 0.3 · Concrete034 -> cimento, contraste 0.55 · Fabric085 -> trico, contraste 1.8
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +18,7 @@ const RAIZ = fileURLToPath(new URL('..', import.meta.url)), url = (m) => 'data:i
 const fontes = ['diff', 'nor_gl', 'rough'].map(url), nav = await abrirNavegador(RAIZ, 'modelo');
 try {
   const r = await nav.js(`(async()=>{
-    const ler=async(u)=>{const i=new Image();i.src=u;await i.decode();const c=new OffscreenCanvas(1024,1024),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,1024,1024);return x.getImageData(0,0,1024,1024).data;};
+    const ler=async(u)=>{const i=new Image();i.src=u;await i.decode();const c=new OffscreenCanvas(1024,1024),x=c.getContext('2d',{willReadFrequently:true}),h=1024*i.height/i.width;for(let y=0;y<1024;y+=h)x.drawImage(i,0,y,1024,h);return x.getImageData(0,0,1024,1024).data;};
     const lin=(v)=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;},srgb=(v)=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055));
     const [d,n,a]=await Promise.all(${JSON.stringify(fontes)}.map(ler)),N=1024*1024,m=[0,0,0];let ma=0;
     for(let k=0;k<N;k++){for(let c=0;c<3;c++)m[c]+=lin(d[k*4+c]);ma+=a[k*4];}for(let c=0;c<3;c++)m[c]/=N;ma/=N;
