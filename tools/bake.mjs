@@ -154,7 +154,18 @@ function workerMain() {
       const nS = N(72, 8); for (let k = 0; k < nS; k++) { cosDir(fr((k + 0.5) / nS + r1), fr(radical(k) + r2)); if ((open.eixo ? dZ : dX) * open.s > 0 && !trace(X, Y, Z, dX, dY, dZ, 1e4, true)) acc += sky(dY); }
       acc /= nS;
     } else for (const O of casa.skylights) {
-      if (!O.zones.includes(zone)) continue; const nS = N(O.zones[0] === zone ? 72 : 36, 8), A = (O.y[1] - O.y[0]) * (O.a[1] - O.a[0]); let a = 0;
+      if (!O.zones.includes(zone)) continue; let a = 0;
+      // colado no vão (cortina, peitoril), sortear pontos na janela faz o peso 1/d² explodir em manchas: os raios saem do ponto, e contam os que passam pelo vão
+      const u = O.eixo ? X : Z, w0 = O.eixo ? Z : X;
+      if (Math.hypot(w0 - O.c, Math.max(O.y[0] - Y, 0, Y - O.y[1]), Math.max(O.a[0] - u, 0, u - O.a[1])) < 0.6) {
+        const nS = N(256, 16); for (let k = 0; k < nS; k++) {
+          cosDir(fr((k + 0.5) / nS + r1), fr(radical(k) + r2)); const out = O.eixo ? dZ : dX, t = (O.c - w0) / out; if (out * O.s <= 0 || t <= 0) continue;
+          const y = Y + dY * t, v = u + (O.eixo ? dX : dZ) * t; if (y < O.y[0] || y > O.y[1] || v < O.a[0] || v > O.a[1]) continue;
+          if (!trace(X, Y, Z, dX, dY, dZ, 1e4, true)) a += sky(dY);
+        }
+        acc += a / nS; continue;
+      }
+      const nS = N(O.zones[0] === zone ? 72 : 36, 8), A = (O.y[1] - O.y[0]) * (O.a[1] - O.a[0]);
       for (let k = 0; k < nS; k++) {
         const y = O.y[0] + (O.y[1] - O.y[0]) * fr((k + 0.5) / nS + r1), t = O.a[0] + (O.a[1] - O.a[0]) * fr(radical(k) + r2);
         const x = (O.eixo ? t : O.c) - X, dy = y - Y, dz = (O.eixo ? O.c : t) - Z, out = (O.eixo ? dz : x) * O.s, d2 = x * x + dy * dy + dz * dz, d = Math.sqrt(d2), c = (x * nx + dy * ny + dz * nz) / d;
