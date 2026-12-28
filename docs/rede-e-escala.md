@@ -67,6 +67,29 @@ Conta por área, a partir deste apartamento. O valor menor supõe cômodos maior
 - O teto não solta o que está na tela. Uma planta muito aberta pode passar dele.
 - O cálculo da luz deve levar uns 30 minutos (aqui são 5).
 
+## Sol real: quanto pesa cada hora
+
+Medido com a mesma planta, com e sem as horas a mais de [`solReal`](planta.md#sol-real), na qualidade final. Uma hora só usa o mesmo número de camadas que o `sol` de sempre.
+
+| Estúdio (39 m² internos) | Alta | Média | Leve |
+| --- | --- | --- | --- |
+| Download da luz, um sol | 9,47 MB | 5,90 MB | 3,36 MB |
+| Com três horas | 11,57 MB (+22%) | 7,20 MB (+22%) | 4,11 MB (+22%) |
+| Memória da luz, casa toda, um sol | 94,4 MB | 70,8 MB | 23,6 MB |
+| Com três horas | 110,1 MB (+17%) | 82,6 MB (+17%) | 27,5 MB (+17%) |
+
+| `sol-real` (uma sala e varanda) | Alta | Média | Leve |
+| --- | --- | --- | --- |
+| Download, uma hora | 1,37 MB | 1,13 MB | 0,53 MB |
+| Com três horas | 2,27 MB (+66%) | 1,87 MB (+65%) | 0,89 MB (+68%) |
+| Memória, uma hora | 29,1 MB | 22,0 MB | 7,5 MB |
+| Com três horas | 38,8 MB (+33%) | 29,4 MB (+34%) | 10,0 MB (+33%) |
+
+- O aumento é menor onde já há muitos circuitos: cada hora é uma camada a mais ao lado das que existem.
+- A Leve é a luz da Baixa e da Mínima.
+- Fora dessa conta, a paisagem guarda uma camada por momento: três horas e a noite são quatro, uma a mais que sem `solReal`. São mais 21 MB na Alta, 13 na Média, 5 na Baixa e 3 na Mínima (contas pelo tamanho da textura).
+- A sombra direta não pesa mais: os mapas são de um sol por vez, refeitos quando a hora muda. O desempenho com `solReal` **ainda não foi medido em um M1**.
+
 ## Próximos passos possíveis
 
 1. Medir em dois ou três celulares reais e ajustar os níveis.

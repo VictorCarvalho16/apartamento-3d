@@ -19,7 +19,7 @@ Leia `docs/planta.md` e copie `plantas/modelo.json`. Comece só com cômodos e a
 - Declare a porta uma vez só, no cômodo para onde a folha abre. Ela liga ao vizinho do outro lado daquela parede sozinha.
 - Todo cômodo precisa de um caminho até o `inicio`. Cômodo em L: dois retângulos com um `vao`.
 - Medidas que funcionam: altura 2.6; porta de 0.75 a 0.9 por 2.1; peitoril de 0.95 (1.5 no banheiro); corredor de 0.9 ou mais; banheiro a partir de 1.5 × 2.2; quarto a partir de 2.6 × 3.
-- `sol` aponta **para** o sol. Para entrar sol por uma janela sul, o `z` dele é positivo.
+- `sol` aponta **para** o sol. Para entrar sol por uma janela sul, o `z` dele é positivo. Se a pessoa der endereço e orientação, `solReal` calcula a posição por data e hora (`docs/planta.md`), mas pesa mais no download.
 
 Rode `node tools/conferir.mjs <id> --mapa` e veja se o desenho bate com o pedido antes de mobiliar.
 

@@ -11,23 +11,22 @@ import { carregarFotos } from './textures.js';
 carregarFotos(); // começa já, junto com a planta
 
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
-const MODES = ['Dia', 'Entardecer', 'Noite'];
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
 let casa = null, velha = false, piso = null; /* altura do piso acima da rua */ const target = { time: 0 }, cur = { mode: [1, 0, 0] };
 const cam = { p: [0, 1.62, 0], yaw: 0, pitch: 0, fov: 1.15, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
-const st = { G: null, E: null, mode: cur.mode, skyK: 1, time: 0, key: '' };
+const st = { G: null, E: null, sunC: null, mode: cur.mode, skyK: 1, time: 0, key: '' };
 const off = () => Object.fromEntries(casa.circuitos.map((k) => [k.id, 0])), initial = () => ({ ...off(), ...Object.fromEntries(casa.acesas.map((id) => [id, 1])) });
 let R, Q = LEVELS.alta, playing = false, eyeH = 1.62, bob = 0; const vel = [0, 0], keys = new Set();
 
 // ---------------------------------------------------------------- luz
 function updateLights(dt) {
   const k = 1 - Math.exp(-dt * 3.2); let moving = false;
-  for (let i = 0; i < 3; i++) { const d = (target.time === i ? 1 : 0) - cur.mode[i]; cur.mode[i] += Math.abs(d) < 0.002 ? d : d * k; moving ||= Math.abs(d) > 0.002; }
+  for (let i = 0; i < casa.momentos.length; i++) { const d = (target.time === i ? 1 : 0) - cur.mode[i]; cur.mode[i] += Math.abs(d) < 0.002 ? d : d * k; moving ||= Math.abs(d) > 0.002; }
   for (const { id: n } of casa.circuitos) { const d = target[n] - cur[n]; cur[n] += Math.abs(d) < 0.004 ? d : d * Math.min(1, k * 4); moving ||= Math.abs(d) > 0.004; }
-  const [d, e, n] = cur.mode, set = (a, g, c, s) => { for (let i = 0; i < 3; i++) a[g * 3 + i] = c[i] * s; };
+  const [d, e, n] = [0, 1, 2].map((p) => casa.momentos.reduce((a, m, i) => a + cur.mode[i] * m.peso[p], 0)), set = (a, g, c, s) => { for (let i = 0; i < 3; i++) a[g * 3 + i] = c[i] * s; };
   const mix = (a, b, c) => [0, 1, 2].map((i) => a[i] * d + b[i] * e + c[i] * n);
   set(st.G, G.SKY, mix([1.62, 1.7, 1.8], [0.95, 0.66, 0.62], [0.011, 0.014, 0.024]), 1);
-  set(st.G, G.SUN, mix([7.5, 6.9, 6.0], [6.2, 2.7, 0.95], [0.02, 0.028, 0.045]), 1);
+  sol();
   for (const k of casa.circuitos) if (!k.tv && k.cor) { set(st.G, k.grupo, k.cor, k.forca * cur[k.id]); set(st.E, k.grupo, k.brilho.cor, k.brilho.forca * cur[k.id]); }
   // cor média da imagem das TVs ilumina o cômodo
   const w = 0.5 + 0.5 * Math.sin(st.time * 0.07), fl = 1 + 0.05 * Math.sin(st.time * 1.7) + 0.03 * Math.sin(st.time * 4.1), eTV = Math.max(0.12, 0.8 / Math.pow(R.exposure, 0.85));
@@ -36,8 +35,15 @@ function updateLights(dt) {
   if (moving || !st.key) { st.key = String((st.rev = (st.rev ?? 0) + 1)); R.envDirty.fill(2); }
   else for (const t of casa.circuitos) if (t.tv && cur[t.id] > 0) for (const z of t.comodos) if (R.seen?.includes(z)) R.envDirty[z] = Math.max(1, R.envDirty[z]);
 }
+// Cada sol calculado acende com os momentos que o usam. O direto, com sombra, é de um só por vez: apaga, troca de lado e volta
+function sol() {
+  const cor = [[7.5, 6.9, 6.0], [6.2, 2.7, 0.95], [0.02, 0.028, 0.045]], pesos = casa.sois.map(() => 0);
+  for (const [j, s] of casa.sois.entries()) { const c = [0, 0, 0]; for (const [i, m] of casa.momentos.entries()) if (m.sol === j) { pesos[j] += cur.mode[i]; for (let p = 0; p < 3; p++) for (let k = 0; k < 3; k++) c[k] += cor[p][k] * m.peso[p] * cur.mode[i]; } st.G.set(c, s.grupo * 3); }
+  const j = pesos.indexOf(Math.max(...pesos)), g = casa.sois[j].grupo * 3; R.usarSol(j); st.sunC = st.G.subarray(g, g + 3); if (casa.sois.length > 1) st.sunC = st.sunC.map((v) => v * Math.max(0, 2 * pesos[j] - 1) / pesos[j]);
+}
+const dataDoSol = () => { const [a, m, d] = casa.solReal.data.split('-').map(Number); return `${d}/${m}/${a}`; };
 function toggle(id) {
-  if (id === 'time') { target.time = (target.time + 1) % 3; if (target.time === 2 && !casa.circuitos.some(({ id: k }) => target[k] && !casa.acesas.includes(k))) for (const k of casa.noite) target[k] = 1; } else if (id in target) target[id] = target[id] ? 0 : 1;
+  if (id === 'time') { target.time = (target.time + 1) % casa.momentos.length; const m = casa.momentos[target.time], noite = m.peso[2] === 1; if (casa.solReal) toast(noite ? 'Noite' : `Sol de ${dataDoSol()} às ${m.nome}. Prédios vizinhos não entram na conta.`); if (noite && !casa.circuitos.some(({ id: k }) => target[k] && !casa.acesas.includes(k))) for (const k of casa.noite) target[k] = 1; } else if (id in target) target[id] = target[id] ? 0 : 1;
   syncUI();
 }
 let room = -1;
@@ -63,7 +69,7 @@ function arrumar() {
   $('#hud').style.setProperty('--pe', `${pe}px`); $('#hud').style.setProperty('--zoom', `${Math.min(190, zoomLivre - 32)}px`); $('#zoombox').classList.toggle('curto', zoomLivre < 128); $('#zoombox').classList.toggle('sem', zoomLivre < 44); $('#stick').classList.toggle('curto', livre(Math.max(alto.esquerda, menu && 40)) < 116);
 }
 const press = (id) => { toggle(id); label(); canvas.focus(); };
-function syncUI() { $('#timeLabel').textContent = MODES[target.time]; for (const b of document.querySelectorAll('[data-light]')) { b.classList.toggle('on', !!target[b.dataset.light]); b.setAttribute('aria-pressed', !!target[b.dataset.light]); } }
+function syncUI() { $('#timeLabel').textContent = casa.momentos[target.time].nome; for (const b of document.querySelectorAll('[data-light]')) { b.classList.toggle('on', !!target[b.dataset.light]); b.setAttribute('aria-pressed', !!target[b.dataset.light]); } }
 
 // ---------------------------------------------------------------- movimento e colisão
 const RAD = 0.2;
@@ -235,6 +241,8 @@ async function abrir(id) {
   const altura = new URLSearchParams(location.search).get('altura'); piso = /^\d+(\.\d+)?$/.test(altura ?? '') ? Number(altura) : casa.piso; // ?altura=41 abre com a vista de um piso a 41 m da rua
   Object.assign(target, initial()); Object.assign(cur, off()); st.G = new Float32Array(casa.grupos * 3); st.E = new Float32Array(casa.grupos * 3);
   const s = casa.inicio; cam.p = [s.em[0], eyeH, s.em[1]]; cam.yaw = Math.PI - (s.giro ?? 180) * Math.PI / 180; cam.pitch = (s.inclina ?? -6) * Math.PI / 180;
+  cur.mode = st.mode = casa.momentos.map((_, i) => +(i === 0)); $('#horas').textContent = casa.momentos.map((m) => m.nome.toLowerCase()).join(', '); $('#sol').hidden = !casa.solReal;
+  if (casa.solReal) $('#sol').textContent = `Sol calculado para ${dataDoSol()}, às ${juntar(casa.sois.map((s) => s.nome))}, no lugar do imóvel. Prédios vizinhos, relevo e nuvens não entram na conta.`;
   document.title = `${casa.nome} 3D`; canvas.setAttribute('aria-label', `${casa.nome}, 3D navegável`); $('#start h1').textContent = casa.nome;
 }
 async function boot() {

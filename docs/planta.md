@@ -28,11 +28,26 @@ Mudou a planta depois do cálculo? Se só mudou a posição ou a cor de algo, a 
 | `parede` | espessura das paredes, 0.15 se omitida |
 | `sol` | direção para onde está o sol, `[x, y, z]` |
 | `alturaDaRua` | metros da rua ao piso, de 0 a 60, para a paisagem. Sem ela, a vista é a de um 6º ou 7º andar. `?altura=41` no endereço da página experimenta outra |
+| `solReal` | opcional, no lugar de `sol`: calcula o sol por lugar, data e hora. Veja [Sol real](#sol-real) |
 | `inicio` | onde a visita começa: `em`, `giro` e `inclina` (negativo olha para baixo) |
 | `circuitos` | conjuntos de luzes que acendem juntos, na ordem dos botões |
 | `acesas`, `noite` | circuitos acesos ao entrar, e os que acendem quando anoitece |
 | `comodos` | os cômodos e o que há neles |
 | `aberturas` | portas e janelas |
+
+### Sol real
+
+```json
+"solReal": {"latitude": -23.588, "longitude": -46.635, "data": "2026-06-21", "horas": [9, 13, 17], "fuso": -3, "norte": 0}
+```
+
+- `horas`: de 1 a 4, em ordem; meia hora é `0.5`. O botão da hora passa a mostrar "9h", "13h", "17h" e "Noite". Em cada uma o sol precisa estar a mais de 3 graus do horizonte.
+- `fuso`: a diferença para o horário UTC naquela data, com horário de verão se houver. Brasília é -3.
+- `norte`: para onde aponta o lado norte do desenho, em graus a partir do norte verdadeiro, no sentido do relógio. Uma planta cujo norte olha para o leste usa 90. Bússola aponta para o norte magnético, que em São Paulo fica uns 20 graus a oeste do verdadeiro: tire o ângulo de um mapa.
+- A tela inicial diz a data e as horas, e avisa que prédios vizinhos, relevo e nuvens não entram na conta. A paisagem é iluminada pelo mesmo sol, visto da varanda ou, sem ela, da primeira janela.
+- A cor do sol é aproximada pela altura: quente perto do horizonte, branca acima de 20 graus. A noite não é calculada.
+- Cada hora a mais é uma camada de luz: soma tempo de cálculo, download e memória. Os números estão em [Uso de rede e escala](rede-e-escala.md#sol-real-quanto-pesa-cada-hora).
+- Sem `solReal`, nada muda: valem `sol` e os três horários de sempre. O exemplo é `plantas/sol-real.json`.
 
 ### Cômodos
 

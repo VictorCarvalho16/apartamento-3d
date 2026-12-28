@@ -3,6 +3,7 @@
 import { CATALOGO } from './catalogo.js';
 import { problema, rgb } from './moveis/campos.js';
 import { M } from './materials.js';
+import { soisDe } from './sol.js';
 
 const LADO = ['norte', 'sul', 'oeste', 'leste'], ABERTURAS = ['porta', 'vao', 'entrada', 'janela', 'porta-vidro'];
 const ETAPAS = ['janelas', 'portas', 'interruptores', 'rodape', 'moldura', 'itens'];
@@ -15,6 +16,13 @@ export function conferir(planta) {
   if (planta?.versao !== 1) return ['a planta precisa de "versao": 1']; if (!ID.test(planta.id ?? '')) say('planta', 'falta um "id" válido'); if (!Array.isArray(planta.comodos) || !planta.comodos.length) return [...out, 'a planta não tem cômodos'];
   for (const [onde, l] of [['comodos', planta.comodos], ['aberturas', planta.aberturas], ['circuitos', planta.circuitos], ...planta.comodos.map((r) => [`itens de ${r?.id}`, r?.itens])]) if (l !== undefined && !(Array.isArray(l) && l.every((v) => v && typeof v === 'object'))) return [...out, `${onde}: precisa ser uma lista de objetos`];
   if (planta.sol && !point(planta.sol, 3)) say('sol', 'precisa de [x, y, z] apontando para o sol'); else if (planta.sol && planta.sol[1] <= 0) say('sol', 'precisa estar acima do horizonte (y maior que zero)');
+  if (planta.solReal !== undefined) {
+    const s = planta.solReal ?? {}, em = (v, a, b) => num(v) && v >= a && v <= b, dia = /^\d{4}-\d{2}-\d{2}$/.test(s.data) && new Date(`${s.data}T00:00:00Z`), antes = out.length;
+    if (!em(s.latitude, -90, 90) || !em(s.longitude, -180, 180)) say('solReal', 'precisa de latitude (-90 a 90) e longitude (-180 a 180), em graus'); if (!em(s.fuso, -12, 14)) say('solReal', 'precisa de "fuso", a diferença para o horário UTC: -3 em Brasília'); if (s.norte !== undefined && !em(s.norte, -360, 360)) say('solReal', '"norte" é um ângulo em graus');
+    if (!dia || !num(dia.getTime()) || dia.toISOString().slice(0, 10) !== s.data) say('solReal', 'precisa de "data" no formato 2026-06-21');
+    if (!Array.isArray(s.horas) || s.horas.length < 1 || s.horas.length > 4 || !s.horas.every((h, i) => em(h, 0, 23.99) && (!i || h > s.horas[i - 1]))) say('solReal', '"horas" é uma lista crescente de 1 a 4 horas, como [9, 13, 17]; meia hora é 0.5');
+    if (out.length === antes) for (const h of soisDe(s)) if (h.altura < 3) say('solReal', `às ${h.nome} de ${s.data} o sol está ${h.altura < 0 ? 'abaixo do' : 'rente ao'} horizonte (${h.altura.toFixed(1)} graus): use horas em que ele passe de 3 graus`);
+  }
   if (planta.alturaDaRua !== undefined && !(num(planta.alturaDaRua) && planta.alturaDaRua >= 0 && planta.alturaDaRua <= 60)) say('alturaDaRua', 'vai de 0 a 60 metros');
   if (planta.parede !== undefined && !(planta.parede >= 0.08 && planta.parede <= 0.3)) say('parede', 'a espessura vai de 0.08 a 0.3');
 

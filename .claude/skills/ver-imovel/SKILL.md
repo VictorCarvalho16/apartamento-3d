@@ -8,7 +8,7 @@ description: Tira fotos de um imóvel do projeto e confere se está tudo no luga
 ```bash
 node tools/conferir.mjs <id> --mapa                     # erros, avisos e desenho do chão
 node tools/foto.mjs <id>                                # duas fotos por cômodo
-node tools/foto.mjs <id> sala quarto --hora noite       # só alguns cômodos; dia, tarde ou noite
+node tools/foto.mjs <id> sala quarto --hora noite       # só alguns cômodos; dia, tarde ou noite; com solReal, 9h, 13h...
 node tools/foto.mjs <id> --de 4,0.5 --para 0,1.8        # de um ponto, olhando para outro (x,z ou x,y,z)
 node tools/foto.mjs <id> sala --luzes teto,abajur       # escolhe o que está aceso; "nenhuma" apaga tudo
 node tools/foto.mjs <id> varanda --altura 41            # paisagem vista de um piso a 41 m da rua
