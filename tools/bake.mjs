@@ -9,7 +9,7 @@ import { MATS, G } from '../src/materials.js';
 import { split, abrirPlanta, mestre, NUCLEOS } from './luz.mjs';
 
 const ID = isMainThread ? process.argv.slice(2).find((a) => !/^[\d.]+$/.test(a)) ?? 'apartamento' : null, casa = isMainThread ? abrirPlanta(ID) : montarCasa(workerData.planta);
-const { zones: ZONES, layers: NUM_SLOTS, grupos: NUM_GROUPS } = casa, CH = NUM_GROUPS * 3;
+const { zones: ZONES, layers: NUM_SLOTS, grupos: NUM_GROUPS, sois: SOIS } = casa, CH = NUM_GROUPS * 3, NS = SOIS.length;
 const shared = (T, n) => new T(new SharedArrayBuffer(n * T.BYTES_PER_ELEMENT));
 
 // ------------------------------------------------------------------ BVH (SAH com bins)
@@ -128,7 +128,7 @@ function workerMain() {
   const radical = (b) => { b = (b << 16) | (b >>> 16); b = ((b & 0x55555555) << 1) | ((b & 0xAAAAAAAA) >>> 1); b = ((b & 0x33333333) << 2) | ((b & 0xCCCCCCCC) >>> 2); b = ((b & 0x0F0F0F0F) << 4) | ((b & 0xF0F0F0F0) >>> 4); b = ((b & 0x00FF00FF) << 8) | ((b & 0xFF00FF00) >>> 8); return (b >>> 0) * 2.3283064365386963e-10; };
   const fr = (x) => x - Math.floor(x);
   const sky = (y) => (y > 0 ? 1.5 - 0.75 * Math.min(1, y * 1.6) : 0.75);
-  const sd = casa.sunDir, EPS = 1.5e-3;
+  const SOL_DE = Array.from({ length: NUM_GROUPS }, (_, g) => SOIS.findIndex((s) => s.grupo === g)), EPS = 1.5e-3; // qual sol acende cada grupo, ou -1
   let X, Y, Z, nx, ny, nz, tx, ty, tz, bx, by, bz;
   const basis = () => { const s = nz >= 0 ? 1 : -1, a = -1 / (s + nz), b = nx * ny * a; tx = 1 + s * nx * nx * a; ty = s * b; tz = -s * nx; bx = b; by = s + ny * ny * a; bz = -ny; };
   let dX, dY, dZ;
@@ -186,7 +186,7 @@ function workerMain() {
   const air = Float64Array.from(casa.ar.flat(2)), solid = Float64Array.from(casa.solido.flat(2));
   const within = (b, x, y, z) => { for (let i = 0; i < b.length; i += 6) if (x >= b[i] && x <= b[i + 3] && y >= b[i + 1] && y <= b[i + 4] && z >= b[i + 2] && z <= b[i + 5]) return true; return false; };
   const outside = (x, y, z) => !within(air, x, y, z) && within(solid, x, y, z);
-  function sunAt(jit) {
+  function sunAt(sd, jit) {
     const c = nx * sd[0] + ny * sd[1] + nz * sd[2]; if (c <= 0) return 0;
     let s = 0; for (let k = 0; k < 4; k++) { const a = (rnd() - 0.5) * jit, b = (rnd() - 0.5) * jit; const x = X + tx * a + bx * b, y = Y + ty * a + by * b, z = Z + tz * a + bz * b; if (!outside(x, y, z) && !trace(x, y, z, sd[0], sd[1], sd[2], 1e4, true)) s++; } return c * s / 4 / PI;
   }
@@ -203,7 +203,7 @@ function workerMain() {
       if (countOnly) continue;
       const w0 = 1 - hU - hV, o = hI * 6, u = tuv[o] * w0 + tuv[o + 2] * hU + tuv[o + 4] * hV, v = tuv[o + 1] * w0 + tuv[o + 3] * hU + tuv[o + 5] * hV;
       const t = (Math.floor(v + rnd()) * W + Math.floor(u + rnd())), a = t * CH, r = talb[hI * 3] * wt, g = talb[hI * 3 + 1] * wt, b = talb[hI * 3 + 2] * wt;
-      for (let q3 = 0; q3 < CH; q3 += 3) { const e = direct[t * NUM_GROUPS + q3 / 3] + (q3 === 3 ? sun[t] : 0); acc[q3] += r * (e + from[a + q3]); acc[q3 + 1] += g * (e + from[a + q3 + 1]); acc[q3 + 2] += b * (e + from[a + q3 + 2]); }
+      for (let q3 = 0; q3 < CH; q3 += 3) { const j = SOL_DE[q3 / 3], e = direct[t * NUM_GROUPS + q3 / 3] + (j >= 0 ? sun[t * NS + j] : 0); acc[q3] += r * (e + from[a + q3]); acc[q3 + 1] += g * (e + from[a + q3 + 1]); acc[q3 + 2] += b * (e + from[a + q3 + 2]); }
     }
     return back / n;
   }
@@ -214,9 +214,9 @@ function workerMain() {
       const m = matT[i]; if (m === 255) continue; seed = Math.imul(i + 1, 0x9E3779B1) ^ (n * 7919);
       const T = thin[m], sides = T ? [[1, 0.72], [-1, 0.28]] : [[1, 1]];
       if (job === 'direct') {
-        out.fill(0); sun[i] = 0; let bad = 0;
-        for (const [s, w] of sides) { setT(i, s); bad = Math.max(bad, twoS[m] ? 0 : outside(X, Y, Z) ? 1 : gather(24, rnd(), rnd(), A, 0, true)); if (bad > 0.3) break; directLight(i, out, w); sun[i] += w * sunAt(0.012); }
-        valid[i] = bad > 0.3 ? 0 : 1; for (let g = 0; g < NUM_GROUPS; g++) direct[i * NUM_GROUPS + g] = valid[i] ? out[g] : 0; if (!valid[i]) sun[i] = 0;
+        out.fill(0); sun.fill(0, i * NS, i * NS + NS); let bad = 0;
+        for (const [s, w] of sides) { setT(i, s); bad = Math.max(bad, twoS[m] ? 0 : outside(X, Y, Z) ? 1 : gather(24, rnd(), rnd(), A, 0, true)); if (bad > 0.3) break; directLight(i, out, w); for (let j = 0; j < NS; j++) sun[i * NS + j] += w * sunAt(SOIS[j].dir, 0.012); }
+        valid[i] = bad > 0.3 ? 0 : 1; for (let g = 0; g < NUM_GROUPS; g++) direct[i * NUM_GROUPS + g] = valid[i] ? out[g] : 0; if (!valid[i]) sun.fill(0, i * NS, i * NS + NS);
       } else {
         if (!valid[i]) continue; acc.fill(0);
         for (const [s, w] of sides) { setT(i, s); const k = T ? n >> 1 : n; gather(k, rnd(), rnd(), A, w / k, false); }
@@ -236,7 +236,7 @@ function rgb9e5(r, g, b) {
 async function main() {
   const q = parseFloat(process.argv.slice(2).find((a) => /^[\d.]+$/.test(a)) ?? '1'), t0 = performance.now(), scene = buildScene(casa), W = scene.atlasW, H = scene.atlasH, N = W * H;
   const bvh = buildBVH(scene);
-  const tex = { pos: shared(Float32Array, N * 3), nrm: shared(Float32Array, N * 3), matT: shared(Uint8Array, N).fill(255), zoneT: shared(Uint8Array, N), tmp: shared(Float32Array, N * CH), valid: shared(Uint8Array, N), direct: shared(Float32Array, N * NUM_GROUPS), sun: shared(Float32Array, N), src: shared(Float32Array, N * CH), dst: shared(Float32Array, N * CH) };
+  const tex = { pos: shared(Float32Array, N * 3), nrm: shared(Float32Array, N * 3), matT: shared(Uint8Array, N).fill(255), zoneT: shared(Uint8Array, N), tmp: shared(Float32Array, N * CH), valid: shared(Uint8Array, N), direct: shared(Float32Array, N * NUM_GROUPS), sun: shared(Float32Array, N * NS), src: shared(Float32Array, N * CH), dst: shared(Float32Array, N * CH) };
   let count = 0;
   for (const p of scene.patches) {
     if (MATS[p.mat].noBlock) continue; const w = p.nu + 1;
@@ -280,7 +280,7 @@ async function main() {
   let bad = 0;
   for (const p of scene.patches) { if (MATS[p.mat].noBlock) continue; let any = false; for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (!tex.valid[y * W + x]) { any = true; bad++; } if (any) inval.push(p); }
   console.log(`${bad} texels escondidos`);
-  dilate([[tex.direct, NUM_GROUPS], [tex.sun, 1]]);
+  dilate([[tex.direct, NUM_GROUPS], [tex.sun, NS]]);
   const passes = q < 0.5 ? [12, 20, Math.round(400 * q)] : [32, 48, 64, Math.round(384 * q)]; let flip = false;
   for (const [i, n] of passes.entries()) { await run({ job: 'gather', n, flip }, `rebatida ${i + 1} (${n} raios)`); flip = !flip; dilate([[flip ? tex.dst : tex.src, CH]]); }
   const name = flip ? 'dst' : 'src', ind = tex[name];
@@ -296,9 +296,9 @@ async function main() {
     }
   }
   const gz = gzipSync(data, { level: q < 0.5 ? 1 : 6 }); mkdirSync(new URL('./luz/', import.meta.url), { recursive: true }); writeFileSync(mestre(ID, 'bin'), gz);
-  writeFileSync(mestre(ID, 'json'), JSON.stringify({ planta: ID, assinatura: assinatura(casa.planta), cena: scene.hash, largura: W, altura: H, camadas: NUM_SLOTS, qualidade: q, comodos: ZONES.map((r) => ({ id: r.id, luzes: r.slots.map((g) => ['ceu', 'sol'][g] ?? casa.circuitos.find((k) => k.grupo === g)?.id ?? null) })) }, null, 1));
+  writeFileSync(mestre(ID, 'json'), JSON.stringify({ planta: ID, assinatura: assinatura(casa.planta), cena: scene.hash, largura: W, altura: H, camadas: NUM_SLOTS, qualidade: q, comodos: ZONES.map((r) => ({ id: r.id, luzes: r.slots.map((g) => ['ceu', 'sol'][g] ?? (g < 0 ? null : SOIS.find((s) => s.grupo === g)?.nome) ?? casa.circuitos.find((k) => k.grupo === g)?.id ?? null) })) }, null, 1));
   // médias por grupo e zona, úteis para calibrar exposição
-  for (const [z, zone] of ZONES.entries()) console.log(zone.name, [...Object.entries(G), ...casa.circuitos.map((k) => [k.id, k.grupo])].map(([n, g]) => { let s = 0, c = 0; for (let k = 0; k < N; k += 7) if (tex.matT[k] !== 255 && tex.zoneT[k] === z) { s += tex.direct[k * NUM_GROUPS + g] + ind[k * CH + g * 3 + 1]; c++; } return `${n} ${(s / c).toExponential(1)}`; }).join(' '));
+  for (const [z, zone] of ZONES.entries()) console.log(zone.name, [...Object.entries(G), ...SOIS.slice(1).map((s) => [s.nome, s.grupo]), ...casa.circuitos.map((k) => [k.id, k.grupo])].map(([n, g]) => { let s = 0, c = 0; for (let k = 0; k < N; k += 7) if (tex.matT[k] !== 255 && tex.zoneT[k] === z) { s += tex.direct[k * NUM_GROUPS + g] + ind[k * CH + g * 3 + 1]; c++; } return `${n} ${(s / c).toExponential(1)}`; }).join(' '));
   console.log(`tools/luz/${ID}.bin: ${(gz.length / 1e6).toFixed(1)} MB, total ${((performance.now() - t0) / 1000).toFixed(0)}s`);
   await split(ID);
 }

@@ -17,6 +17,7 @@ const float ALT0=${OLHO_PADRAO.toFixed(1)},QD=34.,LONGE=700.; // altura para a q
 uniform float uAlt; // altura do olho acima da rua
 #define ALT uAlt
 uniform vec3 uMode; // dia, entardecer, noite
+uniform vec3 uSol; // direção do sol vista da fachada, quando a planta tem data e lugar; zero = a de cada horário
 vec3 SOL,LS,LA,HZ; // direção do sol, luz do sol, luz do céu e cor da névoa
 float D,T,N; // peso de cada horário
 float faixa(float x,float a,float b,float e){return clamp((x-a)/e+.5,0.,1.)*clamp((b-x)/e+.5,0.,1.);}
@@ -160,21 +161,21 @@ vec3 outside(vec3 d){
  D=uMode.x;T=uMode.y;N=uMode.z;float el=d.y/max(length(d.xz),.05),az=atan(d.z,d.x);vec2 px=vec2(fwidth(az),fwidth(el))+1e-5;
  LS=vec3(1.7,1.5,1.2)*D+vec3(1.5,.6,.24)*T;LA=vec3(.42,.52,.68)*D+vec3(.42,.3,.33)*T+vec3(.011,.013,.022)*N;HZ=vec3(.8,1.,1.2)*D+vec3(1.3,.66,.4)*T+vec3(.018,.018,.026)*N;
  float gi=radians(${(24 + (semente * 7.3) % 14).toFixed(2)});mat2 M=mat2(cos(gi),sin(gi),-sin(gi),cos(gi)),Mi=transpose(M); // a malha fica torta em relação à fachada: aparecem dois lados de cada prédio
- vec3 sv=normalize(vec3(.05,.62,.8)*D+vec3(.35,.22,.9)*T+vec3(0,1,0)*N);SOL=vec3(Mi*sv.xz,sv.y).xzy;
+ vec3 sv=uSol.y>0.?uSol:normalize(vec3(.05,.62,.8)*D+vec3(.35,.22,.9)*T+vec3(0,1,0)*N);SOL=vec3(Mi*sv.xz,sv.y).xzy;
  vec4 P=vec4(0);float tb=1e9,ns=0.;
  for(int s=0;s<${raios};s++){float f=float(s);vec2 o=${raios > 1 ? `(vec2(f+.5,mod(f*${raios === 4 ? 2 : 1}.+${raios === 4 ? 'floor(f*.5)+' : ''}.5,${raios}.))/${raios}.-.5)` : 'vec2(0)'}*px*(1.+.9*N);float e2=el+o.y,a2=az+o.x;vec2 rd=Mi*vec2(cos(a2),sin(a2));bT=1e9;if(e2<.32+max(0.,ALT0-ALT)/70.)cidade(ORI,ALT,rd,e2,70.,e2<0.?min(LONGE,ALT/-e2):LONGE,${eco ? 22 : 26});float t=bT;if(t<1e8){P+=vec4(ar(predio(rd,e2,px.y),t),1);tb=min(tb,t);}ns++;}
  P/=ns;vec4 A,B;copas(az,el,px.y,M,tb,A,B);float falta=(1.-A.a)*(1.-P.a)*(1.-B.a);vec3 c=A.rgb+(1.-A.a)*(P.rgb+(1.-P.a)*B.rgb);
  if(falta>.003){vec3 f=vec3(0);float ch=smoothstep(-.036,-.044,el*ALT0/ALT);if(ch<1.){f=horizonte(ceu(az,el,px),az,el,px);}if(ch>0.)f=mix(f,ar(chao(Mi*vec2(cos(az),sin(az)),el,px.y),ALT/-el),ch);c+=falta*f;}
  return c;}`;
 
-// a paisagem é cara de calcular, então vira três panoramas (dia, entardecer, noite) desenhados uma vez
+// a paisagem é cara de calcular, então vira um panorama por momento (dia, entardecer e noite, ou as horas da planta) desenhado uma vez
 export const PANO_FS = (Q, semente) => `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;${OUTSIDE(semente, Q.pano[0] <= 1280, Q.pano[0] > 2048 ? 4 : 2)}
 void main(){vec2 q=(vUV*2.-1.)*vec2(5.,3.2);q=sign(q)*(exp2(abs(q))-1.)*vec2(.32,.42);oC=vec4(outside(normalize(vec3(1.,q.y*sqrt(1.+q.x*q.x),q.x))),1);}`;
-export const SKY_FS = `#version 300 es
-precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform vec3 uMode;uniform vec2 uDir;uniform sampler2DArray uPano;${OUTPUT} // uDir: para onde a fachada olha
+export const SKY_FS = (momentos) => `#version 300 es
+precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform float uMode[${momentos}];uniform vec2 uDir;uniform sampler2DArray uPano;${OUTPUT} // uDir: para onde a fachada olha
 void main(){vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;d=vec3(dot(d.xz,uDir),d.y,dot(d.xz,vec2(-uDir.y,uDir.x)))/max(length(d.xz),1e-3*length(d));
  // paralaxe: a vista inteira desliza como um plano a 180 m quando se anda pela casa. Separar copas de prédios aqui entortaria as paredes deles
  d+=vec3(dot(uEye.xz,uDir),uEye.y-1.6,dot(uEye.xz,vec2(-uDir.y,uDir.x)))/180.;
  d.x=max(d.x,1e-3);vec2 q=vec2(d.z/d.x,d.y/max(length(d.xz),1e-3));q=sign(q)*log2(abs(q)/vec2(.32,.42)+1.)/vec2(5.,3.2);vec2 u=clamp(q*.5+.5,.001,.999);
- vec3 c=vec3(0);for(int i=0;i<3;i++)if(uMode[i]>.001)c+=texture(uPano,vec3(u,float(i))).rgb*uMode[i];oC=vec4(enc(c*uSkyK),1);}`;
+ vec3 c=vec3(0);for(int i=0;i<${momentos};i++)if(uMode[i]>.001)c+=texture(uPano,vec3(u,float(i))).rgb*uMode[i];oC=vec4(enc(c*uSkyK),1);}`;

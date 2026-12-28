@@ -25,14 +25,14 @@ export const openGL = (canvas) => canvas.getContext('webgl2', { antialias: false
 export class Renderer {
   // Q: nível de qualidade (quality.js); casa: ver planta.js; piso: altura do piso acima da rua, em metros, para a paisagem
   constructor(canvas, Q, casa, piso) {
-    this.Q = Q; this.casa = casa; this.piso = piso; this.zones = casa.zones; this.slots = casa.layers; const gl = this.gl = openGL(canvas);
+    this.Q = Q; this.casa = casa; this.piso = piso; this.sol = 0; this.zones = casa.zones; this.slots = casa.layers; const gl = this.gl = openGL(canvas);
     if (!gl) throw new Error('Este navegador não oferece WebGL2.');
     track(gl); const float = gl.getExtension('EXT_color_buffer_float'); this.small = float ? gl.R11F_G11F_B10F : gl.RGBA16F; // sem a extensão completa só o formato maior aceita desenho
     if (!float && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('A placa de vídeo não aceita renderização HDR.');
     gl.getExtension('OES_texture_float_linear');
     this.canvas = canvas; this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.queries = []; this.gpuMs = 0;
     const P = (a, b) => program(gl, a, b);
-    this.p = { main: P(S.MAIN_VS, S.MAIN_FS(Q, casa)), depth: P(S.DEPTH_VS, S.DEPTH_FS), sky: P(S.SKY_VS, SKY_FS), pano: P(FULL_VS, PANO_FS(Q, sementeDe(casa.id))), glass: P(S.GLASS_VS, S.GLASS_FS), filter: P(FULL_VS, S.FILTER_FS), sum: P(FULL_VS, S.SUM_FS(casa.layers)), down: P(FULL_VS, S.DOWN_FS), up: P(FULL_VS, S.UP_FS), lum: P(FULL_VS, S.LUM_FS), con: P(S.CON_VS, S.CON_FS), conBlur: P(FULL_VS, S.CON_BLUR), post: P(FULL_VS, S.POST_FS) };
+    this.p = { main: P(S.MAIN_VS, S.MAIN_FS(Q, casa)), depth: P(S.DEPTH_VS(casa.sois.length > 1), S.DEPTH_FS), sky: P(S.SKY_VS, SKY_FS(casa.momentos.length)), pano: P(FULL_VS, PANO_FS(Q, sementeDe(casa.id))), glass: P(S.GLASS_VS, S.GLASS_FS), filter: P(FULL_VS, S.FILTER_FS), sum: P(FULL_VS, S.SUM_FS(casa.layers)), down: P(FULL_VS, S.DOWN_FS), up: P(FULL_VS, S.UP_FS), lum: P(FULL_VS, S.LUM_FS), con: P(S.CON_VS, S.CON_FS), conBlur: P(FULL_VS, S.CON_BLUR), post: P(FULL_VS, S.POST_FS) };
     this.exposure = 4; this.scale = 0; this.envStep = 0; this.envZone = 0; this.envDirty = casa.zones.map(() => 2); this.eyeZone = 0; this.empty = gl.createVertexArray();
   }
 
@@ -89,9 +89,11 @@ export class Renderer {
     walk(zone, rect, 0, -1); return [...out.keys()];
   }
 
-  _sun() { // um mapa de sombra por abertura, ajustado ao feixe que entra por ela; desenhados uma única vez
-    const gl = this.gl, z = this.casa.sunDir, x = V.norm(V.cross([0, 1, 0], z)), y = V.cross(z, x), beams = this.casa.beams; if (!beams.length) beams.push({ box: [[0, 0, 0], [1, 1, 1]], zones: [] });
-    this.sunTex = gl.createTexture(); const T = gl.TEXTURE_2D_ARRAY; gl.bindTexture(T, this.sunTex); gl.texStorage3D(T, 1, gl.DEPTH_COMPONENT32F, this.Q.sun, this.Q.sun, beams.length);
+  // outra hora do dia, em planta com mais de um sol: refaz os mapas de sombra. main.js só troca quando o sol direto está apagado
+  usarSol(i) { if (i === this.sol) return; this.sol = i; this._sun(); this.envDirty.fill(2); }
+  _sun() { // um mapa de sombra por abertura, ajustado ao feixe que entra por ela; desenhados uma vez por sol
+    const gl = this.gl, { dir: z, beams } = this.casa.sois[this.sol], x = V.norm(V.cross([0, 1, 0], z)), y = V.cross(z, x), T = gl.TEXTURE_2D_ARRAY;
+    if (!this.sunTex) { this.sunTex = gl.createTexture(); gl.bindTexture(T, this.sunTex); gl.texStorage3D(T, 1, gl.DEPTH_COMPONENT32F, this.Q.sun, this.Q.sun, Math.max(1, ...this.casa.sois.map((s) => s.beams.length))); } else gl.bindTexture(T, this.sunTex);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(T, k, v);
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.drawBuffers([gl.NONE]);
     this.sun = beams.map(({ box, zones }, i) => {
@@ -120,9 +122,10 @@ export class Renderer {
   // outro andar: redesenha os três horários da vista e atualiza os reflexos
   vista(piso) { if (alturaDoOlho(piso) === alturaDoOlho(this.piso)) return; this.piso = piso; this._pano(); this.envDirty.fill(2); }
   _pano() {
-    const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano ?? gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); if (!this.pano) gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, 3); this.pano = t;
+    const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano ?? gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); if (!this.pano) gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, this.casa.momentos.length); this.pano = t;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uAlt, alturaDoOlho(this.piso)); gl.bindVertexArray(this.empty);
-    for (let i = 0; i < 3; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); gl.uniform3f(p.u.uMode, +(i === 0), +(i === 1), +(i === 2)); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    const { momentos, sois, solReal } = this.casa, f = this.casa.frente; // com data e lugar, o sol ilumina a cidade do lado certo, visto da fachada principal
+    for (const [i, m] of momentos.entries()) { const d = sois[m.sol].dir; gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); gl.uniform3fv(p.u.uMode, m.peso); gl.uniform3fv(p.u.uSol, solReal && !m.peso[2] ? [d[0] * f[0] + d[2] * f[1], d[1], d[2] * f[0] - d[0] * f[1]] : [0, 0, 0]); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
@@ -192,9 +195,9 @@ export class Renderer {
     gl.useProgram(p.id); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uEye, eye); gl.uniform1f(p.u.uExp, this.exposure); gl.uniform1i(p.u.uRaw, raw); gl.uniform2f(p.u.uRes, w, h); gl.uniform3fv(p.u.uE, st.E); gl.uniform1f(p.u.uTime, st.time);
     this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
     gl.frontFace(mirror ? gl.CW : gl.CCW); gl.bindVertexArray(this.vao);
-    for (const z of zones) {
-      const q = this.zones[z], g = q.tv * 3, s = this.sun[q.sun]; this._probe(p, z); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, this.light[z].lm); this._bind(p, 'uSum', 6, gl.TEXTURE_2D, this.light[z].sum); gl.uniform2fv(p.u.uLMY, this.lmY[z]); this._bind(p, 'uCon', 7, gl.TEXTURE_2D, this.con[z].t); gl.uniform4fv(p.u.uConR, this.con[z].r); if (g < 0) gl.uniform3f(p.u.uTVG, 0, 0, 0); else gl.uniform3fv(p.u.uTVG, st.G.subarray(g, g + 3)); gl.uniform1i(p.u.uMirOn, !raw && !mirror && this.mirror?.zone === z ? 1 : 0);
-      if (s) { gl.uniform3fv(p.u.uSunC, st.G.subarray(3, 6)); gl.uniformMatrix4fv(p.u.uSunM, false, s.M); gl.uniform2fv(p.u.uSunS, s.soft); gl.uniform1f(p.u.uSunL, q.sun); } else gl.uniform3f(p.u.uSunC, 0, 0, 0);
+    const sol = this.casa.sois[this.sol]; for (const z of zones) {
+      const q = this.zones[z], g = q.tv * 3, s = this.sun[sol.raio[z]]; this._probe(p, z); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, this.light[z].lm); this._bind(p, 'uSum', 6, gl.TEXTURE_2D, this.light[z].sum); gl.uniform2fv(p.u.uLMY, this.lmY[z]); this._bind(p, 'uCon', 7, gl.TEXTURE_2D, this.con[z].t); gl.uniform4fv(p.u.uConR, this.con[z].r); if (g < 0) gl.uniform3f(p.u.uTVG, 0, 0, 0); else gl.uniform3fv(p.u.uTVG, st.G.subarray(g, g + 3)); gl.uniform1i(p.u.uMirOn, !raw && !mirror && this.mirror?.zone === z ? 1 : 0);
+      if (s) { gl.uniform3fv(p.u.uSunC, st.sunC); if (p.u.SD) gl.uniform3fv(p.u.SD, sol.dir); gl.uniformMatrix4fv(p.u.uSunM, false, s.M); gl.uniform2fv(p.u.uSunS, s.soft); gl.uniform1f(p.u.uSunL, sol.raio[z]); } else gl.uniform3f(p.u.uSunC, 0, 0, 0);
       this._drawZone(z, true);
     }
     gl.frontFace(gl.CCW); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.empty); gl.depthMask(false); const sees = (z) => zones.includes(z);
@@ -204,7 +207,7 @@ export class Renderer {
     for (const P of this.casa.portals) if (P.exterior && !fronts.has(P.side) && sees(P.a)) { const r = screenRect(P.box, vp); if (r) add(P.side, r); }
     for (const [side, r] of [...fronts].sort(([, p], [, q]) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))) {
       const part = fronts.size > 1, cut = clip ?? [0, 0, w, h]; if (part) { const x = Math.max(cut[0], Math.floor(r[0] * w)), y = Math.max(cut[1], Math.floor(r[1] * h)); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, Math.max(0, Math.min(cut[2], Math.ceil(r[2] * w)) - x), Math.max(0, Math.min(cut[3], Math.ceil(r[3] * h)) - y)); }
-      const k = this.p.sky; gl.useProgram(k.id); gl.uniformMatrix4fv(k.u.uInv, false, mat4.inv(skyVP)); gl.uniform3fv(k.u.uEye, eye); gl.uniform1f(k.u.uExp, this.exposure); gl.uniform1i(k.u.uRaw, raw); gl.uniform3fv(k.u.uMode, st.mode); gl.uniform1f(k.u.uSkyK, st.skyK); gl.uniform2f(k.u.uDir, side.eixo ? 0 : side.s, side.eixo ? side.s : 0); this._bind(k, 'uPano', 0, gl.TEXTURE_2D_ARRAY, this.pano); gl.drawArrays(gl.TRIANGLES, 0, 3); if (part) { if (clip) gl.scissor(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]); else gl.disable(gl.SCISSOR_TEST); }
+      const k = this.p.sky; gl.useProgram(k.id); gl.uniformMatrix4fv(k.u.uInv, false, mat4.inv(skyVP)); gl.uniform3fv(k.u.uEye, eye); gl.uniform1f(k.u.uExp, this.exposure); gl.uniform1i(k.u.uRaw, raw); gl.uniform1fv(k.u.uMode, st.mode); gl.uniform1f(k.u.uSkyK, st.skyK); gl.uniform2f(k.u.uDir, side.eixo ? 0 : side.s, side.eixo ? side.s : 0); this._bind(k, 'uPano', 0, gl.TEXTURE_2D_ARRAY, this.pano); gl.drawArrays(gl.TRIANGLES, 0, 3); if (part) { if (clip) gl.scissor(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]); else gl.disable(gl.SCISSOR_TEST); }
     }
     if (!raw) {
       const g = this.p.glass; gl.useProgram(g.id); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniformMatrix4fv(g.u.uVP, false, vp); gl.uniform3fv(g.u.uEye, eye); gl.uniform1f(g.u.uExp, this.exposure); gl.uniform1i(g.u.uRaw, 0);

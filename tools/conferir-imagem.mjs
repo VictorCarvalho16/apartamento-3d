@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const RAIZ = fileURLToPath(new URL('..', import.meta.url)), PLANTAS = ['apartamento', 'estudio', 'academia', 'garagem', 'lazer', 'modelo'];
+const RAIZ = fileURLToPath(new URL('..', import.meta.url)), PLANTAS = ['apartamento', 'estudio', 'academia', 'garagem', 'lazer', 'modelo', 'sol-real'];
 const opt = {}; for (let i = 2; i < process.argv.length; i += 2) { const k = process.argv[i]; if (!/^--(so|base|fotos|planta|qualidade)$/.test(k) || !process.argv[i + 1]) { console.error('Opções: --so F1,F2  --base pasta  --fotos pasta  --planta id,id  --qualidade alta|media|baixa|minima'); process.exit(1); } opt[k.slice(2)] = process.argv[i + 1]; }
 const base = opt.base && resolve(opt.base), ids = opt.planta?.split(',') ?? PLANTAS, espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,7 +27,7 @@ export const POSES = {
 export const HORAS = { dia: 0, tarde: 1, noite: 2 };
 
 const abrir = async (raiz, id, q) => { const { abrirNavegador } = await import(pathToFileURL(join(raiz, 'tools/navegador.mjs')).href); const p = await abrirNavegador(raiz, id, q); await p.js(`(()=>{const c=casa,i=c.dados.inicio;window.poseDe=(de,para)=>{if(!de)return[[i.em[0],1.62,i.em[1]],Math.PI-(i.giro??180)*Math.PI/180,(i.inclina??-6)*Math.PI/180];const d=para.map((v,k)=>v-de[k]);return[de,Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))]};
-  window.luzesDe=(h)=>{const L=new Set(h===2?[...c.dados.acesas,...c.dados.noite]:c.dados.acesas);return{time:h,...Object.fromEntries(c.dados.circuitos.map(k=>[k.id,L.has(k.id)?1:0]))}};
+  window.luzesDe=(h)=>{const L=new Set(c.dados.momentos[h].peso[2]?[...c.dados.acesas,...c.dados.noite]:c.dados.acesas);return{time:h,...Object.fromEntries(c.dados.circuitos.map(k=>[k.id,L.has(k.id)?1:0]))}};
   window.posar=async(de,para,h,extra={})=>{const[p,y,t]=poseDe(de,para),o={...luzesDe(h),...extra};await c.shot(p,y,t,o);for(let i=0;c.loader&&i<60&&!c.loader.ready(c.R.need);i++){await new Promise(r=>setTimeout(r,80));if(c.loader.ready(c.R.need))await c.shot(p,y,t,o)}c.R.render(c.st,c.cam)};return 1})()`); return p; };
 const tela = (p, w, h) => p.pedir('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 
@@ -54,8 +54,8 @@ const comLuz = (raiz) => PLANTAS.filter((id) => existsSync(join(raiz, 'assets/lu
 const indice = (raiz, id) => JSON.parse(readFileSync(join(raiz, 'assets/luz', id, 'indice.json')));
 
 meta('F1', 'Abre: todas as plantas, na Alta e na Mínima, sem erro na página', async () => {
-  const ruim = []; for (const id of ids) for (const q of ['alta', 'minima']) { let p; try { p = await abrir(RAIZ, id, q); for (const h of [0, 1, 2]) await p.js(`posar(null,null,${h})`); if (p.falhas.length) ruim.push(`${id}/${q}: ${p.falhas[0].split('\n')[0]}`); } catch (e) { ruim.push(`${id}/${q}: ${e.message}`); } finally { await p?.fechar(); } }
-  return [ruim, `${ids.length} plantas × 2 níveis × 3 horários`];
+  const ruim = []; for (const id of ids) for (const q of ['alta', 'minima']) { let p; try { p = await abrir(RAIZ, id, q); await tela(p, 480, 300); /* só procura erros: tela pequena basta */ for (let h = await p.js('casa.dados.momentos.length'); h--;) await p.js(`posar(null,null,${h})`); if (p.falhas.length) ruim.push(`${id}/${q}: ${p.falhas[0].split('\n')[0]}`); } catch (e) { ruim.push(`${id}/${q}: ${e.message}`); } finally { await p?.fechar(); } }
+  return [ruim, `${ids.length} plantas × 2 níveis × todos os horários`];
 });
 meta('F2', 'Brancos: ao sol o tecido mantém dobras e quase nada estoura', async () => {
   // estourado: os três canais em 250 ou mais. dobras: diferença média entre pontos a 4 pixels, só onde a imagem é clara. A região é da tela, de 0 a 1
@@ -103,6 +103,16 @@ meta('F7', 'Luz: a calculada é desta geometria e está na qualidade final', asy
 });
 meta('F8', 'Chegada: o modelo abre com o sofá e a janela à vista', async () => {
   const p = await abrir(RAIZ, 'modelo', 'media'); try { await tela(p, 1280, 800); await espera(300); const r = await p.js(`(async()=>{await posar(null,null,0);const c=casa.cam,W=1280/800,f=1/Math.tan(c.fov/2),ver=(q)=>{const d=q.map((v,i)=>v-c.p[i]),D=(a)=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2],z=-D(c.z);return z>0&&Math.abs(D(c.x)*f/W/z)<.95&&Math.abs(D(c.y)*f/z)<.95};const meio=([a,b])=>a.map((v,i)=>(v+b[i])/2),k=casa.caixas(),s=casa.dados.zones.flatMap(z=>z.itens).find(i=>i.item.tipo==='sofa'),j=casa.dados.aberturas.find(o=>o.tipo==='janela');return{sofa:ver(meio(k.get(s.item.id))),janela:ver(meio(j.box))}})()`); return [Object.entries(r).filter(([, v]) => !v).map(([k]) => `${k} fora do quadro`), '1280 × 800']; } finally { await p.fechar(); }
+});
+
+// altura e azimute de referência em São Paulo (-23.588, -46.635), calculados com outro programa (PyEphem 4), sem refração
+const SOL_REF = [['2026-03-20', 9, 37.42, 70.55], ['2026-03-20', 13, 63.88, 333.03], ['2026-03-20', 17, 16.84, 277.69], ['2026-06-21', 9, 24.41, 47.56], ['2026-06-21', 13, 41.33, 344.17], ['2026-06-21', 17, 5.06, 298.32], ['2026-12-21', 9, 47.87, 99.45], ['2026-12-21', 13, 77.32, 267.91], ['2026-12-21', 17, 23.18, 253.43]];
+meta('F9', 'Sol real: a posição bate com a referência e cada hora usa o seu sol', async () => {
+  const { soisDe } = await import('../src/sol.js'), ruim = []; for (const [data, h, altura, azimute] of SOL_REF) { const [s] = soisDe({ latitude: -23.588, longitude: -46.635, fuso: -3, data, horas: [h] }), giro = Math.abs(s.azimute - azimute) * Math.cos(altura * Math.PI / 180); if (Math.abs(s.altura - altura) > 0.05 || giro > 0.05) ruim.push(`${data} ${h}h: ${s.altura.toFixed(2)} e ${s.azimute.toFixed(2)}, deveria ${altura} e ${azimute}`); }
+  const p = await abrir(RAIZ, 'sol-real', 'minima'); try {
+    const r = await p.js(`(async()=>{const c=casa,o=[];for(const [i,m] of c.dados.momentos.entries()){await posar(null,null,i);o.push({nome:m.nome,sol:c.R.sol,certo:m.sol,forca:c.st.sunC[0],noite:m.peso[2]})}return{o,aviso:document.querySelector('#sol').textContent}})()`);
+    for (const m of r.o) if (m.sol !== m.certo || (m.noite ? m.forca > 0.1 : m.forca < 5)) ruim.push(`${m.nome}: sol ${m.sol} com força ${m.forca.toFixed(2)}`); if (!/21\/6\/2026.*Prédios vizinhos/.test(r.aviso)) ruim.push(`a tela inicial não diz data, hora e limites: ${r.aviso}`); if (p.falhas.length) ruim.push(p.falhas[0]);
+  } finally { await p.fechar(); } return [ruim, `${SOL_REF.length} posições e 4 momentos`];
 });
 
 const so = opt.so?.split(','); let falhou = false;

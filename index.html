@@ -26,6 +26,7 @@
   <h1>Imóvel 3D</h1>
   <p id="status">Carregando…</p>
   <button id="enter" hidden>Entrar</button>
+  <p id="sol" hidden></p>
   <fieldset id="quality">
     <legend>Qualidade</legend>
     <div>
@@ -44,7 +45,7 @@
   <dl id="keys" class="keys">
     <div><dt>W A S D</dt><dd>andar</dd></div><div><dt>Mouse</dt><dd>olhar</dd></div>
     <div><dt>Shift</dt><dd>andar mais rápido</dd></div><div><dt>C</dt><dd>agachar</dd></div>
-    <div><dt>E ou clique</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>T</dt><dd>dia, entardecer, noite</dd></div>
+    <div><dt>E ou clique</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>T</dt><dd id="horas">dia, entardecer, noite</dd></div>
     <div data-ajuda="luzes" hidden><dt id="teclas"></dt><dd></dd></div><div><dt>+ e −</dt><dd>aproximar e afastar (zoom)</dd></div><div><dt>H</dt><dd>esconder a interface</dd></div><div><dt>Esc</dt><dd>soltar o mouse</dd></div>
   </dl>
 </div>
@@ -78,6 +79,7 @@
 <link rel="modulepreload" href="src/renderer.js">
 <link rel="modulepreload" href="src/scene.js">
 <link rel="modulepreload" href="src/shaders.js">
+<link rel="modulepreload" href="src/sol.js">
 <link rel="modulepreload" href="src/textures.js">
 <script type="module" src="src/main.js"></script>
 </body>

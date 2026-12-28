@@ -5,6 +5,7 @@ import { FIRST, G } from './materials.js';
 import { colocar, obstaculos } from './pecas.js';
 import { conferir } from './conferir.js';
 import { CATALOGO } from './catalogo.js';
+import { momentosDe, soisDe } from './sol.js';
 
 export const LADOS = { norte: { eixo: 2, s: -1 }, sul: { eixo: 2, s: 1 }, oeste: { eixo: 0, s: -1 }, leste: { eixo: 0, s: 1 } };
 const MAX_LAYERS = 10, clone = (a) => a.map((v) => v.slice());
@@ -13,17 +14,17 @@ export function sideBox({ eixo, s }, c, d0, d1, a0, a1, y0, y1) { const lo = [a0
 const sunFacing = (side, sun) => side.s * sun[side.eixo] > 0.05;
 
 // resumo de tudo o que muda a luz de uma planta: se for outro, a luz calculada é de antes da mudança
-export function assinatura({ parede, sol, aberturas, circuitos, comodos }) {
-  const t = JSON.stringify([parede, sol, aberturas, (circuitos ?? []).map((c) => c.id), comodos.map(({ nome, sonda, ...r }) => r)]); let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0;
+export function assinatura({ parede, sol, solReal, aberturas, circuitos, comodos }) {
+  const t = JSON.stringify([parede, sol, aberturas, (circuitos ?? []).map((c) => c.id), comodos.map(({ nome, sonda, ...r }) => r), ...(solReal ? [solReal] : [])]); let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0;
 }
 
 export function montarCasa(planta) {
   const erros = conferir(planta); if (erros.length) throw new Error(`Planta com problemas:\n- ${erros.join('\n- ')}`);
-  const wall = planta.parede ?? 0.15, sunDir = V.norm(planta.sol ?? [1, 0.62, 0.3]);
+  const wall = planta.parede ?? 0.15, sois = planta.solReal ? soisDe(planta.solReal) : [{ dir: V.norm(planta.sol ?? [1, 0.62, 0.3]) }];
   // ---------- cômodos ("zonas"): cada um tem sua faixa no atlas de luz, sua sonda de reflexo e suas luzes
   const zones = planta.comodos.map((r, z) => {
     const lo = [r.x[0], 0, r.z[0]], hi = [r.x[1], r.altura, r.z[1]];
-    return { z, id: r.id, name: r.nome, lo, hi, probe: r.sonda ?? [(lo[0] + hi[0]) / 2, Math.min(1.4, r.altura * 0.55), (lo[2] + hi[2]) / 2], externo: !!r.externo, frente: r.externo ? LADOS[r.externo] : null, sun: -1, room: r, itens: [] };
+    return { z, id: r.id, name: r.nome, lo, hi, probe: r.sonda ?? [(lo[0] + hi[0]) / 2, Math.min(1.4, r.altura * 0.55), (lo[2] + hi[2]) / 2], externo: !!r.externo, frente: r.externo ? LADOS[r.externo] : null, room: r, itens: [] };
   });
   const byId = new Map(zones.map((q) => [q.id, q])), inside = zones.filter((q) => !q.externo);
 
@@ -71,18 +72,19 @@ export function montarCasa(planta) {
     const rooms = q.externo ? [q.z, ...portals.filter((p) => p.porta && (p.a === q.z || p.b === q.z)).map((p) => (p.a === q.z ? p.b : p.a))] : [q.z];
     q.botoes = circuitos.filter((k) => k.comodos.some((z) => rooms.includes(z))).map((k) => k.id);
   }
-  const layers = 3 + Math.max(...zones.map((q) => q.lights.length)); // a última camada é sempre a da TV
-  for (const q of zones) q.slots = [G.SKY, G.SUN, ...q.lights, ...Array(layers - 3 - q.lights.length).fill(-1), q.tv];
+  for (const [i, s] of sois.entries()) s.grupo = i ? FIRST + circuitos.length + i - 1 : G.SUN; // com mais de uma hora calculada, cada sol é um grupo e uma camada
+  const extras = sois.slice(1).map((s) => s.grupo), layers = 3 + extras.length + Math.max(...zones.map((q) => q.lights.length)); // a última camada é sempre a da TV
+  for (const q of zones) q.slots = [G.SKY, G.SUN, ...q.lights, ...Array(layers - 3 - extras.length - q.lights.length).fill(-1), ...extras, q.tv];
 
-  // ---------- sol: um feixe por cômodo que o recebe direto; quem se abre para uma varanda usa o feixe dela
-  const beams = [], union = (a, b) => [a[0].map((v, i) => Math.min(v, b[0][i])), a[1].map((v, i) => Math.max(v, b[1][i]))], grow = (b, m, my = m) => [[b[0][0] - m, b[0][1] - my, b[0][2] - m], [b[1][0] + m, b[1][1] + my, b[1][2] + m]];
-  for (const q of inside) {
-    let box = null, zs = new Set([q.z]); const open = aberturas.filter((o) => o.exterior && o.a === q.z && sunFacing(o.side, sunDir));
+  // ---------- sol: um feixe por cômodo que o recebe direto; quem se abre para uma varanda usa o feixe dela. raio[z]: o feixe do cômodo, ou -1
+  const union = (a, b) => [a[0].map((v, i) => Math.min(v, b[0][i])), a[1].map((v, i) => Math.max(v, b[1][i]))], grow = (b, m, my = m) => [[b[0][0] - m, b[0][1] - my, b[0][2] - m], [b[1][0] + m, b[1][1] + my, b[1][2] + m]];
+  for (const sol of sois) { const beams = sol.beams = [], raio = sol.raio = zones.map(() => -1); for (const q of inside) {
+    let box = null, zs = new Set([q.z]); const open = aberturas.filter((o) => o.exterior && o.a === q.z && sunFacing(o.side, sol.dir));
     for (const o of open) { if (o.ve >= 0) zs.add(o.ve); if (o.b < 0) box = union(box ?? clone(sideBox(o.side, o.c, 0, o.depth, o.de - 0.12, o.ate + 0.12, o.y0 - 0.12, o.y1 + 0.12)), sideBox(o.side, o.c, 0, o.depth, o.de - 0.12, o.ate + 0.12, o.y0 - 0.12, o.y1 + 0.12)); }
     const out = open.filter((o) => o.b >= 0).map((o) => zones[o.b]); for (const e of out) { const g = grow([e.lo, e.hi], 0.05); g[e.frente.s > 0 ? 0 : 1][e.frente.eixo] = (e.frente.s > 0 ? e.lo : e.hi)[e.frente.eixo]; box = box ? union(box, g) : g; }
-    if (box) { q.sun = beams.length; for (const e of out) if (e.sun < 0) e.sun = beams.length; beams.push({ box, zones: [...zs] }); }
+    if (box) { raio[q.z] = beams.length; for (const e of out) if (raio[e.z] < 0) raio[e.z] = beams.length; beams.push({ box, zones: [...zs] }); }
   }
-  for (const q of zones) if (q.externo && q.sun < 0) { q.sun = beams.length; beams.push({ box: grow([q.lo, q.hi], 0.05), zones: [q.z] }); }
+  for (const q of zones) if (q.externo && raio[q.z] < 0) { raio[q.z] = beams.length; beams.push({ box: grow([q.lo, q.hi], 0.05), zones: [q.z] }); } }
 
   // ---------- para o cálculo da luz: por onde entra o céu, o que está ao ar livre e o que é miolo de parede
   const skylights = aberturas.filter((o) => o.exterior).map((o) => ({ eixo: o.side.eixo, s: o.side.s, c: o.c, a: [o.de, o.ate], y: [o.y0, o.y1], zones: [o.a, ...near[o.a].filter((z) => !zones[z].externo)] }));
@@ -122,10 +124,11 @@ export function montarCasa(planta) {
   }
   for (const o of aberturas) if (o.tipo === 'janela') hotspots.push({ id: 'time', p: o.box[0].map((v, i) => (v + o.box[1][i]) / 2), r: Math.min(0.65, Math.min(o.ate - o.de, o.altura) * 0.46), name: 'hora do dia', zones: [o.a] });
 
-  const grupos = FIRST + circuitos.length, inicio = planta.inicio ?? { em: [(zones[0].lo[0] + zones[0].hi[0]) / 2, (zones[0].lo[2] + zones[0].hi[2]) / 2], giro: 180, inclina: -6 };
+  const fachada = zones.find((q) => q.externo)?.frente ?? aberturas.find((o) => o.exterior)?.side; // para onde olha a varanda ou, sem ela, a primeira janela
+  const grupos = FIRST + circuitos.length + extras.length, inicio = planta.inicio ?? { em: [(zones[0].lo[0] + zones[0].hi[0]) / 2, (zones[0].lo[2] + zones[0].hi[2]) / 2], giro: 180, inclina: -6 };
   const away = (p, q) => Math.hypot(Math.max(q.lo[0] - p[0], 0, p[0] - q.hi[0]), Math.max(q.lo[2] - p[2], 0, p[2] - q.hi[2]));
   return {
-    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sunDir, zones, aberturas, portals, near, circuitos, grupos, layers, lights, beams, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
+    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sois, momentos: momentosDe(planta), frente: fachada ? [fachada.eixo ? 0 : fachada.s, fachada.eixo ? fachada.s : 0] : [0, -1], solReal: planta.solReal ?? null, zones, aberturas, portals, near, circuitos, grupos, layers, lights, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
     noite: planta.noite ?? circuitos.filter((k) => !k.tv && k.brilho?.cor?.[2] < 0.5).map((k) => k.id), acesas: planta.acesas ?? [],
     // cômodo de um ponto; no meio de uma parede vale o mais próximo
     zoneAt(p) { let best = 0, d = Infinity; for (const q of zones) { const e = away(p, q); if (e < d) { d = e; best = q.z; } } return best; },
