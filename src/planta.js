@@ -125,7 +125,7 @@ export function montarCasa(planta) {
   const grupos = FIRST + circuitos.length, inicio = planta.inicio ?? { em: [(zones[0].lo[0] + zones[0].hi[0]) / 2, (zones[0].lo[2] + zones[0].hi[2]) / 2], giro: 180, inclina: -6 };
   const away = (p, q) => Math.hypot(Math.max(q.lo[0] - p[0], 0, p[0] - q.hi[0]), Math.max(q.lo[2] - p[2], 0, p[2] - q.hi[2]));
   return {
-    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', wall, sunDir, zones, aberturas, portals, near, circuitos, grupos, layers, lights, beams, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
+    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sunDir, zones, aberturas, portals, near, circuitos, grupos, layers, lights, beams, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
     noite: planta.noite ?? circuitos.filter((k) => !k.tv && k.brilho?.cor?.[2] < 0.5).map((k) => k.id), acesas: planta.acesas ?? [],
     // cômodo de um ponto; no meio de uma parede vale o mais próximo
     zoneAt(p) { let best = 0, d = Infinity; for (const q of zones) { const e = away(p, q); if (e < d) { d = e; best = q.z; } } return best; },

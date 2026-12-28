@@ -12,7 +12,7 @@ Uma meta só está cumprida com a prova ao lado. `node tools/conferir-visita.mjs
 | --- | --- | --- |
 | V1 Abre | as três abas abrem sem erro na página e nada é pedido a outro site | conferidor |
 | V2 Apartamento | cada botão de cômodo leva a câmera para dentro daquele cômodo, em chão livre, também no enquadramento para tela em pé | conferidor |
-| V3 Prédio | cada área tem ficha dizendo o que será entregue e o que é ilustrativo; toda área com 3D abre navegável e amplia; + e − andam um passo a partir do valor mostrado | conferidor |
+| V3 Prédio | cada área tem ficha dizendo o que será entregue e o que é ilustrativo; toda área com 3D abre navegável e amplia; + e − andam um passo a partir do valor mostrado; o andar escolhido muda a vista da varanda nos três horários, e a página diz que ela é ilustrativa | conferidor |
 | V4 Dados do bairro | toda rota sai do endereço, chega ao lugar, segue ruas (90% do trajeto a até 25 m de uma), bate com a distância mostrada (até 3% ou 15 m) e termina no ponto que vai para o Google (até 3 m) | conferidor |
 | V5 Bairro | filtrar e escolher qualquer lugar mostra distância, minutos e links do Google Maps com as coordenadas certas | conferidor |
 | V6 Contato | o que a pessoa marcou aparece na mensagem; nada é enviado sem ela abrir o WhatsApp | conferidor |
@@ -43,8 +43,9 @@ Cada aba é um módulo que exporta `montar(el, ctx)` e devolve `{ abrir(alvo), f
 - `imovel`, `predio`, `bairro`: conteúdo de `<id>.json`, `<id>-predio.json` e `<id>-bairro.json`.
 - `estado`: `{ andar, interesses: [área], rotina: [lugar], comodos: [cômodo visitado] }`. Leia direto; para mudar, `mudar({ campo: valor })`. `aoMudar(fn)` avisa depois de cada mudança.
 - `ir(aba, alvo)`: troca de aba. `contato()`: abre a mensagem.
+- `alturaDoPiso(andar)`: metros da rua ao piso, estimados (8 m no 1º andar e 3 m por andar).
 - `minutos(metros)`: tempo a pé a 80 m por minuto, no mínimo 1.
-- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair }`, chamada no Esc, como terceiro parâmetro. Devolve `{ pronto, irPara({ em, giro, inclina }), focar(), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
+- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem. Devolve `{ pronto, irPara({ em, giro, inclina }), focar(), vista(metros), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
 
 Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vêm de fora.
 
@@ -67,6 +68,10 @@ Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vê
 ### Chegada na sala
 
 Em 27/12/2026 a vista de chegada passou de (1,95; 3,6), virada para a porta, para (−1,35; 4,0), virada para o sofá e a varanda. Entre dez enquadramentos em pé e oito deitados, este mostra assento, luz natural e a passagem para a varanda em 320, 360, 390, 844 e 1366 px. A altura de 1,50 m quase não mudou o quadro, então ficou a de andar, 1,62 m. Falta mostrar as duas versões por cinco segundos a visitantes e registrar se identificam os ambientes.
+
+### Vista por andar
+
+A paisagem sobe e desce com o andar marcado em Prédio: do 1º se veem troncos e copas na altura dos olhos; do 12º, telhados e ruas. Sem andar, ela fica a 26 m, como antes. Prédios, copas e ruas são os mesmos em todos os andares, só muda de onde se olha. É ilustrativa: uma vista fiel ao endereço pediria fotos ou o volume dos prédios vizinhos. O panorama só é redesenhado quando o andar muda, então o custo por quadro não muda. Falta medir a troca de andar em um celular mais fraco (#22).
 
 ### Visual
 

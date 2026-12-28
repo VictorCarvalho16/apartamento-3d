@@ -15,7 +15,7 @@ O corretor deixa de receber "tenho interesse" e recebe "gostei do 7º andar, que
 | Rotina a pé: escola, mercado, metrô e rota no mapa | medidas em metros, página sem dependências | nada para testar; está no protótipo | alto |
 | Mensagem pronta para o corretor | tudo o que a pessoa marcou | número do cliente | alto |
 | Salão de convivência em 3D | os móveis e a engine, sem mudança | nada; está no protótipo | alto |
-| Escolher o andar | desenho do prédio | vista real por andar | médio |
+| Escolher o andar | desenho do prédio e paisagem, que muda de altura | vista fiel ao endereço, com fotos ou o volume dos vizinhos | médio |
 | Trocar piso, cores e sofá ao vivo | cores e peças já são ajustes da planta | recalcular ou aproximar a luz de cada opção | médio |
 | Sol de verdade por horário e posição | a planta já tem a direção do sol e três horas do dia | sol pela latitude, com a luz pré-calculada para cada hora | médio |
 | Academia em 3D | paredes, luz e navegação | nada; está no protótipo, com seis peças novas na biblioteca | alto |

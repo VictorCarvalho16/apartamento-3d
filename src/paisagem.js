@@ -4,12 +4,18 @@ import { NOISE, OUTPUT } from './shaders.js';
 // número de 0 a 100, sempre o mesmo para o mesmo imóvel
 export const sementeDe = (id) => { let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 10000) / 100; };
 
+// altura do olho acima da rua, em metros: sem o piso do imóvel, a de um 6º ou 7º andar
+const OLHO_PADRAO = 26, OLHO = 1.6, PISO_MAX = 60;
+export const alturaDoOlho = (piso) => (Number.isFinite(piso) ? Math.min(PISO_MAX, Math.max(0, piso)) + OLHO : OLHO_PADRAO);
+
 // ---------------------------------------------------------------- vista da janela
 // Três planos, do longe para o perto: horizonte (serra e silhuetas pintadas), prédios (caixas de verdade, achadas por raio em uma malha de quadras)
 // e copas (discos em anéis de distância). Medidas em metros, com o olho na origem; x é a frente da fachada, z a direita, e "el" é altura/distância.
 const OUTSIDE = (semente, eco, raios) => `${NOISE}
 const float SEM=${semente.toFixed(4)}; // muda a cidade de um imóvel para outro
-const float ALT=26.,QD=34.,LONGE=700.; // altura do olho, lado da quadra, onde a malha de prédios termina
+const float ALT0=${OLHO_PADRAO.toFixed(1)},QD=34.,LONGE=700.; // altura para a qual a cidade foi desenhada, lado da quadra, onde a malha de prédios termina
+uniform float uAlt; // altura do olho acima da rua
+#define ALT uAlt
 uniform vec3 uMode; // dia, entardecer, noite
 vec3 SOL,LS,LA,HZ; // direção do sol, luz do sol, luz do céu e cor da névoa
 float D,T,N; // peso de cada horário
@@ -33,7 +39,7 @@ vec3 horizonte(vec3 c,float az,float el,vec2 px){
   vec3 g=mix(vec3(.05,.1,.05),vec3(.12,.17,.08),r)*(LA*.8+LS*clamp(.42+1.5*rel,0.,1.2));float k=mix(.8,.5,f*.5);g=mix(g,HZ*mix(vec3(.8,.9,1.),vec3(1.-.38*N),N+T*.6),k);
   if(L==${eco ? 1 : 2}){vec2 q=vec2(az*260.,el*330.),i=floor(q);float h=h21(i+SEM);g+=N*lampada(fract(h*37.))*step(.965-.05*vn(q*.05),h)*smoothstep(.45,.1,length(fract(q)-.5))*(1.-smoothstep(.0015,.004,px.y))*.12*smoothstep(hl,hl*.3,el);}
   c=mix(c,g,clamp((hl-el)/px.y+.5,0.,1.));}
- for(int L=0;L<${eco ? 2 : 3};L++){float f=float(L),fr=mix(62.,30.,f*.5),x=az*fr+f*7.7+SEM*3.; // silhuetas da cidade distante
+ float el0=el;for(int L=0;L<${eco ? 2 : 3};L++){float f=float(L);el=el0+(ALT-ALT0)/mix(2600.,1100.,f*.5);float fr=mix(62.,30.,f*.5),x=az*fr+f*7.7+SEM*3.; // silhuetas da cidade distante; de mais alto, ficam mais abaixo do horizonte
   for(int j=0;j<2;j++){float y=x+float(j)*.47,i=floor(y),r=h21(vec2(i,f+float(j)*5.+61.)),r2=h21(vec2(i,f+float(j)*5.+83.)),bairro=vn(vec2(i*.13+f*9.,SEM));
    float top=mix(-.012,-.018,f*.5)+mix(.034,.062,f*.5)*(.25+r*r)*(.35+1.3*bairro)*(.6+.5*float(j)),w=.18+.3*r2,u=fract(y)-.5,e=px.x*fr;
    if(el>top+.012)continue;float cob=clamp((w-abs(u))/e+.5,0.,1.)*clamp((top-el)/px.y+.5,0.,1.),caixa=clamp((w*.35-abs(u-w*.2))/e+.5,0.,1.)*clamp((top+.004*r2+.001-el)/px.y+.5,0.,1.);
@@ -63,7 +69,7 @@ void cidade(vec2 org,float alt,vec2 rd,float el,float ini,float fim,int passos){
  for(int i=0;i<passos;i++){
   Lote l=lote(id);
   if(l.h.x>0.){vec2 c=l.c+ORI-org,h=l.h;float r=l.r,r2=l.r2,r3=l.r3,r4=l.r4,d=l.d;vec2 sg=vec2(r3>.5?1.:-1.,fract(r4*7.)>.5?1.:-1.);
-   if(l.torre>.5){float an=3.*floor(mix(7.,27.,fract(r2*19.)*mix(1.,fract(r3*23.),.5))),tp=min(an,ALT+d*mix(.09,.2,fract(r4*11.)))-ALT;tp=floor((tp+ALT)/3.)*3.+1.2-alt;float q=fract(r*71.);
+   if(l.torre>.5){float an=3.*floor(mix(7.,27.,fract(r2*19.)*mix(1.,fract(r3*23.),.5))),tp=floor(min(an,ALT0+d*mix(.09,.2,fract(r4*11.)))/3.)*3.+1.2-alt;float q=fract(r*71.);
     if(q<.34)caixa(inv,el,c+sg*h*vec2(.42,.3),h*vec2(.72,.86),tp-3.*floor(2.+r3*5.),0.,id); // volume vizinho mais baixo
     else if(q<.68){caixa(inv,el,c,h*.8,tp,3.,id);tp-=3.*floor(1.+r3*2.9);} // cobertura recuada
     caixa(inv,el,c,h*(q<.34?vec2(.8,.8):vec2(1)),tp,0.,id);
@@ -130,15 +136,20 @@ vec3 folhas(vec2 q,vec2 pm,float R,float fp,vec3 S,float esp,float s){ // uma co
  c*=(.85+.4*hv*viz)*(1.+1.1*fol);return c*(LA*.62*oc+LS*1.25*dif*dif*mix(.35,1.,oc))+c*LS*.07*vec3(.9,1.,.3);}
 // A e B: copas na frente e atrás do prédio que está a tb metros. Alfa = quanto cobrem
 void copas(float az,float el,float px,mat2 M,float tb,out vec4 A,out vec4 B){
- A=B=vec4(0);if(el>-.013)return;const float LR=${eco ? '.105' : '.078'};float k=max(0.,floor(log(10./-el/22.)/LR));vec2 a=M*SOL.xz;vec3 S=vec3(a.x*cos(az)+a.y*sin(az),SOL.y,a.y*cos(az)-a.x*sin(az)); // sol visto por quem olha a copa de frente
- for(int i=0;i<${eco ? 12 : 16};i++,k++){float r=22.*exp(k*LR);if(r>LONGE*1.05||el*r<-ALT+1.)break;
+ A=B=vec4(0);float sob=ALT-16.;if(el>(sob>0.?-.0013*sob:-sob/22.))return;const float LR=${eco ? '.105' : '.078'};float k=sob>0.?max(0.,floor(log(sob/-el/22.)/LR)):0.; // começa onde o raio chega aos 16 m, a altura da maior copa; dos andares baixos, já está entre elas
+ vec2 a=M*SOL.xz;vec3 S=vec3(a.x*cos(az)+a.y*sin(az),SOL.y,a.y*cos(az)-a.x*sin(az)); // sol visto por quem olha a copa de frente
+ for(int i=0;i<${eco ? 36 : 48};i++,k++){float r=22.*exp(k*LR);if(r>LONGE*1.05||el*r<(ALT<20.?-1.06*ALT:-ALT+1.)||(el>0.&&el*r>-sob))break;
   float x=az*r/5.6+h21(vec2(k,SEM))*61.;
   for(int j=0;j<2;j++){float id=floor(x-.5)+float(j),h=h21(vec2(id,k+SEM)),h2=h21(vec2(id,k+SEM+41.)),h3=fract(h*61.7),da=(x-id-.5-(h2-.5)*.6)*5.6/r,t=r*(1.+(h3-.5)*LR*1.4);
    float az2=az-da;vec2 w=ORI+transpose(M)*vec2(cos(az2),sin(az2))*t,g=abs(fract(w/(2.*QD)+.5)-.5)*2.*QD;float mata=vn(w*.021+SEM);
    if(min(g.x,g.y)<5.6+2.*h||h2>mix(1.15,.45,smoothstep(.75,.3,mata)*smoothstep(35.,90.,t)))continue; // rua, ou clareira
    if(t>70.){Lote l=lote(floor(w/QD));vec2 f=abs(w-ORI-l.c)-l.h;if(l.h.x>0.&&max(f.x,f.y)<1.5)continue;} // dentro de um prédio
    float R=mix(2.1,5.3,h*h3+.35*h2),ht=R*1.35+2.5+5.5*fract(h2*17.),ac=.68+.5*fract(h*29.)*step(R,3.8),yc=ht-ALT-R*ac;
-   vec2 q=vec2(da*t/R,(el*t-yc)/(R*ac));if(dot(q,q)>1.8)continue;vec2 pm=vec2(da,el)*t;
+   vec2 q=vec2(da*t/R,(el*t-yc)/(R*ac));vec2 pm=vec2(da,el)*t;
+   if(ALT<20.&&q.y<-.45&&pm.y>-ALT){ // tronco: só dos andares baixos se vê por baixo da copa
+    float l=.1+.045*R+.12*smoothstep(1.2,0.,pm.y+ALT),b=px*t+.02,x=pm.x-.12*sin(pm.y*.7+h*40.),a=smoothstep(l+b,l-b,abs(x))*smoothstep(-.45,-.8,q.y);vec3 c=ar(vec3(.13,.1,.07)*(.7+.6*vn(vec2(x*9.,pm.y*2.)+h*50.))*(LA*.5+LS*.3*clamp(.5+x/l*sign(S.z),0.,1.)+vec3(1.,.62,.26)*N*.045*smoothstep(12.,6.,min(g.x,g.y))),t);
+    if(t<tb)A+=vec4(c,1)*a*(1.-A.a);else B+=vec4(c,1)*a*(1.-B.a);}
+   if(dot(q,q)>1.8)continue;
    float dd=length(q)+.55*(vn(pm*.95+h*90.)-.5)+.3*(vn(pm*2.6+h2*50.)-.5),ff=px*t,e=ff/R*(1.+.8*N)+.02;if(ff<.2)dd+=.2*(vn(pm*6.3+h*31.)-.5);float al=smoothstep(1.+e,1.-e,dd);if(al<.004)continue;
    vec3 c=ar(folhas(q*.92,pm+h*30.,R,px*t,S,fract(h2*7.7),h3)*mix(1.,.8+.4*h,.8),t);
    c+=c*vec3(1.,.62,.26)*N*6.*smoothstep(.5,-1.,q.y)*smoothstep(13.,6.,min(g.x,g.y)); // a luz dos postes sobe pelas copas da rua
@@ -151,9 +162,9 @@ vec3 outside(vec3 d){
  float gi=radians(${(24 + (semente * 7.3) % 14).toFixed(2)});mat2 M=mat2(cos(gi),sin(gi),-sin(gi),cos(gi)),Mi=transpose(M); // a malha fica torta em relação à fachada: aparecem dois lados de cada prédio
  vec3 sv=normalize(vec3(.05,.62,.8)*D+vec3(.35,.22,.9)*T+vec3(0,1,0)*N);SOL=vec3(Mi*sv.xz,sv.y).xzy;
  vec4 P=vec4(0);float tb=1e9,ns=0.;
- for(int s=0;s<${raios};s++){float f=float(s);vec2 o=${raios > 1 ? `(vec2(f+.5,mod(f*${raios === 4 ? 2 : 1}.+${raios === 4 ? 'floor(f*.5)+' : ''}.5,${raios}.))/${raios}.-.5)` : 'vec2(0)'}*px*(1.+.9*N);float e2=el+o.y,a2=az+o.x;vec2 rd=Mi*vec2(cos(a2),sin(a2));bT=1e9;if(e2<.32)cidade(ORI,ALT,rd,e2,70.,e2<0.?min(LONGE,ALT/-e2):LONGE,${eco ? 22 : 26});float t=bT;if(t<1e8){P+=vec4(ar(predio(rd,e2,px.y),t),1);tb=min(tb,t);}ns++;}
+ for(int s=0;s<${raios};s++){float f=float(s);vec2 o=${raios > 1 ? `(vec2(f+.5,mod(f*${raios === 4 ? 2 : 1}.+${raios === 4 ? 'floor(f*.5)+' : ''}.5,${raios}.))/${raios}.-.5)` : 'vec2(0)'}*px*(1.+.9*N);float e2=el+o.y,a2=az+o.x;vec2 rd=Mi*vec2(cos(a2),sin(a2));bT=1e9;if(e2<.32+max(0.,ALT0-ALT)/70.)cidade(ORI,ALT,rd,e2,70.,e2<0.?min(LONGE,ALT/-e2):LONGE,${eco ? 22 : 26});float t=bT;if(t<1e8){P+=vec4(ar(predio(rd,e2,px.y),t),1);tb=min(tb,t);}ns++;}
  P/=ns;vec4 A,B;copas(az,el,px.y,M,tb,A,B);float falta=(1.-A.a)*(1.-P.a)*(1.-B.a);vec3 c=A.rgb+(1.-A.a)*(P.rgb+(1.-P.a)*B.rgb);
- if(falta>.003){vec3 f=vec3(0);float ch=smoothstep(-.036,-.044,el);if(ch<1.){f=horizonte(ceu(az,el,px),az,el,px);}if(ch>0.)f=mix(f,ar(chao(Mi*vec2(cos(az),sin(az)),el,px.y),ALT/-el),ch);c+=falta*f;}
+ if(falta>.003){vec3 f=vec3(0);float ch=smoothstep(-.036,-.044,el*ALT0/ALT);if(ch<1.){f=horizonte(ceu(az,el,px),az,el,px);}if(ch>0.)f=mix(f,ar(chao(Mi*vec2(cos(az),sin(az)),el,px.y),ALT/-el),ch);c+=falta*f;}
  return c;}`;
 
 // a paisagem é cara de calcular, então vira três panoramas (dia, entardecer, noite) desenhados uma vez

@@ -27,6 +27,7 @@ Mudou a planta depois do cálculo? Se só mudou a posição ou a cor de algo, a 
 | `versao`, `id`, `nome`, `tipo` | `versao` é sempre 1; `tipo` entra no texto "para andar pelo…" |
 | `parede` | espessura das paredes, 0.15 se omitida |
 | `sol` | direção para onde está o sol, `[x, y, z]` |
+| `alturaDaRua` | metros da rua ao piso, de 0 a 60, para a paisagem. Sem ela, a vista é a de um 6º ou 7º andar. `?altura=41` no endereço da página experimenta outra |
 | `inicio` | onde a visita começa: `em`, `giro` e `inclina` (negativo olha para baixo) |
 | `circuitos` | conjuntos de luzes que acendem juntos, na ordem dos botões |
 | `acesas`, `noite` | circuitos acesos ao entrar, e os que acendem quando anoitece |
@@ -63,4 +64,4 @@ Declare no cômodo interno: `{ "id", "tipo", "comodo", "lado", "de", "ate", "alt
 - Cômodos retangulares e um andar só. Um cômodo em L pode ser feito com dois retângulos e um `vao`.
 - Cada cômodo guarda até 7 circuitos de luz e uma TV. Se houver mais, ficam os mais próximos.
 - Peças com espelho ou vidro só giram de 90 em 90 graus.
-- A paisagem lá fora é a mesma em todas as fachadas.
+- A paisagem lá fora é a mesma em todas as fachadas. Só a altura muda, com `alturaDaRua`.

@@ -1,7 +1,7 @@
 // Tira fotos de uma planta para ver o resultado sem abrir a janela. Precisa do Chrome, Edge ou Chromium instalado.
 // Uso: node tools/foto.mjs <planta> [cômodo ...]              duas fotos por cômodo, de cantos opostos
 //      node tools/foto.mjs <planta> --de x,z --para x,z       da posição "de", olhando para "para" (as duas aceitam x,y,z)
-// Opções: --hora dia|tarde|noite   --luzes id,id (ou nenhuma)   --saida arquivo.jpg   --qualidade alta|media|baixa|minima
+// Opções: --hora dia|tarde|noite   --luzes id,id (ou nenhuma)   --altura metros do piso à rua, para a paisagem   --saida arquivo.jpg   --qualidade alta|media|baixa|minima
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,11 +11,12 @@ import { abrirNavegador, fotografar } from './navegador.mjs';
 const OLHO = 1.6, RAIZ = fileURLToPath(new URL('..', import.meta.url)), W = 960, H = 600;
 const sair = (texto) => { console.error(texto); process.exit(1); };
 const opt = {}, livres = []; for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) opt[a.slice(2)] = process.argv[++i]; else livres.push(a); }
-const conhecidas = ['de', 'para', 'hora', 'luzes', 'saida', 'qualidade']; for (const k of Object.keys(opt)) if (!conhecidas.includes(k) || opt[k] === undefined) sair(`Opção --${k} inválida ou sem valor. Opções: ${conhecidas.map((c) => `--${c}`).join(' ')}`);
+const conhecidas = ['de', 'para', 'hora', 'luzes', 'altura', 'saida', 'qualidade']; for (const k of Object.keys(opt)) if (!conhecidas.includes(k) || opt[k] === undefined) sair(`Opção --${k} inválida ou sem valor. Opções: ${conhecidas.map((c) => `--${c}`).join(' ')}`);
 const [id, ...comodos] = livres; if (!id) sair('Diga qual planta: node tools/foto.mjs estudio');
 let r; try { r = revisar(id); } catch (e) { sair(e.message); } if (r.erros.length) sair(`A planta tem erros:\n- ${r.erros.join('\n- ')}`); const { casa } = r;
 const hora = { dia: 0, tarde: 1, noite: 2 }[opt.hora ?? 'dia']; if (hora === undefined) sair('--hora aceita dia, tarde ou noite');
 if (opt.qualidade && !['alta', 'media', 'baixa', 'minima'].includes(opt.qualidade)) sair('--qualidade aceita alta, media, baixa ou minima');
+if (opt.altura && !(Number(opt.altura) >= 0)) sair('--altura precisa de um número em metros');
 const ids = casa.circuitos.map((k) => k.id), acesas = opt.luzes === undefined ? (hora === 2 ? [...new Set([...casa.acesas, ...casa.noite])] : casa.acesas) : opt.luzes === 'nenhuma' ? [] : opt.luzes.split(',');
 for (const k of acesas) if (!ids.includes(k)) sair(`Não existe o circuito "${k}". Tem: ${ids.join(', ')}`);
 
@@ -36,7 +37,7 @@ let vistas; if (opt.de || opt.para) { const de = ponto(opt.de, 'de'), para = pon
 
 const saida = resolve(opt.saida ?? join(RAIZ, 'fotos', `${id}${comodos.length ? `-${comodos.join('-')}` : ''}${opt.hora && opt.hora !== 'dia' ? `-${opt.hora}` : ''}.jpg`));
 let pagina, codigo = 0; try {
-  pagina = await abrirNavegador(RAIZ, id, opt.qualidade); const { js, falhas } = pagina;
+  pagina = await abrirNavegador(RAIZ, id, opt.qualidade); const { js, falhas } = pagina; if (opt.altura) await js(`casa.vista(${Number(opt.altura)}),1`);
   // cômodo sem janela sairia preto de dia: sem --luzes, as luzes dele acendem para a foto
   const luzes = (v) => { const q = casa.zones[casa.zoneAt(v.de)], fechado = opt.luzes === undefined && !q.externo && !casa.aberturas.some((o) => o.exterior && o.a === q.z), dele = fechado ? casa.circuitos.filter((k) => !k.tv && k.comodos.includes(q.z)).map((k) => k.id) : []; return { time: hora, ...Object.fromEntries(ids.map((k) => [k, acesas.includes(k) || dele.includes(k) ? 1 : 0])) }; };
   // uma imagem só, com todas as fotos lado a lado e o nome de cada uma

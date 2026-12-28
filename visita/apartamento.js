@@ -20,7 +20,8 @@ export function montar(el, ctx) {
   entendi.onclick = (e) => { vista = true; try { localStorage.setItem(DICA, '1'); } catch { /* idem */ } recados(); if (e.detail > 0) focar(); };
 
   const convite = novo('div', 'ap-recado'), volta = novo('button', 'principal', 'O que há em volta'); volta.type = 'button'; volta.onclick = () => ctx.ir('bairro');
-  convite.append(novo('p', '', 'Esta vista é ilustrativa. O mapa mostra o bairro de verdade.'), volta);
+  const dizer = novo('p'); convite.append(dizer, volta);
+  const altura = () => (estado.andar === null ? null : ctx.alturaDoPiso(estado.andar)); // a paisagem acompanha o andar escolhido na aba do prédio
 
   const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, resumo, avisos); el.append(palco, topo);
 
@@ -38,7 +39,7 @@ export function montar(el, ctx) {
 
   // as teclas de andar só chegam ao 3D com o foco nele; quem usa os botões pelo teclado continua neles
   const focar = () => tour?.focar();
-  function recados() { const fora = !!aqui && !!zonaDe(aqui)?.externo; convite.hidden = !fora; dica.hidden = fora || vista; }
+  function recados() { dizer.textContent = `${estado.andar === null ? 'Esta vista é ilustrativa.' : `Vista ilustrativa do ${estado.andar}º andar.`} O mapa mostra o bairro de verdade.`; const fora = !!aqui && !!zonaDe(aqui)?.externo; convite.hidden = !fora; dica.hidden = fora || vista; }
   const zonaDe = (c) => tour?.casa?.dados.zones.find((z) => z.id === c.comodo);
 
   function marcar(c) {
@@ -60,7 +61,7 @@ export function montar(el, ctx) {
   recados();
   return {
     abrir(alvo) {
-      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta); tour.pausar(false); medir();
+      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
       clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
       if (pedido || primeira) visitar(pedido ?? imovel.comodos[0], primeira && document.activeElement === document.body);
       else if (document.activeElement?.matches('[data-aba]:not(:focus-visible)')) focar(); // voltou pela aba com o mouse: W A S D já valem

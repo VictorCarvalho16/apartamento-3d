@@ -15,6 +15,7 @@ export function conferir(planta) {
   if (planta?.versao !== 1) return ['a planta precisa de "versao": 1']; if (!ID.test(planta.id ?? '')) say('planta', 'falta um "id" válido'); if (!Array.isArray(planta.comodos) || !planta.comodos.length) return [...out, 'a planta não tem cômodos'];
   for (const [onde, l] of [['comodos', planta.comodos], ['aberturas', planta.aberturas], ['circuitos', planta.circuitos], ...planta.comodos.map((r) => [`itens de ${r?.id}`, r?.itens])]) if (l !== undefined && !(Array.isArray(l) && l.every((v) => v && typeof v === 'object'))) return [...out, `${onde}: precisa ser uma lista de objetos`];
   if (planta.sol && !point(planta.sol, 3)) say('sol', 'precisa de [x, y, z] apontando para o sol'); else if (planta.sol && planta.sol[1] <= 0) say('sol', 'precisa estar acima do horizonte (y maior que zero)');
+  if (planta.alturaDaRua !== undefined && !(num(planta.alturaDaRua) && planta.alturaDaRua >= 0 && planta.alturaDaRua <= 60)) say('alturaDaRua', 'vai de 0 a 60 metros');
   if (planta.parede !== undefined && !(planta.parede >= 0.08 && planta.parede <= 0.3)) say('parede', 'a espessura vai de 0.08 a 0.3');
 
   // circuitos (podem ter o mesmo id de um cômodo ou de uma peça)

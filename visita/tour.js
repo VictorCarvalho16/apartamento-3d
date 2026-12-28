@@ -1,10 +1,10 @@
 // Põe um imóvel 3D dentro da visita. É a página da raiz em um iframe da mesma origem: src/ não conhece a visita.
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// aoSair: chamada quando a pessoa aperta Esc dentro do 3D
-export function criarTour(el, planta, { aoSair } = {}) {
+// aoSair: chamada quando a pessoa aperta Esc dentro do 3D; altura: do piso à rua, em metros, para a paisagem (sem ela, vale a da planta)
+export function criarTour(el, planta, { aoSair, altura = null } = {}) {
   const caixa = document.createElement('div'), quadro = document.createElement('iframe'), veu = document.createElement('p'); let fechado = false, casa = null, parado = false, vez = 0, alto = [0, 0];
-  caixa.className = 'tour'; veu.className = 'veu'; veu.setAttribute('role', 'status'); veu.textContent = 'Abrindo o 3D…'; quadro.title = 'Imóvel em 3D'; quadro.src = `../?planta=${encodeURIComponent(planta)}`; caixa.append(quadro, veu); el.append(caixa);
+  caixa.className = 'tour'; veu.className = 'veu'; veu.setAttribute('role', 'status'); veu.textContent = 'Abrindo o 3D…'; quadro.title = 'Imóvel em 3D'; quadro.src = `../?planta=${encodeURIComponent(planta)}${altura === null ? '' : `&altura=${altura}`}`; caixa.append(quadro, veu); el.append(caixa);
   const mirar = ({ em, giro = 180, inclina = -6 }) => { casa.cam.p[0] = em[0]; casa.cam.p[2] = em[1]; casa.cam.yaw = Math.PI - giro * Math.PI / 180; casa.cam.pitch = inclina * Math.PI / 180; };
 
   const pronto = (async () => {
@@ -15,7 +15,7 @@ export function criarTour(el, planta, { aoSair } = {}) {
         const tela = d.querySelector('#c'); tela.requestPointerLock = null;
         const estilo = d.createElement('style'); estilo.textContent = '#start.off,#menu,#info{display:none!important}#bar button{min-height:44px;min-width:44px}'; d.head.append(estilo);
         w.addEventListener('keydown', (e) => { if (e.code === 'Escape') { e.stopImmediatePropagation(); parent.focus(); aoSair?.(); } }, true);
-        casa = w.casa; quadro.title = `${casa.dados.nome} em 3D`; d.querySelector('#enter').click(); casa.paused = parado; casa.reservar(...alto); veu.classList.add('fora'); return true;
+        casa = w.casa; quadro.title = `${casa.dados.nome} em 3D`; d.querySelector('#enter').click(); casa.paused = parado; casa.vista(altura); casa.reservar(...alto); veu.classList.add('fora'); return true;
       }
       await espera(120);
     }
@@ -27,6 +27,7 @@ export function criarTour(el, planta, { aoSair } = {}) {
     async irPara(vista) { const n = ++vez; if (!await pronto) return; veu.textContent = ''; veu.classList.remove('fora'); await espera(200); if (n === vez && !fechado) { mirar(vista); await espera(120); } if (n === vez) veu.classList.add('fora'); },
     focar() { quadro.contentWindow?.focus(); quadro.contentDocument?.querySelector('#c')?.focus(); }, // W A S D só chegam ao 3D com o foco nele
     reservar(esquerda, direita) { alto = [esquerda, direita]; casa?.reservar(...alto); }, // altura coberta por quem põe botões sobre o 3D: o analógico e o zoom ficam abaixo dela
+    vista(metros) { altura = metros; casa?.vista(altura); },
     pausar(sim) { parado = sim; if (casa) casa.paused = sim; },
     fechar() { fechado = true; quadro.src = 'about:blank'; caixa.remove(); },
   };

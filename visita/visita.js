@@ -23,7 +23,7 @@ async function iniciar() {
   $('#titulo h1').textContent = imovel.nome; $('#titulo p').textContent = imovel.endereco; $('#aviso').textContent = imovel.aviso; document.title = imovel.nome;
   const partes = {}, janela = $('#contato'); let atual = null, conversa = null;
   const ctx = {
-    imovel, predio: doPredio, bairro: doBairro, estado, mudar, aoMudar: (f) => ouvintes.push(f), criarTour, minutos: (m) => Math.max(1, Math.round(m / 80)),
+    imovel, predio: doPredio, bairro: doBairro, estado, mudar, alturaDoPiso: predio.alturaDoPiso, aoMudar: (f) => ouvintes.push(f), criarTour, minutos: (m) => Math.max(1, Math.round(m / 80)),
     ir(aba, alvo) {
       if (!Object.hasOwn(ABAS, aba)) return; const el = $(`[data-painel=${aba}]`);
       if (atual !== aba) {

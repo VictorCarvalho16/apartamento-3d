@@ -1,6 +1,6 @@
 import { program, mat4, FULL_VS, track } from './gl.js';
 import * as S from './shaders.js';
-import { PANO_FS, SKY_FS, sementeDe } from './paisagem.js';
+import { PANO_FS, SKY_FS, sementeDe, alturaDoOlho } from './paisagem.js';
 import { makeTextures } from './textures.js';
 import { V } from './geometry.js';
 
@@ -23,9 +23,9 @@ const cross = (a, b) => { const c = [Math.max(a[0], b[0]), Math.max(a[1], b[1]),
 export const openGL = (canvas) => canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
 
 export class Renderer {
-  // Q: nível de qualidade (quality.js); casa: ver planta.js
-  constructor(canvas, Q, casa) {
-    this.Q = Q; this.casa = casa; this.zones = casa.zones; this.slots = casa.layers; const gl = this.gl = openGL(canvas);
+  // Q: nível de qualidade (quality.js); casa: ver planta.js; piso: altura do piso acima da rua, em metros, para a paisagem
+  constructor(canvas, Q, casa, piso) {
+    this.Q = Q; this.casa = casa; this.piso = piso; this.zones = casa.zones; this.slots = casa.layers; const gl = this.gl = openGL(canvas);
     if (!gl) throw new Error('Este navegador não oferece WebGL2.');
     track(gl); const float = gl.getExtension('EXT_color_buffer_float'); this.small = float ? gl.R11F_G11F_B10F : gl.RGBA16F; // sem a extensão completa só o formato maior aceita desenho
     if (!float && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('A placa de vídeo não aceita renderização HDR.');
@@ -117,9 +117,11 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
   }
 
+  // outro andar: redesenha os três horários da vista e atualiza os reflexos
+  vista(piso) { if (alturaDoOlho(piso) === alturaDoOlho(this.piso)) return; this.piso = piso; this._pano(); this.envDirty.fill(2); }
   _pano() {
-    const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano = gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, 3);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.bindVertexArray(this.empty);
+    const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano ?? gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); if (!this.pano) gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, 3); this.pano = t;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uAlt, alturaDoOlho(this.piso)); gl.bindVertexArray(this.empty);
     for (let i = 0; i < 3; i++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); gl.uniform3f(p.u.uMode, +(i === 0), +(i === 1), +(i === 2)); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
