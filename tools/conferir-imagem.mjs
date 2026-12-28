@@ -27,7 +27,7 @@ export const POSES = {
 export const HORAS = { dia: 0, tarde: 1, noite: 2 };
 
 const abrir = async (raiz, id, q) => { const { abrirNavegador } = await import(pathToFileURL(join(raiz, 'tools/navegador.mjs')).href); const p = await abrirNavegador(raiz, id, q); await p.js(`(()=>{const c=casa,i=c.dados.inicio;window.poseDe=(de,para)=>{if(!de)return[[i.em[0],1.62,i.em[1]],Math.PI-(i.giro??180)*Math.PI/180,(i.inclina??-6)*Math.PI/180];const d=para.map((v,k)=>v-de[k]);return[de,Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))]};
-  window.luzesDe=(h)=>{const L=new Set(c.dados.momentos[h].peso[2]?[...c.dados.acesas,...c.dados.noite]:c.dados.acesas);return{time:h,...Object.fromEntries(c.dados.circuitos.map(k=>[k.id,L.has(k.id)?1:0]))}};
+  window.luzesDe=(h)=>{const L=new Set((c.dados.momentos?c.dados.momentos[h].peso[2]:h===2)?[...c.dados.acesas,...c.dados.noite]:c.dados.acesas);return{time:h,...Object.fromEntries(c.dados.circuitos.map(k=>[k.id,L.has(k.id)?1:0]))}};
   window.posar=async(de,para,h,extra={})=>{const[p,y,t]=poseDe(de,para),o={...luzesDe(h),...extra};await c.shot(p,y,t,o);for(let i=0;c.loader&&i<60&&!c.loader.ready(c.R.need);i++){await new Promise(r=>setTimeout(r,80));if(c.loader.ready(c.R.need))await c.shot(p,y,t,o)}c.R.render(c.st,c.cam)};return 1})()`); return p; };
 const tela = (p, w, h) => p.pedir('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
 
@@ -91,8 +91,8 @@ meta('F5', 'Peso: triângulos, pontos de luz e download até 15% acima do origin
 }, true);
 meta('F6', 'Desempenho: 1080p na Alta em até 16,7 ms e no máximo 8% mais lento que o original', async () => {
   // rode sem mais nada pesado aberto. Uma cópia de cada vez, em ordem alternada; vale a menor medida de cada pose
-  const ruim = [], nota = []; for (const [q, lista] of [['alta', ['apartamento', 'estudio', 'academia', 'garagem', 'lazer']], ['minima', ['apartamento', 'garagem']]]) for (const id of lista.filter((k) => ids.includes(k))) {
-    const poses = POSES[id].slice(0, 5), t = { a: poses.map(() => Infinity), b: poses.map(() => Infinity) }, res = {}; for (const [k, raiz] of [['a', base], ['b', RAIZ], ['b', RAIZ], ['a', base]]) { const p = await abrir(raiz, id, q); try { await tela(p, 1920, 1080); await espera(500); for (const [i, [, de, para]] of poses.entries()) { const [ms, w] = await p.js(`(async()=>{await posar(${JSON.stringify(de)},${JSON.stringify(para)},0);casa.bench(10,1);return [Math.min(casa.bench(40,1),casa.bench(40,1)),casa.R.hdr.w+'×'+casa.R.hdr.h]})()`); t[k][i] = Math.min(t[k][i], ms); res[k] = w; } } finally { await p.fechar(); } }
+  const ruim = [], nota = [], casos = [['alta', ['apartamento', 'estudio', 'academia', 'garagem', 'lazer']], ['minima', ['apartamento', 'garagem']]].flatMap(([q, l]) => l.filter((k) => ids.includes(k)).map((id) => [q, id])); let feitas = 0; for (const [q, id] of casos) {
+    const poses = POSES[id].slice(0, 5), t = { a: poses.map(() => Infinity), b: poses.map(() => Infinity) }, res = {}; for (const [k, raiz] of [['a', base], ['b', RAIZ], ['b', RAIZ], ['a', base]]) { console.log(`     ${++feitas}/${casos.length * 4} ${id}/${q}, código ${k === 'a' ? 'anterior' : 'atual'}`); const p = await abrir(raiz, id, q); try { await tela(p, 1920, 1080); await espera(500); for (const [i, [, de, para]] of poses.entries()) { const [ms, w] = await p.js(`(async()=>{await posar(${JSON.stringify(de)},${JSON.stringify(para)},0);casa.bench(10,1);return [Math.min(casa.bench(40,1),casa.bench(40,1)),casa.R.hdr.w+'×'+casa.R.hdr.h]})()`); t[k][i] = Math.min(t[k][i], ms); res[k] = w; } } finally { await p.fechar(); } }
     nota.push(`${id}/${q} ${res.b}: ${poses.map(([n], i) => `${n} ${t.a[i]}→${t.b[i]}`).join(', ')}`); const s = (l) => l.reduce((x, y) => x + y, 0); if (s(t.b) > s(t.a) * 1.08) ruim.push(`${id}/${q}: ${((s(t.b) / s(t.a) - 1) * 100).toFixed(0)}% mais lento`); if (q === 'alta') for (const [i, ms] of t.b.entries()) if (ms > 16.7 && ms > t.a[i] * 1.03) ruim.push(`${id}/${poses[i][0]}: ${ms} ms`);
   }
   return [ruim, nota.join('; ')];
@@ -116,5 +116,5 @@ meta('F9', 'Sol real: a posição bate com a referência e cada hora usa o seu s
 });
 
 const so = opt.so?.split(','); let falhou = false;
-for (const m of metas) { if (so && !so.includes(m.id)) continue; if (m.precisa && !base) { console.log(`–  ${m.id} ${m.nome}: não testada, falta --base`); continue; } let ruim, nota; try { [ruim, nota] = await m.fn(); } catch (e) { ruim = [e.message]; } falhou ||= ruim.length > 0; console.log(`${ruim.length ? '✗ ' : '✓ '} ${m.id} ${m.nome}${nota ? `\n     ${nota}` : ''}${ruim.map((r) => `\n     FALHA: ${r}`).join('')}`); }
+const rodar = metas.filter((m) => !so || so.includes(m.id)); for (const [n, m] of rodar.entries()) { if (m.precisa && !base) { console.log(`–  ${m.id} ${m.nome}: não testada, falta --base`); continue; } console.log(`[${n + 1}/${rodar.length}] ${m.id} rodando...`); let ruim, nota; try { [ruim, nota] = await m.fn(); } catch (e) { ruim = [e.message]; } falhou ||= ruim.length > 0; console.log(`${ruim.length ? '✗ ' : '✓ '} ${m.id} ${m.nome}${nota ? `\n     ${nota}` : ''}${ruim.map((r) => `\n     FALHA: ${r}`).join('')}`); }
 process.exit(falhou ? 1 : 0);
