@@ -33,8 +33,9 @@ export function montar(janela, ctx) {
   });
   const retorno = novo('p', 'ct-retorno'); retorno.setAttribute('role', 'status'); const limpar = () => { clearTimeout(aviso); copiar.textContent = 'Copiar mensagem'; retorno.textContent = ''; };
   const acoes = novo('div', 'ct-acoes'); acoes.append(enviar, copiar);
-  const nota = novo('p', 'fraco', `Nada é enviado por esta página: a mensagem só sai quando você tocar em enviar, no WhatsApp.${numero ? '' : ' O número do corretor ainda não está configurado, então o WhatsApp vai pedir para você escolher o contato.'}`);
-  caixa.append(topo, falta, rotulo, campo, editada, acoes, retorno, nota); janela.append(caixa);
+  const nota = novo('p', 'fraco', `Nada é enviado por esta página: a mensagem só sai quando você tocar em enviar, no WhatsApp.`);
+  const semNumero = novo('p', 'ct-sem-numero', 'O número do corretor ainda não está configurado: no WhatsApp, você vai escolher o contato.'); semNumero.id = 'sem-numero'; semNumero.hidden = !!numero; if (!numero) enviar.setAttribute('aria-describedby', semNumero.id);
+  caixa.append(topo, falta, rotulo, campo, editada, semNumero, acoes, retorno, nota); janela.append(caixa);
 
   function ligar() { const t = campo.value; enviar.href = `https://wa.me/${numero}?text=${encodeURIComponent(t.toWellFormed?.() ?? t)}`; editada.hidden = t === gerado; enviar.hidden = copiar.disabled = !t.trim();
     mantido.textContent = redigir(ctx) === gerado ? 'O texto que você mudou foi mantido. Refazer descarta a sua edição.' : 'Você marcou outras coisas depois de mudar o texto, e elas não entraram. Refazer inclui tudo, mas descarta a sua edição.'; }

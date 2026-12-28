@@ -41,15 +41,24 @@ function toggle(id) {
   syncUI();
 }
 let room = -1;
-function buildBar() { // refaz os botões ao trocar de cômodo
-  const bar = $('#bar'); $('#room').textContent = casa.zones[room].name; for (const b of bar.querySelectorAll('[data-light]')) b.remove();
-  casa.zones[room].botoes.forEach((id, i) => { const b = document.createElement('button'), k = document.createElement('kbd'); b.dataset.act = b.dataset.light = id; k.textContent = i + 1; b.append(k, casa.circuitos.find((c) => c.id === id).nome); b.onclick = () => press(id); bar.append(b); }); syncUI(); arrumar();
+const juntar = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} e ${l.at(-1)}`), feminino = (t) => /(a|gem|ção|suíte)$/i.test(t);
+function buildBar() { // refaz os botões e a ajuda ao trocar de cômodo
+  const bar = $('#bar'), aqui = casa.zones[room], lista = aqui.botoes.map((id) => casa.circuitos.find((c) => c.id === id)), luzes = lista.filter((c) => !c.tv), tvs = lista.length - luzes.length; $('#room').textContent = aqui.name; for (const b of bar.querySelectorAll('[data-light]')) b.remove();
+  // na varanda valem as luzes do cômodo que se abre para ela: diz de onde são
+  const fora = lista.some((c) => !c.comodos.includes(room)), donos = fora ? [...new Set(lista.flatMap((c) => c.comodos))].map((z) => casa.zones[z].name) : [aqui.name], de = ` ${juntar(donos.map((n) => `${feminino(n) ? 'da' : 'do'} ${n.toLowerCase()}`))}`;
+  const oque = [luzes.length && 'luzes', tvs && 'TV'].filter(Boolean).join(' e '); $('#origem').hidden = !fora; $('#origem').textContent = `${oque[0]?.toUpperCase() ?? ''}${oque.slice(1)}${de}`;
+  lista.forEach((c, i) => {
+    const b = document.createElement('button'), k = document.createElement('kbd'); b.dataset.act = b.dataset.light = c.id; b.dataset.tipo = c.tv ? 'tv' : 'luz'; k.textContent = i + 1; b.append(k, c.nome); b.onclick = () => press(c.id); bar.append(b);
+    b.setAttribute('aria-label', `${c.tv ? (/tv/i.test(c.nome) ? c.nome : `TV ${c.nome}`) : `Luz: ${c.nome}`}${fora ? `, ${juntar(c.comodos.map((z) => casa.zones[z].name))}` : ''}`);
+  });
+  for (const e of document.querySelectorAll('[data-ajuda=luzes]')) e.hidden = !lista.length; $('#teclas').textContent = lista.length > 1 ? `1 ${lista.length > 2 ? 'a' : 'e'} ${lista.length}` : '1'; $('#teclas').nextElementSibling.textContent = `${oque}${de}: ${juntar(lista.map((c) => c.nome))}`;
+  $('#botoes').textContent = `${[...(luzes.length ? [`luzes${de}`] : []), ...(tvs ? ['TV'] : []), 'hora do dia'].join(', ').replace(/, ([^,]*)$/, ' e $1')}`; syncUI(); arrumar();
 }
 // Zoom e analógico ficam entre o que há no alto da tela e as luzes, que podem ocupar mais de uma linha. Faltou altura: o zoom vira um botão e o analógico só aparece sob o dedo.
 const alto = { esquerda: 0, direita: 0 }; // quanto quem mostra a página em um iframe cobre no alto de cada lado
 function arrumar() {
-  const bar = $('#bar'), n = bar.children.length; bar.classList.remove('grade'); if (!bar.offsetHeight) return; // interface escondida
-  if (bar.offsetHeight > bar.firstElementChild.offsetHeight * 1.5) { bar.style.setProperty('--colunas', n < 5 ? 2 : n < 7 ? 3 : 4); bar.classList.add('grade'); } // linhas parelhas, sem botão sozinho
+  const bar = $('#bar'), todos = [...bar.querySelectorAll('button')], n = todos.length; bar.classList.remove('grade'); if (!bar.offsetHeight) return; // interface escondida
+  if (todos.at(-1).offsetTop > todos[0].offsetTop + 4) { bar.style.setProperty('--colunas', n < 5 ? 2 : n < 7 ? 3 : 4); bar.classList.add('grade'); } // linhas parelhas, sem botão sozinho
   const b = bar.getBoundingClientRect(), pe = Math.max(innerHeight > 480 ? innerHeight - b.bottom + 94 : 0, innerHeight - b.top + 12), menu = $('#menu').getBoundingClientRect().bottom, livre = (topo) => innerHeight - pe - topo - 8, zoomLivre = livre(Math.max(alto.direita, menu));
   $('#hud').style.setProperty('--pe', `${pe}px`); $('#hud').style.setProperty('--zoom', `${Math.min(190, zoomLivre - 32)}px`); $('#zoombox').classList.toggle('curto', zoomLivre < 128); $('#zoombox').classList.toggle('sem', zoomLivre < 44); $('#stick').classList.toggle('curto', livre(Math.max(alto.esquerda, menu && 40)) < 116);
 }
@@ -114,16 +123,18 @@ function pick() {
 const KEY = coarse ? 'Toque' : 'E', label = () => { $('#prompt').textContent = !aim ? '' : aim.id === 'time' ? `${KEY}: mudar a hora do dia` : `${KEY}: ${target[aim.id] ? 'apagar' : 'acender'} ${aim.name}`.replace('acender TV', 'ligar TV').replace('apagar TV', 'desligar TV'); };
 const use = () => { if (aim) { toggle(aim.id); label(); } };
 
+// só um dos dois recebe foco e leitor de tela: o menu ou o 3D. O estilo tira o menu da página quando ele termina de sumir
+const menu = (aberto) => { $('#start').classList.toggle('off', !aberto); $('#start').inert = !aberto; canvas.inert = aberto; };
 function setupInput() {
   const pt = new Map(); // dedos na tela
-  const enter = () => { playing = true; $('#start').classList.add('off'); $('#hud').hidden = false; canvas.focus(); try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sem captura: arrastar para olhar */ } };
-  const leave = () => { playing = false; keys.clear(); zoomKey = 0; pt.clear(); stickEnd(); $('#hud').hidden = true; $('#start').classList.remove('off'); $('#enter').textContent = 'Continuar'; };
+  const enter = () => { playing = true; menu(false); $('#hud').hidden = false; canvas.focus(); try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sem captura: arrastar para olhar */ } };
+  const leave = () => { playing = false; keys.clear(); zoomKey = 0; pt.clear(); stickEnd(); $('#hud').hidden = true; $('#enter').textContent = 'Continuar'; if (need === 'ok' && !/continuar para/i.test(status.textContent)) status.textContent = convite(); menu(true); $('#enter').focus(); };
   $('#enter').onclick = enter; $('#menu').onclick = leave;
   addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && playing && !document.pointerLockElement) return leave(); if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
+    if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.closest?.('button'))) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
     const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
-    if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyH') $('#hud').hidden = !$('#hud').hidden; const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
+    if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyH') { $('#hud').hidden = !$('#hud').hidden; if ($('#hud').hidden) canvas.focus(); else arrumar(); } const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
@@ -189,7 +200,7 @@ function lower() { autoLevel = below(level); rememberAuto(autoLevel); toast(`Qua
 function crashed(id) { const low = below(id); rememberAuto(low); setChoice('auto'); picked = 'auto'; session.set('aviso', `A qualidade ${LEVELS[id].name} não coube neste aparelho, então voltei para a automática.`); }
 function lost(e) {
   e.preventDefault(); ready = false; turn++; const n = Number(session.get('quedas') ?? 0) + 1; session.set('quedas', String(n)); session.set('montando', null); crashed(level);
-  if (n <= 3) location.reload(); else { $('#start').classList.remove('off'); status.textContent = 'A placa de vídeo parou de responder. Feche outras abas e recarregue a página.'; }
+  if (n <= 3) location.reload(); else { menu(true); status.textContent = 'A placa de vídeo parou de responder. Feche outras abas e recarregue a página.'; }
 }
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
@@ -204,9 +215,10 @@ function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; 
   if (need === 'ok') return; if (!loader.ready(need)) { if (!loader.error) status.textContent = `Carregando a iluminação… ${Math.round(100 * loader.progress(need))}%`; return; }
   entrar();
 }
+const convite = () => `${matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique'} em ${entered ? 'Continuar' : 'Entrar'} para explorar ${feminino(casa.tipo) ? 'a' : 'o'} ${casa.tipo}.`;
 function entrar(extra = velha ? 'A luz é de antes da última mudança na planta: rode "npm run bake" para atualizar. ' : '') {
   need = 'ok'; session.set('montando', null); if (!entered) { R.skipFade(); const t = performance.now(); for (let i = 0; i < 96 && performance.now() - t < 400; i++) R.stepEnv(st); }
-  const note = session.get('aviso'); session.set('aviso', null); status.textContent = `${note ? `${note} ` : ''}${extra}${matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique'} em ${entered ? 'Continuar' : 'Entrar'} para andar ${/(a|gem)$/.test(casa.tipo) ? 'pela' : 'pelo'} ${casa.tipo}.`; $('#enter').hidden = false;
+  const note = session.get('aviso'); session.set('aviso', null); status.textContent = `${note ? `${note} ` : ''}${extra}${convite()}`; $('#enter').hidden = false;
 }
 function frame(t) {
   requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } R.resize(...dims(), scaleNow()); if (!R.cabe) { last = t; return; }
@@ -222,7 +234,7 @@ async function abrir(id) {
   casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
   Object.assign(target, initial()); Object.assign(cur, off()); st.G = new Float32Array(casa.grupos * 3); st.E = new Float32Array(casa.grupos * 3);
   const s = casa.inicio; cam.p = [s.em[0], eyeH, s.em[1]]; cam.yaw = Math.PI - (s.giro ?? 180) * Math.PI / 180; cam.pitch = (s.inclina ?? -6) * Math.PI / 180;
-  document.title = `${casa.nome} 3D`; $('#start h1').textContent = casa.nome;
+  document.title = `${casa.nome} 3D`; canvas.setAttribute('aria-label', `${casa.nome}, 3D navegável`); $('#start h1').textContent = casa.nome;
 }
 async function boot() {
   if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador é antigo demais. Atualize-o para abrir esta página.');
@@ -230,7 +242,7 @@ async function boot() {
   const was = session.get('montando'); if (LEVELS[was] && was !== ORDER.at(-1)) crashed(was); session.set('montando', null);
   addEventListener('pagehide', () => session.set('montando', null)); canvas.addEventListener('webglcontextlost', lost);
   for (const r of document.querySelectorAll('#quality input')) r.onchange = () => { if (index) change(r.value); else { picked = r.value; setChoice(picked); } }; showQuality();
-  await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
+  menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
   window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },

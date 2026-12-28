@@ -287,7 +287,7 @@ export function montar(el, ctx) {
     const ponto = `${l.lat},${l.lon}`, nome = criar('h3', { texto: l.nome, tabindex: '-1' }); botaoRotina = criar('button', { type: 'button', classe: 'largo', 'data-rotina': l.id, aoClicar: () => { const tem = estado.rotina.includes(l.id); ctx.mudar({ rotina: tem ? estado.rotina.filter((i) => i !== l.id) : [...estado.rotina, l.id] }); } });
     ficha.replaceChildren(
       criar('div', { classe: 'topo-ficha' }, criar('div', {}, nome, criar('p', { classe: 'fraco', texto: descricao.get(l.id) })), criar('button', { type: 'button', classe: 'discreto', 'aria-label': 'Fechar a ficha', title: 'Fechar', aoClicar: () => { const volta = itens.get(l.id).b; largar(); reenquadrar(); volta.focus({ preventScroll: true }); } }, icone(FECHAR))),
-      criar('p', { classe: 'distancia' }, criar('strong', { texto: `${emMin(l)} a pé` }), criar('span', { texto: `${l.metros} m de caminhada` })), botaoRotina, dados,
+      criar('p', { classe: 'distancia' }, criar('strong', { texto: `aprox. ${emMin(l)} a pé` }), criar('span', { texto: `${l.metros} m de caminhada` })), botaoRotina, dados,
       criar('div', { classe: 'links' }, fora(`https://www.google.com/maps/dir/?api=1&origin=${lat},${lon}&destination=${ponto}&travelmode=walking`, 'Rota no Google Maps', { classe: 'botao', 'data-google': 'rota' }), fora(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ponto}`, 'Ver a rua', { classe: 'botao', 'data-google': 'rua' })));
     ficha.hidden = false; return nome;
   }

@@ -15,7 +15,7 @@ export function criarTour(el, planta, { aoSair } = {}) {
         const tela = d.querySelector('#c'); tela.requestPointerLock = null;
         const estilo = d.createElement('style'); estilo.textContent = '#start.off,#menu,#info{display:none!important}#bar button{min-height:44px;min-width:44px}'; d.head.append(estilo);
         w.addEventListener('keydown', (e) => { if (e.code === 'Escape') { e.stopImmediatePropagation(); parent.focus(); aoSair?.(); } }, true);
-        casa = w.casa; d.querySelector('#enter').click(); casa.paused = parado; casa.reservar(...alto); veu.classList.add('fora'); return true;
+        casa = w.casa; quadro.title = `${casa.dados.nome} em 3D`; d.querySelector('#enter').click(); casa.paused = parado; casa.reservar(...alto); veu.classList.add('fora'); return true;
       }
       await espera(120);
     }

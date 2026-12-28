@@ -11,8 +11,8 @@ Uma meta só está cumprida com a prova ao lado. `node tools/conferir-visita.mjs
 | Meta | Cumprida quando | Prova |
 | --- | --- | --- |
 | V1 Abre | as três abas abrem sem erro na página e nada é pedido a outro site | conferidor |
-| V2 Apartamento | cada botão de cômodo leva a câmera para dentro daquele cômodo, em chão livre | conferidor |
-| V3 Prédio | cada área tem ficha dizendo o que será entregue e o que é ilustrativo; toda área com 3D abre navegável | conferidor |
+| V2 Apartamento | cada botão de cômodo leva a câmera para dentro daquele cômodo, em chão livre, também no enquadramento para tela em pé | conferidor |
+| V3 Prédio | cada área tem ficha dizendo o que será entregue e o que é ilustrativo; toda área com 3D abre navegável e amplia; + e − andam um passo a partir do valor mostrado | conferidor |
 | V4 Dados do bairro | toda rota sai do endereço, chega ao lugar, segue ruas (90% do trajeto a até 25 m de uma), bate com a distância mostrada (até 3% ou 15 m) e termina no ponto que vai para o Google (até 3 m) | conferidor |
 | V5 Bairro | filtrar e escolher qualquer lugar mostra distância, minutos e links do Google Maps com as coordenadas certas | conferidor |
 | V6 Contato | o que a pessoa marcou aparece na mensagem; nada é enviado sem ela abrir o WhatsApp | conferidor |
@@ -54,15 +54,19 @@ Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vê
 | --- | --- |
 | Base | `[data-aba=apartamento\|predio\|bairro]`, `[data-painel=…]`, `[data-contato]` |
 | Apartamento | `[data-comodo=<id>]`; o 3D fica no `iframe` do painel |
-| Prédio | `[data-area=<id>]` seleciona; `[data-ficha]` é a ficha; `[data-interesse=<id>]` marca (`aria-pressed`); `[data-tres-d=<id>]` abre o 3D; `[data-fechar-3d]` fecha; `[data-andar]` é um `input` com o andar |
+| Prédio | `[data-area=<id>]` seleciona; `[data-ficha]` é a ficha; `[data-interesse=<id>]` marca (`aria-pressed`); `[data-tres-d=<id>]` abre o 3D; `[data-fechar-3d]` fecha; `[data-ampliar]` amplia e reduz; `[data-andar]` é um `input` com o andar |
 | Bairro | `[data-tipo=<tipo>]` filtra (`aria-pressed`); `[data-lugar=<id>]` na lista; `[data-ficha]`; `[data-rotina=<id>]` marca (`aria-pressed`); `a[data-google=rota]` e `a[data-google=rua]` |
 | Contato | `textarea#mensagem`, `a#enviar` |
 
 ### Dados
 
-- `<id>.json`: `nome`, `endereco`, `aviso`, `planta`, `telefone` (vazio no protótipo), `resumo` (lista de `{ rotulo, valor }`), `comodos` (lista de `{ id, nome, comodo, em, giro, inclina }`, em que `comodo` é o id na planta).
+- `<id>.json`: `nome`, `endereco`, `aviso`, `planta`, `telefone` (vazio no protótipo), `resumo` (lista de `{ rotulo, valor }`), `comodos` (lista de `{ id, nome, comodo, em, giro, inclina }`, em que `comodo` é o id na planta). `retrato` é opcional: outro `{ em, giro, inclina }`, usado quando a tela está em pé.
 - `<id>-predio.json`: `andares`, `areas` (lista de `{ id, nome, piso, texto, entrega: [], ilustrativo: [], planta?, entrada? }`; `entrada` é `{ em, giro }`).
 - `<id>-bairro.json`: gerado por `tools/bairro.mjs`. Metros a partir do endereço, `x` para o leste e `z` para o sul. `lat` e `lon` são o fim da rota, não o centro do terreno. `lugares`: `{ id, tipo, nome, lat, lon, em, metros, rota, horario?, site?, fone?, rede? }`.
+
+### Chegada na sala
+
+Em 27/12/2026 a vista de chegada passou de (1,95; 3,6), virada para a porta, para (−1,35; 4,0), virada para o sofá e a varanda. Entre dez enquadramentos em pé e oito deitados, este mostra assento, luz natural e a passagem para a varanda em 320, 360, 390, 844 e 1366 px. A altura de 1,50 m quase não mudou o quadro, então ficou a de andar, 1,62 m. Falta mostrar as duas versões por cinco segundos a visitantes e registrar se identificam os ambientes.
 
 ### Visual
 
