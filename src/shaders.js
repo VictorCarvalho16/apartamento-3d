@@ -153,12 +153,16 @@ void main(){vec3 c=vec3(0);c+=texture(uT,vUV+vec2(-2,0)*uPx).rgb+texture(uT,vUV+
 export const LUM_FS = `#version 300 es
 precision highp float;out vec4 oC;uniform sampler2D uT;
 void main(){float s=0.,w=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 p=(vec2(x,y)+.5)/vec2(16,12);float k=1.-.6*length(p-.5);s+=k*log(dot(texture(uT,p).rgb,vec3(.2126,.7152,.0722))+1e-3);w+=k;}oC=vec4(exp(s/w));}`;
+// ajustes da imagem final. branco: quanto a câmera se adapta à cor da luz do cômodo (0 = nada, 1 = branco puro)
+export const IMAGEM = { branco: 0.5, contraste: 1.06, saturacao: 1.05 };
 export const POST_FS = `#version 300 es
-precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT,uBl,uLoc;uniform float uSeed;uniform float uAsp;
+precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT,uBl,uLoc;uniform float uSeed;uniform float uAsp;uniform vec3 uWB;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
 void main(){vec3 c=texture(uT,vUV).rgb;c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
  vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-.32*smoothstep(.25,1.15,length(q));
  float l=dot(texture(uLoc,vUV).rgb,vec3(.236,.795,.08));c*=pow(1.+l*l*l,-.24); // a região clara desce inteira, como em uma foto bem exposta: as dobras dentro dela mantêm o contraste
- c=aces(c*1.42);
+ c=aces(c*uWB*1.42);
+ float y=dot(c,vec3(.2126,.7152,.0722)),g=y>1e-4?.18*pow(y/.18,${IMAGEM.contraste.toFixed(3)})/y:1.;
+ c=clamp(mix(vec3(y),c,${IMAGEM.saturacao.toFixed(3)})*mix(g,1.,smoothstep(.5,1.,y)),0.,1.); // os claros ficam fora do contraste
  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));float n=h(gl_FragCoord.xy+uSeed)+h(gl_FragCoord.yx+uSeed+7.)-1.;c+=n*(1.6/255.);oC=vec4(c,1);}`;
