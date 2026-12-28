@@ -1,11 +1,11 @@
-// Texturas procedurais: geradas na GPU ao carregar (e em Canvas 2D para quadros e tela do monitor). Madeira, estofado e tapete vêm de fotos.
+// Texturas procedurais: geradas na GPU ao carregar (e em Canvas 2D para quadros e tela do monitor). Madeira, tecidos, toalha, couro e tapete vêm de fotos.
 // Cor guardada como fator relativo: 0.5 linear = 1x a tinta do objeto.
 import { LAYER, NUM_LAYERS } from './materials.js';
 import { program, FULL_VS } from './gl.js';
 
 // Fotos de materiais reais (Poly Haven, CC0), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
-const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta' }; let fotos = [], pedido = null;
+const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro' }; let fotos = [], pedido = null;
 const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 export const carregarFotos = () => (pedido ??= Promise.all(Object.entries(FOTOS).map(async ([l, n]) => { try { fotos.push([Number(l), ...await Promise.all([baixar(`${n}-cor`), baixar(`${n}-rel`)])]); } catch (e) { console.warn(`Sem a textura ${n}: ${e.message}`); } })));
 export const comFoto = (m) => (m.foto && fotos.some(([l]) => l === m.layer) ? { ...m, ...m.foto } : m);
@@ -39,7 +39,7 @@ vec2 cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float d=9.,id=0.;for(int y
 vec3 mat(vec2 u,out float h,out float r){
  h=0.;r=1.;vec3 c=vec3(1);
  if(uL==${LAYER.PLAIN}){h=.25*fb(u,vec2(48),4);r=1.+.12*fb(u,vec2(6),4);c*=1.+.02*fb(u,vec2(8),4);}
- else if(uL==${LAYER.PLASTER})h=.9*smoothstep(-.35,.5,fb(u,vec2(70),3)); // rolo de pintura: só grão fino, porque variação larga parece sujeira
+ else if(uL==${LAYER.PLASTER}||uL==${LAYER.COURO})h=.9*smoothstep(-.35,.5,fb(u,vec2(70),3)); // rolo de pintura: só grão fino, porque variação larga parece sujeira
  else if(uL==${LAYER.GRAIN}){
   float w=fb(u,vec2(1,4),2),w2=fb(u,vec2(3,14),3);
   float ring=.5+.5*sin(2.*PI*(u.y*11.+1.3*w+.14*w2));ring=pow(ring,1.6);
@@ -47,14 +47,14 @@ vec3 mat(vec2 u,out float h,out float r){
   float po=smoothstep(.32,.62,pn(u*vec2(38,330)+.5,vec2(38,330)))*(.35+.65*ring);
   float v=.9+.2*ring+.13*fi+.08*f2+.16*w-.34*po;
   c=pow(vec3(max(v,.05)),vec3(.85,1.05,1.3));h=.22*f2+.25*fi-.9*po;r=1.05-.14*ring+.25*po;}
- else if(uL==${LAYER.COTTON}){float n=128.;vec2 p=u*n;p+=.25*vec2(pn(u*vec2(20,90),vec2(20,90)),pn(u*vec2(90,20),vec2(90,20)));
+ else if(uL==${LAYER.COTTON}||uL==${LAYER.PERCAL}||uL==${LAYER.LINHO}){float n=128.;vec2 p=u*n;p+=.25*vec2(pn(u*vec2(20,90),vec2(20,90)),pn(u*vec2(90,20),vec2(90,20)));
   float ch=mod(floor(p.x)+floor(p.y),2.);vec2 f=fract(p)-.5;float a=cos(f.x*PI)*(.6+.4*cos(f.y*PI)),b=cos(f.y*PI)*(.6+.4*cos(f.x*PI));float t=mix(a,b,ch);
   float sl=pn(u*vec2(6,128),vec2(6,128))*.5+pn(u*vec2(128,6),vec2(128,6))*.5;
   h=.7*t+.35*sl+.6*fb(u,vec2(5),3);c*=.86+.2*t+.09*sl;}
  else if(uL==${LAYER.KNIT}){float n=20.;vec2 p=u*vec2(n,n*1.5);float cx=fract(p.x)-.5;float s=sign(cx);float y=fract(p.y+abs(cx)*1.5);
   float strand=pow(max(0.,sin(y*PI)),.7)*pow(max(0.,sin(abs(cx)*2.*PI)),.6);float fz=fb(u,vec2(120),2);
   h=5.*strand+.5*fz;c*=.42+.68*strand+.16*fz;}
- else if(uL==${LAYER.RUG}||uL==${LAYER.FELPA}){vec2 a=cell(u+.006*vec2(pn(u*24.,vec2(24)),pn(u*24.+.5,vec2(24))),46.);float t=1.-smoothstep(0.,.75,a.x);float fz=fb(u,vec2(150),2);
+ else if(uL==${LAYER.RUG}||uL==${LAYER.FELPA}||uL==${LAYER.TERRA}){vec2 a=cell(u+.006*vec2(pn(u*24.,vec2(24)),pn(u*24.+.5,vec2(24))),46.);float t=1.-smoothstep(0.,.75,a.x);float fz=fb(u,vec2(150),2);
   h=3.4*t+.7*fz;c*=(.5+.55*t+.2*fz)*(.85+.3*a.y);c*=mix(vec3(1.02,1,.97),vec3(.95,.97,1.02),a.y);}
  else if(uL==${LAYER.UPHOL}){float n=84.;vec2 p=u*n+.35*vec2(pn(u*vec2(12,60),vec2(12,60)),pn(u*vec2(60,12),vec2(60,12)));vec2 i=mod(floor(p),n),f=fract(p)-.5;float ch=mod(i.x+i.y,2.);
   float t=mix(cos(f.x*PI)*(.55+.45*cos(f.y*PI)),cos(f.y*PI)*(.55+.45*cos(f.x*PI)),ch);float id=mix(hs(vec2(i.x,floor(i.y/3.))),hs(vec2(floor(i.x/3.)+300.,i.y)),ch);
