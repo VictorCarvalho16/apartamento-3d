@@ -1,7 +1,7 @@
 // Peças do quarto: cama, criado-mudo, guarda-roupa, painel ripado, TV, rack, ar-condicionado e miudezas.
 import { T, V, noise2, fbm, smooth, lerp } from '../geometry.js';
 import { M } from '../materials.js';
-import { C, ridge, pillow } from '../parts.js';
+import { C, ridge, pillow, soft } from '../parts.js';
 import { peca, medida, numero, cor, liga, interno } from './campos.js';
 
 const tom = (c, de, para) => c.map((v, i) => Math.min(1, v * para[i] / de[i])); // variação de uma cor, canal por canal
@@ -19,14 +19,15 @@ function drape({ hw, zf, top }, a, z, lift, { hem = 1, flare = 1, barra = 0.016 
   // rugas do topo: cristas alongadas + volume macio
   const wx = a * 2.1 + 0.6 * fbm(a * 1.7, z * 1.7, 2, 31), wz = z * 1.5 + 0.6 * fbm(a * 1.5, z * 1.5, 2, 47);
   const rid = ridge(noise2(wx * 1.4 + wz * 0.8, wz * 1.0 - wx * 0.3, 5) * 1.6), rid2 = ridge(noise2(wx * 2.4 - wz * 1.3, wz * 2.0, 9) * 1.7);
-  const bump = 0.014 * rid + 0.006 * rid2 + 0.02 * fbm(a * 2.2, z * 2.2, 3, 3) + 0.006, curl = barra * Math.pow(1 - Math.min(1, Math.max(hem, 0) / 0.035), 2);
+  const vinco = ridge(noise2(a * 1.5 - z * 0.9 + 0.35 * noise2(a * 2, z * 2, 61), z * 2.3 + a * 0.7, 53) * 1.5); // dobras compridas, de quem puxou a borda
+  const bump = 0.014 * rid + 0.006 * rid2 + 0.016 * vinco + 0.022 * fbm(a * 2.2, z * 2.2, 3, 3) + 0.004, curl = barra * Math.pow(1 - Math.min(1, Math.max(hem, 0) / 0.035), 2);
   if (d <= 0) return [a, top + lift + bump - curl, z - Z0];
   const ux = da / d0, uz = db / d0, ang = Math.atan2(db, da), s = az + ang * 0.35 + (sg > 0 ? 0 : 7.3) + (db > 0 ? W - ax : 0);
   const arc = R * Math.PI / 2, th = Math.min(d, arc) / R, hang = Math.max(0, d - arc);
   let out = R * Math.sin(th), down = R * (1 - Math.cos(th)) + hang;
   const g = smooth(0.0, 0.3, hang) * flare, fold = 0.5 + 0.5 * Math.sin(s * 21 + 3 * noise2(s * 2.3, 0.3, 77)) * (0.55 + 0.6 * noise2(s * 1.7, 4.1, 13));
-  out += g * (0.012 + 0.05 * fold * fold) + 0.006 * g * noise2(s * 9, hang * 7, 21) + bump * 0.5 * (1 - g) - curl * Math.sin(th);
-  down -= (bump - curl) * Math.cos(th);
+  out += g * (0.01 + 0.058 * fold * fold * fold) + 0.006 * g * noise2(s * 9, hang * 7, 21) + bump * 0.5 * (1 - g) - curl * Math.sin(th);
+  down -= (bump - curl) * Math.cos(th) + 0.016 * g * (fold - 0.5) * flare; // a barra sobe e desce com as quedas
   return [sg * (ax + ux * out), Math.max(0.03, top + lift - down), az + uz * out - Z0];
 }
 
@@ -45,7 +46,9 @@ const cama = peca('Cama', 'Quarto', {
     // cabeceira estofada em gomos
     b.box([-hc, 0.12, 0.005], [hc, ht - 0.015, 0.06], M.uphol, tom(p.cabeceira, [0.4, 0.335, 0.265], [0.36, 0.3, 0.235]), { r: 0.012 });
     const n = Math.max(3, Math.round(hc * 2 / 0.2325)), w = hc * 2 / n;
-    for (let i = 0; i < n; i++) b.box([-hc + i * w + 0.001, 0.12, 0.04], [-hc + (i + 1) * w - 0.001, ht, 0.115], M.uphol, p.cabeceira, { r: 0.034, k: 4, grain: 1 });
+    for (let i = 0; i < n; i++) soft(b, [-hc + i * w + 0.002, 0.12, 0.03], [-hc + (i + 1) * w - 0.002, ht - 0.006, 0.103], 0.032, M.uphol, p.cabeceira, [0.001, 0.006, 0.014], 10, {
+      vivo: [2, 1], jeito: ([x, y, z], [u, v, e]) => [x, y, z + (e > 0 ? 0.006 * (1 - u * u) * noise2(v * 2.4 + i * 3.1, i * 1.7, 83) : 0)], // cada gomo com o enchimento de um jeito
+    });
     // base box, pés e colchão
     b.box([-hw + 0.005, 0.12, 0.115], [hw - 0.005, y - 0.26, L - 0.01], M.uphol, p.base, { r: 0.015, k: 2 });
     tubinhos(b, hw < 0.6 ? [-hw + 0.1, hw - 0.1] : [-hw + 0.1, 0, hw - 0.1], [0.25, L - 0.18], [[0.02, 0.014], [0.028, 0.12]], M.wood, p.pes, 14);
@@ -71,10 +74,22 @@ const cama = peca('Cama', 'Quarto', {
     }
     // travesseiros: duas colunas de casal para cima, uma no solteiro
     const par = hw >= 0.64, W = par ? hw - 0.09 : Math.min(0.7, 2 * hw - 0.14), x = W / 2;
-    const trav = (w, h, t, mat, tint, seed, em, ry, rx, rz) => pillow(b, w, h, t, mat, tint, seed, [T.move(em[0], y + em[1], em[2]), T.rotY(ry), T.rotX(rx), T.rotZ(rz)]);
-    trav(W, 0.48, 0.19, M.cotton, p.lencol, 3, [par ? -x - 0.04 : 0, 0.215, 0.27], 0.03, -0.42, 0); if (par) trav(W, 0.48, 0.19, M.cotton, p.lencol, 11, [x + 0.04, 0.215, 0.27], -0.05, -0.42, 0);
-    trav(W - 0.04, 0.45, 0.17, M.cotton, p.travesseiros, 23, [par ? -x - 0.01 : 0.01, 0.189, 0.445], 0.1, -0.62, 0.03); if (par) trav(W - 0.04, 0.45, 0.17, M.cotton, p.travesseiros, 37, [x + 0.02, 0.193, 0.44], -0.07, -0.6, -0.04);
-    if (p.almofada) trav(0.5, 0.3, 0.14, M.uphol, p.corAlmofada, 51, [0.03, 0.135, 0.625], 0.06, -0.66, 0.05);
+    // apoios: o que passaria para dentro do colchão, da cabeceira ou de outro travesseiro se achata ali, sem atravessar
+    const liso = (d, k = 0.01) => (d >= k ? d : d <= -k ? 0 : (d + k) ** 2 / (4 * k));
+    const colchao = ([px, py, pz]) => { const d = py - y - 0.002, q = liso(d); return [px, y + 0.002 + q, pz + 0.3 * (q - d) * (pz > 0.3 ? 1 : 0)]; }; // o que o peso achata sai um pouco para a frente
+    const cabeceira = ([px, py, pz]) => [px, py, 0.125 + liso(pz - 0.125)];
+    const trav = (w, h, t, tint, seed, em, ry, rx, rz, apoios, mat = M.cotton) => {
+      const poe = [T.move(em[0], y + em[1], em[2]), T.rotY(ry), T.rotX(rx), T.rotZ(rz)], tira = [T.move(-em[0], -y - em[1], -em[2]), T.rotY(-ry), T.rotX(-rx), T.rotZ(-rz)];
+      const face = pillow(b, w, h, t, mat, tint, seed, [colchao, ...apoios, ...poe], mat === M.cotton ? { desigual: 0.16, vinco: 2 } : { desigual: 0.1 });
+      return (p0) => { // encostar neste travesseiro: quem chega de trás é empurrado para a frente da face
+        const l = tira.reduce((q, f) => f(q), p0), f = face(l[0], l[1]); if (!f) return p0;
+        const d = l[2] - f[0] - 0.007; if (d >= 0.01 || d < -0.16) return p0;
+        l[2] += (liso(d) - d) * f[1]; return poe.reduceRight((q, g) => g(q), l);
+      };
+    };
+    const atras = [trav(W, 0.48, 0.21, p.lencol, 3, [par ? -x - 0.04 : 0, 0.215, 0.27], 0.03, -0.42, 0, [cabeceira])]; if (par) atras.push(trav(W, 0.48, 0.2, p.lencol, 11, [x + 0.04, 0.215, 0.27], -0.05, -0.42, 0, [cabeceira]));
+    const frente = [trav(W - 0.04, 0.45, 0.195, p.travesseiros, 23, [par ? -x - 0.01 : 0.01, 0.189, 0.47], 0.1, -0.62, 0.03, atras)]; if (par) frente.push(trav(W - 0.04, 0.45, 0.185, p.travesseiros, 37, [x + 0.02, 0.193, 0.462], -0.07, -0.6, -0.04, atras));
+    if (p.almofada) trav(0.5, 0.3, 0.14, p.corAlmofada, 51, [0.03, 0.14, 0.615], 0.06, -0.66, 0.05, frente, M.uphol);
   },
 });
 

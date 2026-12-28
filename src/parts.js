@@ -13,22 +13,38 @@ export const C = {
 
 export const ridge = (n) => Math.pow(1 - Math.min(1, Math.sqrt(n * n + 0.012)), 3); // crista suave, sem quina
 
-// Almofada em pé: o enchimento desce, a base assenta, a borda de cima cede e os cantos repuxam, cada um do seu jeito
-export function pillow(b, w, h, t, mat, tint, seed, fns) {
+// marcas de uso, diferentes em cada almofada: o assento afunda perto da frente; o encosto desce, com a barriga embaixo e a borda de cima cedida
+// pregas: o pano puxado pelo enchimento franze nos quatro cantos do assento (0 = liso)
+export const assentou = (s, fundo, pregas = 0) => { const dx = lerp(-0.3, 0.3, hash(s * 71)), dz = lerp(-0.35, 0.1, hash(s * 71 + 1)); return ([x, y, z], [a, c, e]) => { const t = (c + 1) / 2, m = (1 - a * a) * (1 - e * e); const u = 1 - Math.abs(a), w = 1 - Math.abs(e), leque = pregas ? pregas * t * Math.sin(Math.atan2(w, u) * 10 + 4 * noise2(a * 3 + s, e * 3, 19)) * Math.exp(-(u * u + w * w) * 7) : 0;
+    return [x, y - t * fundo * Math.exp(-((a - dx) ** 2 * 1.5 + (e - dz) ** 2 * 2)) + t * 0.007 * Math.max(0, m) * noise2(x * 4 + s, z * 4, 3) + leque, z]; }; };
+export const encostou = (s, frente, pregas = 0.006) => { const dx = lerp(-0.35, 0.35, hash(s * 53)), k = lerp(0.6, 1.2, hash(s * 53 + 1)); return ([x, y, z], [a, c, e]) => { const t = (c + 1) / 2, f = (e * frente + 1) / 2, m = Math.max(0, 1 - a * a); // vincos: o pano puxado pelo enchimento franze perto dos cantos, em leque
+    const u = 1 - Math.abs(a), v = 1 - Math.abs(c), leque = Math.sin(Math.atan2(v, u * 2) * 11 + 3 * noise2(a * 2 + s, c * 2, 8)) * Math.exp(-((u * 2.6) ** 2 + (v * 1.5) ** 2));
+    return [x + 0.006 * k * dx * t, y - 0.02 * k * t * t * Math.exp(-((a - dx) ** 2) * 3) * (0.4 + 0.6 * f), z + frente * f * (m * (0.03 * k * (1 - c * c) * (1 - t) - 0.016 * Math.exp(-((a - dx) ** 2 * 2 + (c - 0.3) ** 2 * 4)) + 0.007 * noise2(x * 4 + s, y * 4, 5)) + pregas * leque)]; }; };
+
+// Almofada em pé: o enchimento desce, a base assenta, a borda de cima cede e os cantos repuxam, cada um do seu jeito.
+// desigual: quanto o enchimento correu para um lado (0 = almofada recém-afofada); vinco: quanto o pano está amarrotado.
+// Devolve face(x, y) -> [z da face da frente, peso de 0 a 1 perto da borda] ou null fora do contorno, para outra peça encostar sem atravessar.
+export function pillow(b, w, h, t, mat, tint, seed, fns, { desigual = 0, vinco = 1 } = {}) {
   const q = (k) => hash(Math.imul(Math.round(seed) + 17, 2654435) ^ (k * 7907)), lado = [lerp(0.035, 0.085, q(1)), lerp(0.035, 0.085, q(2))], cede = lerp(0.085, 0.14, q(3)), pende = lerp(-0.022, 0.022, q(4)), mx = lerp(-0.3, 0.3, q(5)), my = lerp(0.05, 0.4, q(6));
   const borda = (a, c) => [(w / 2) * a * (1 - lado[a > 0 ? 1 : 0] * (1 - c * c) * a * a) + w * pende * (c + 1) / 2 * (1 - a * a * 0.4), (h / 2) * c * (1 - (c > 0 ? cede * (1 - a * a) : 0.055 - 0.02 * a * a) * c * c)]; // a base, amassada pelo peso, sobe um pouco
-  b.with(fns, () => {
-    for (const s of [1, -1]) b.surface((u, v) => {
-      const a = Math.sin((u - 0.5) * Math.PI), c = Math.sin((v - 0.5) * Math.PI), [x, y] = borda(a, c), m = c + 0.24 * (1 - c * c); // m: a barriga fica abaixo do meio
-      const e = Math.pow(Math.max(0, (1 - a * a * a * a) * (1 - m * m * m * m)), 0.55);
+  const lugar = (a, c, s) => { const [x, y] = borda(a, c), m = c + 0.24 * (1 - c * c); // m: a barriga fica abaixo do meio
+      const e = Math.pow(Math.max(0, (1 - a * a * a * a) * (1 - m * m * m * m)), 0.55) * (1 + desigual * ((q(12) > 0.5 ? a : -a) - 0.6 * c));
       let wr = 0.013 * fbm(x * 5 + seed, y * 5, 3, seed) + 0.009 * ridge(noise2(x * 5 + y * 3, y * 6 - x * 2, seed + 9) * 1.8);
       for (const i of [-1, 1]) for (const j of [-1, 1]) { const dx = w / 2 - i * x, dy = h / 2 - j * y, d = Math.hypot(dx, dy); wr += 0.0075 * Math.exp(-d / 0.085) * smooth(0.01, 0.06, d) * Math.sin(Math.atan2(dy, dx) * 10 + 9 * q(10 + i * 2 + j)); } // pregas que saem dos cantos
-      return [x, y, s * e * (t / 2 * (1 - 0.08 * c) + wr) * (1 - (s > 0 ? 0.2 : 0.06) * Math.exp(-((a - mx) ** 2 + (c - my) ** 2) * 3.2))];
-    }, 30, 22, mat, tint, { flip: s < 0, dens: 90, uv: (u, v) => [u * w, v * h] });
+      return [x, y, s * e * (t / 2 * (1 - 0.08 * c) + wr * vinco) * (1 - (s > 0 ? 0.2 : 0.06) * Math.exp(-((a - mx) ** 2 + (c - my) ** 2) * 3.2))];
+  };
+  b.with(fns, () => {
+    for (const s of [1, -1]) b.surface((u, v) => lugar(Math.sin((u - 0.5) * Math.PI), Math.sin((v - 0.5) * Math.PI), s), 30, 22, mat, tint, { flip: s < 0, dens: 90, uv: (u, v) => [u * w, v * h] });
     if (mat === M.knit) return; // costura em volta
     const volta = Array.from({ length: 45 }, (_, i) => { const k = i / 44 * 4, l = Math.min(3, Math.floor(k)), g = Math.sin((k - l - 0.5) * Math.PI); return [[g, -1], [1, g], [-g, 1], [-1, -g]][l]; });
     b.tube(volta.map(([a, c]) => [...borda(a, c), 0]), 0.0032, 4, mat, V.mul(tint, 0.92), { dens: 25, fora: volta.map(([a, c]) => V.norm([a ** 5, c ** 5, 0])) });
   });
+  return (x, y) => { // acha (a, c) a partir de (x, y): o contorno é quase um retângulo, poucas voltas bastam
+    let a = 2 * x / w, c = 2 * y / h; const preso = (k) => Math.min(1, Math.max(-1, k));
+    for (let i = 0; i < 8; i++) { const [bx, by] = borda(preso(a), preso(c)); a += 2 * (x - bx) / w; c += 2 * (y - by) / h; }
+    const resta = 1 - Math.max(Math.abs(a), Math.abs(c));
+    return resta > 0 ? [lugar(a, c, 1)[2], smooth(0, 0.12, resta)] : null;
+  };
 }
 
 export function book(b, w, h, t, col, fns) { // deitado: w(x) h(z) t(y)
