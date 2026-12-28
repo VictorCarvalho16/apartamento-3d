@@ -1,7 +1,7 @@
 // Sala de estar: sofá, manta, mesas de centro, poltrona, rack suspenso, estante e enfeites.
-import { T, V, noise2, smooth, lerp, hash } from '../geometry.js';
+import { T, V, noise2, smooth, lerp } from '../geometry.js';
 import { M } from '../materials.js';
-import { C, subdivBox, soft } from '../parts.js';
+import { C, subdivBox, soft, assentou, encostou } from '../parts.js';
 import { peca, medida, numero, cor, liga, opcao, material } from './campos.js';
 
 const TECIDOS = ['uphol', 'cotton', 'knit'];
@@ -12,11 +12,6 @@ function assentos({ largura, chaise, larguraChaise }) { // divisões entre as al
   const a = -largura / 2 + 0.205, c = largura / 2 - 0.205, fim = chaise ? c - Math.min(larguraChaise, (c - a) / 2) : c, n = Math.max(1, Math.round((fim - a) / 0.9));
   const div = Array.from({ length: n + 1 }, (_, i) => lerp(a, fim, i / n)); if (chaise) div.push(c); return div;
 }
-// marcas de uso, diferentes em cada almofada: o assento afunda perto da frente; o encosto desce, com a barriga embaixo e a borda de cima cedida
-const assentou = (s, fundo) => { const dx = lerp(-0.3, 0.3, hash(s * 71)), dz = lerp(-0.35, 0.1, hash(s * 71 + 1)); return ([x, y, z], [a, c, e]) => { const t = (c + 1) / 2, m = (1 - a * a) * (1 - e * e); return [x, y - t * fundo * Math.exp(-((a - dx) ** 2 * 1.5 + (e - dz) ** 2 * 2)) + t * 0.007 * Math.max(0, m) * noise2(x * 4 + s, z * 4, 3), z]; }; };
-const encostou = (s, frente) => { const dx = lerp(-0.35, 0.35, hash(s * 53)), k = lerp(0.6, 1.2, hash(s * 53 + 1)); return ([x, y, z], [a, c, e]) => { const t = (c + 1) / 2, f = (e * frente + 1) / 2, m = Math.max(0, 1 - a * a); // vincos: o pano puxado pelo enchimento franze perto dos cantos, em leque
-    const u = 1 - Math.abs(a), v = 1 - Math.abs(c), leque = Math.sin(Math.atan2(v, u * 2) * 11 + 3 * noise2(a * 2 + s, c * 2, 8)) * Math.exp(-((u * 2.6) ** 2 + (v * 1.5) ** 2));
-    return [x + 0.006 * k * dx * t, y - 0.02 * k * t * t * Math.exp(-((a - dx) ** 2) * 3) * (0.4 + 0.6 * f), z + frente * f * (m * (0.03 * k * (1 - c * c) * (1 - t) - 0.016 * Math.exp(-((a - dx) ** 2 * 2 + (c - 0.3) ** 2 * 4)) + 0.007 * noise2(x * 4 + s, y * 4, 5)) + 0.006 * leque)]; }; };
 const pontaChaise = (p) => -SOFA_FOLGA - Math.max(p.comprimentoChaise, p.profundidade + 0.25);
 const sofa = peca('Sofá', 'Sala', {
   frente: 'norte',
@@ -92,8 +87,8 @@ const poltrona = peca('Poltrona', 'Sala', {
       b.box([s * x - 0.03, 0.55 + y, t], [s * x + 0.03, 0.575 + y, f], M.wood, W, { r: 0.01, k: 3, grain: 2 }); b.box([s * x - 0.012, 0.25 + y, t + 0.05], [s * x + 0.012, 0.29 + y, f - 0.05], M.wood, W, { r: 0.004, grain: 2 });
     }
     for (const z of [t + 0.07, f - 0.08]) b.box([-x, 0.25 + y, z - 0.015], [x, 0.29 + y, z + 0.015], M.wood, W, { r: 0.004 });
-    b.with([T.move(0, 0.29 + y, 0), T.rotX(-0.07)], () => soft(b, [0.03 - x, 0, t + 0.08], [x - 0.03, 0.14, f - 0.03], 0.05, p.tecido, c, [0, 0.03, 0.01], 14, { jeito: assentou(b.seed, 0.012), vivo: [1, 1] }));
-    b.with([T.move(0, 0.4 + y, t + 0.09), T.rotX(-0.28)], () => soft(b, [0.03 - x, 0, -0.08], [x - 0.03, 0.52, 0.06], 0.05, p.tecido, c, [0, 0.01, 0.035], 14, { jeito: encostou(b.seed + 1, 1), vivo: [2, 1] }));
+    b.with([T.move(0, 0.29 + y, 0), T.rotX(-0.07)], () => soft(b, [0.03 - x, 0, t + 0.08], [x - 0.03, 0.14, f - 0.03], 0.065, p.tecido, c, [0.006, 0.03, 0.014], 16, { jeito: assentou(b.seed, 0.026, 0.006), vivo: [1, 1] }));
+    b.with([T.move(0, 0.4 + y, t + 0.09), T.rotX(-0.28)], () => soft(b, [0.034 - x, 0, -0.08], [x - 0.034, 0.52, 0.06], 0.064, p.tecido, c, [0.003, 0.016, 0.05], 18, { jeito: encostou(b.seed + 1, 1, 0.012), vivo: [2, 1] }));
   },
 });
 

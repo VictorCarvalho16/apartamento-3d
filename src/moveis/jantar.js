@@ -1,7 +1,7 @@
 // Jantar e entrada: mesa, cadeiras e fruteira; banco, cabideiro, bolsa e sapatos.
 import { T, V, smooth, lerp } from '../geometry.js';
 import { M } from '../materials.js';
-import { subdivBox, soft, spline, loft } from '../parts.js';
+import { subdivBox, soft, spline, loft, assentou } from '../parts.js';
 import { peca, medida, numero, cor, liga } from './campos.js';
 
 const mesa = peca('Mesa de jantar', 'Jantar', {
@@ -29,7 +29,10 @@ const cadeira = peca('Cadeira de jantar', 'Jantar', {
       const q = sheet(u, v), c = (x) => Math.min(1, Math.max(0, x)), h = 0.01, n = V.norm(V.cross(V.sub(sheet(c(u + h), v), sheet(c(u - h), v)), V.sub(sheet(u, c(v + h)), sheet(u, c(v - h)))));
       return V.add(q, V.mul(n, side * 0.0045 * Math.min(1, 14 * Math.min(u, 1 - u, v, 1 - v)) ** 0.5));
     }, 18, 26, M.shell, p.casca, { dens: 60, eps: 4e-3, flip: side < 0 });
-    soft(b, [-0.18, 0.447, -0.13], [0.18, 0.478, 0.17], 0.013, M.uphol, p.assento, [0, 0.012, 0], 8);
+    const gasto = assentou(b.seed, 0.009, 0.003), torta = (b.rnd() - 0.5) * 0.11, dx = (b.rnd() - 0.5) * 0.01; // cada cadeira com a almofada num lugar
+    b.with([T.move(dx, 0, 0.02), T.rotY(torta), T.move(0, 0, -0.02)], () => soft(b, [-0.18, 0.447, -0.13], [0.18, 0.477, 0.17], 0.0148, M.uphol, p.assento, [0.007, 0.01, 0.007], 12, {
+      vivo: [1, 1], jeito: (m, q) => { const [x, y, z] = gasto(m, q); return [x, y + 0.016 * (x / 0.18) ** 4, z]; }, // as bordas sobem com a casca
+    }));
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.tube([[sx * 0.1, 0.43, sz * 0.09 - 0.01], [sx * 0.16, 0.22, sz * 0.145 - 0.01], [sx * 0.215, 0, sz * 0.2 - 0.01]], (t) => 0.014 - 0.005 * t, 9, M.wood, p.madeira);
     for (const sz of [-1, 1]) b.tube([[-0.13, 0.33, sz * 0.115 - 0.01], [0.13, 0.33, sz * 0.115 - 0.01]], 0.005, 6, M.matte, p.metal);
   },
@@ -55,7 +58,8 @@ const banco = peca('Banco de entrada', 'Entrada', {
     const x1 = p.largura / 2, x0 = -x1, zf = -p.profundidade, zb = -0.016, h = p.altura, W = p.madeira, o = { r: 0.003, k: 1 }; // zb: folga do rodapé
     b.box([x0, h - 0.03, zf], [x1, h, zb], M.wood, W, o); if (p.prateleira) b.box([x0, 0.14, zf + 0.02], [x1, 0.16, zb], M.wood, W, o);
     for (const x of [x0, x1 - 0.03]) b.box([x, 0, zf], [x + 0.03, h - 0.03, zb], M.wood, W, { ...o, grain: 1 });
-    if (p.almofada) soft(b, [x0 + 0.03, h, zf + 0.01], [x1 - 0.03, h + 0.045, -0.05], 0.02, M.uphol, p.cor, [0, 0.01, 0], 10);
+    const gasto = assentou(b.seed, 0.016, 0.005);
+    if (p.almofada) soft(b, [x0 + 0.03, h, zf + 0.01], [x1 - 0.03, h + 0.043, -0.05], 0.021, M.uphol, p.cor, [0.005, 0.014, 0.012], 18, { vivo: [1, 1], jeito: (m, q) => { const [x, y, z] = gasto(m, q); return [x, Math.max(h, y), z]; } });
   },
 });
 

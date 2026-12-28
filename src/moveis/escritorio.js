@@ -1,7 +1,7 @@
 // Peças do escritório: mesa de trabalho, o que fica em cima e em volta dela, e a cadeira.
 import { T } from '../geometry.js';
 import { M } from '../materials.js';
-import { C, subdivBox } from '../parts.js';
+import { C, subdivBox, soft, assentou, encostou } from '../parts.js';
 import { peca, medida, numero, cor, liga, interno } from './campos.js';
 
 const escrivaninha = peca('Escrivaninha', 'Escritório', {
@@ -123,9 +123,13 @@ const cadeira = peca('Cadeira de escritório', 'Escritório', {
     b.with(T.move(0, sobe, 0), () => {
       b.box([-0.13, 0.4, -0.13], [0.13, 0.43, 0.13], M.plastic, bk, { r: 0.012 });
       // assento e encosto curvos
-      b.with((q) => [q[0], q[1] + 0.09 * q[0] * q[0] - (q[2] > 0.1 ? 0.5 * (q[2] - 0.1) ** 2 : 0), q[2]], () => subdivBox(b, [-0.25, 0.43, -0.23], [0.25, 0.505, 0.26], 0.034, M.uphol, p.tecido));
+      b.with((q) => [q[0], q[1] + 0.09 * q[0] * q[0] - (q[2] > 0.1 ? 0.5 * (q[2] - 0.1) ** 2 : 0), q[2]], () => {
+        const gasto = assentou(b.seed, 0.02, 0.006);
+        soft(b, [-0.248, 0.43, -0.228], [0.248, 0.498, 0.256], 0.033, M.uphol, p.tecido, [0.008, 0.016, 0.01], 18, { vivo: [1, 1], jeito: (m, q) => { const [x, y, z] = gasto(m, q); return [x, Math.max(0.43, y), z]; } });
+      });
       b.with([T.move(0, 0.62, -0.25), T.rotX(-0.13), (q) => [q[0], q[1], q[2] + 0.55 * q[0] * q[0] + 0.12 * (q[1] - 0.14) ** 2]], () => {
-        subdivBox(b, [-0.225, -0.02, -0.025], [0.225, 0.47, 0.035], 0.028, M.uphol, p.tecido); subdivBox(b, [-0.2, 0.02, -0.04], [0.2, 0.42, -0.022], 0.008, M.plastic, bk);
+        const gasto = encostou(b.seed + 1, 1, 0.01); // o estofado cresce para a frente; atrás fica a concha de plástico
+        soft(b, [-0.222, -0.018, -0.025], [0.222, 0.466, 0.033], 0.029, M.uphol, p.tecido, [0.008, 0.008, 0.02], 18, { vivo: [2, 1], jeito: (m, q) => { const [x, y, z] = gasto(m, q); return [x, y, Math.max(-0.025, z)]; } }); subdivBox(b, [-0.2, 0.02, -0.04], [0.2, 0.42, -0.022], 0.008, M.plastic, bk);
       });
       b.tube([[0, 0.415, -0.08], [0, 0.42, -0.24], [0, 0.46, -0.3], [0, 0.56, -0.312], [0, 0.72, -0.325]], 0.02, 10, M.metal, p.metal);
       if (p.bracos) for (const s of [-1, 1]) {
