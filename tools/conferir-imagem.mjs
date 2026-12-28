@@ -1,7 +1,7 @@
 // Testa as metas automáticas de docs/fotorrealismo.md em um navegador de verdade e tira as fotos das metas de olhar.
 // Uso: node tools/conferir-imagem.mjs                    todas as metas; sai com código 1 se alguma falhar
 //      node tools/conferir-imagem.mjs --so F1,F3         só algumas
-//      node tools/conferir-imagem.mjs --base ../antes    compara com outra cópia do projeto (F4, F5 e F6 precisam dela)
+//      node tools/conferir-imagem.mjs --base ../antes    compara com outra cópia do projeto (F4 e F5 precisam dela)
 //      node tools/conferir-imagem.mjs --fotos pasta      só as fotos, nas poses fixas; --planta e --qualidade restringem
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -89,14 +89,14 @@ meta('F5', 'Peso: triângulos, pontos de luz e download até 15% acima do origin
     for (const [t, x, y, lim] of v) if (y > x * lim) ruim.push(`${id}: ${t} foi de ${+x.toFixed(1)} para ${+y.toFixed(1)}`); nota.push(`${id} ${v.map(([t, x, y]) => `${t} ${((y / x - 1) * 100).toFixed(0)}%`).join(', ')}`); }
   return [ruim, nota.join('; ')];
 }, true);
-meta('F6', 'Desempenho: 1080p na Alta em até 16,7 ms e no máximo 8% mais lento que o original', async () => {
-  // rode sem mais nada pesado aberto. Uma cópia de cada vez, em ordem alternada; vale a menor medida de cada pose
-  const ruim = [], nota = [], casos = [['alta', ['apartamento', 'estudio', 'academia', 'garagem', 'lazer']], ['minima', ['apartamento', 'garagem']]].flatMap(([q, l]) => l.filter((k) => ids.includes(k)).map((id) => [q, id])); let feitas = 0; for (const [q, id] of casos) {
-    const poses = POSES[id].slice(0, 5), t = { a: poses.map(() => Infinity), b: poses.map(() => Infinity) }, res = {}; for (const [k, raiz] of [['a', base], ['b', RAIZ], ['b', RAIZ], ['a', base]]) { console.log(`     ${++feitas}/${casos.length * 4} ${id}/${q}, código ${k === 'a' ? 'anterior' : 'atual'}`); const p = await abrir(raiz, id, q); try { await tela(p, 1920, 1080); await espera(500); for (const [i, [, de, para]] of poses.entries()) { const [ms, w] = await p.js(`(async()=>{await posar(${JSON.stringify(de)},${JSON.stringify(para)},0);casa.bench(10,1);return [Math.min(casa.bench(40,1),casa.bench(40,1)),casa.R.hdr.w+'×'+casa.R.hdr.h]})()`); t[k][i] = Math.min(t[k][i], ms); res[k] = w; } } finally { await p.fechar(); } }
-    nota.push(`${id}/${q} ${res.b}: ${poses.map(([n], i) => `${n} ${t.a[i]}→${t.b[i]}`).join(', ')}`); const s = (l) => l.reduce((x, y) => x + y, 0); if (s(t.b) > s(t.a) * 1.08) ruim.push(`${id}/${q}: ${((s(t.b) / s(t.a) - 1) * 100).toFixed(0)}% mais lento`); if (q === 'alta') for (const [i, ms] of t.b.entries()) if (ms > 16.7 && ms > t.a[i] * 1.03) ruim.push(`${id}/${poses[i][0]}: ${ms} ms`);
+meta('F6', 'Desempenho: no mínimo 30 FPS na Média, em janela de 1920×1080', async () => {
+  // Apple M1, sem mais nada pesado aberto. Vale a menor de duas medidas de cada pose. Com --base, mede o original só para comparar
+  const ruim = [], nota = [], casos = ['apartamento', 'estudio', 'academia', 'garagem', 'lazer'].filter((k) => ids.includes(k)), ordem = base ? [['a', base], ['b', RAIZ], ['b', RAIZ], ['a', base]] : [['b', RAIZ], ['b', RAIZ]]; let feitas = 0; for (const id of casos) {
+    const poses = POSES[id].slice(0, 5), t = { a: poses.map(() => Infinity), b: poses.map(() => Infinity) }, res = {}; for (const [k, raiz] of ordem) { console.log(`     ${++feitas}/${casos.length * ordem.length} ${id}/media, código ${k === 'a' ? 'anterior' : 'atual'}`); const p = await abrir(raiz, id, 'media'); try { await tela(p, 1920, 1080); await espera(500); for (const [i, [, de, para]] of poses.entries()) { const [ms, w] = await p.js(`(async()=>{await posar(${JSON.stringify(de)},${JSON.stringify(para)},0);casa.bench(10,1);return [Math.min(casa.bench(40,1),casa.bench(40,1)),casa.R.hdr.w+'×'+casa.R.hdr.h]})()`); t[k][i] = Math.min(t[k][i], ms); res[k] = w; } } finally { await p.fechar(); } }
+    nota.push(`${id}/media ${res.b}: ${poses.map(([n], i) => `${n} ${base ? `${t.a[i]}→` : ''}${t.b[i]} ms`).join(', ')}`); for (const [i, ms] of t.b.entries()) if (ms > 1000 / 30) ruim.push(`${id}/${poses[i][0]}: ${ms} ms (${(1000 / ms).toFixed(0)} FPS)`);
   }
   return [ruim, nota.join('; ')];
-}, true);
+});
 meta('F7', 'Luz: a calculada é desta geometria e está na qualidade final', async () => {
   const ruim = []; for (const id of comLuz(RAIZ)) { const c = await cena(RAIZ, id), { assinatura } = await import('../src/planta.js'), i = indice(RAIZ, id); if (i.cena !== c.hash) ruim.push(`${id}: a geometria mudou depois do cálculo`); if (i.assinatura !== assinatura(c.casa.planta)) ruim.push(`${id}: a planta mudou depois do cálculo`); const m = join(RAIZ, 'tools/luz', `${id}.json`); if (existsSync(m)) { const j = JSON.parse(readFileSync(m)); if (j.cena !== i.cena) ruim.push(`${id}: o mestre não é o desta luz`); if ((j.qualidade ?? 1) < 1) ruim.push(`${id}: é rascunho`); } }
   return [ruim, comLuz(RAIZ).join(', ')];

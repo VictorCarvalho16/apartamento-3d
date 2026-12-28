@@ -1,6 +1,6 @@
 # Apartamento 3D
 
-Apartamento navegável: quarto, sala com jantar e cozinha integrada, banheiro e varanda. Feito em WebGL2 puro: sem bibliotecas, sem `npm install`, sem modelos externos. A única imagem é a textura da madeira, feita a partir de [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01), do Poly Haven (CC0).
+Apartamento navegável: quarto, sala com jantar e cozinha integrada, banheiro e varanda. Feito em WebGL2. Bibliotecas e assets de terceiros são permitidos, com a origem e a licença anotadas. Hoje as imagens são as texturas da madeira, do estofado e do tapete, feitas a partir de [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01), [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone) e [Hessian 230](https://polyhaven.com/a/hessian_230), do Poly Haven (CC0).
 
 **Abrir no navegador:** https://victorcarvalho16.github.io/apartamento-3d/
 
