@@ -181,9 +181,9 @@ function showQuality() {
   $('#qinfo').textContent = `${picked === 'auto' ? `Usando ${L.name} neste aparelho` : `Para ${L.hint}`}. Imagem de até ${w} × ${Math.round(w * 9 / 16)}${index.niveis ? `, ${megabytes(level)} MB para a casa toda` : ''}.`;
 }
 function build(id) { // monta tudo para um nível; o que havia na placa de vídeo é solto antes
-  const light = index.niveis?.[LEVELS[id].light], old = R && { e: R.exposure, l: R.avgLum }; loader?.dispose(); loader = null; R?.dispose();
+  const light = index.niveis?.[LEVELS[id].light], old = R && { e: R.exposure, l: R.avgLum, wb: R.wb }; loader?.dispose(); loader = null; R?.dispose();
   level = id; Q = LEVELS[id]; session.set('montando', id); let scene; if (light) { const codes = unpackCodes(light.medidas); if (codes.length === countPatches(casa)) scene = buildScene(casa, { width: light.largura, codes }); if (scene?.hash !== light.hash) { index = {}; return build(id); } } else scene = buildScene(casa); // a planta mudou depois do cálculo: usa a luz provisória
-  R = new Renderer(canvas, Q, casa, piso); R.setScene(scene, light ? light.comodos.map((c) => c.media) : luzProvisoria(casa)); if (old) { R.exposure = old.e; R.avgLum = old.l; } setStep(0, 0); warm = st.time + 2; orient(); updateLights(0); R.resize(...dims(), scaleNow());
+  R = new Renderer(canvas, Q, casa, piso); R.setScene(scene, light ? light.comodos.map((c) => c.media) : luzProvisoria(casa)); if (old) { R.exposure = old.e; R.avgLum = old.l; R.wb = old.wb; } setStep(0, 0); warm = st.time + 2; orient(); updateLights(0); R.resize(...dims(), scaleNow());
 }
 // tempo por quadro com a GPU sincronizada
 function bench(n = 30, scale = scaleNow()) { const g = R.gl, b = new Uint8Array(4), fin = () => { g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); }; R.resize(R.W, R.H, scale); R.render(st, cam); fin(); const t = performance.now(); let k = 0; while (k < n && (k < 2 || performance.now() - t < 1500)) { R.render(st, cam); fin(); k++; } return +((performance.now() - t) / k).toFixed(2); }
@@ -213,6 +213,7 @@ let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 function advance(dt) {
   st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(dt);
   if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-dt * 2.2)); }
+  const branco = R.alvoBranco(), k = 1 - Math.exp(-dt * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
 }
 function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
   if (!loader) { if (need !== 'ok') entrar('Luz provisória: rode "npm run bake" para calcular a definitiva. '); return; }

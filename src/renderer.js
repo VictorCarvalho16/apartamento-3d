@@ -143,8 +143,16 @@ export class Renderer {
     for (const z of todo) {
       const L = this.light[z], avg = [0, 0, 0]; keys[z] = L.k < 1 ? null : st.key;
       this.zones[z].slots.forEach((g, s) => { for (let c = 0; c < 3; c++) { const v = u[s * 3 + c] = g < 0 ? 0 : st.G[g * 3 + c]; if (s < NUM_SLOTS - 1) avg[c] += v * this.averages[z][s * 3 + c]; } });
+      (this.mediaLuz ??= [])[z] = avg;
       gl.bindFramebuffer(gl.FRAMEBUFFER, L.fb); gl.viewport(0, 0, L.w, L.h); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, L.lm); gl.uniform3fv(p.u.uG, u); gl.uniform3fv(p.u.uAvg, avg); gl.uniform1f(p.u.uK, L.k * L.k * (3 - 2 * L.k)); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
+  }
+  // balanço de branco pela cor da luz do cômodo da câmera, não pela imagem (uma parede verde puxaria a cor). Não muda o brilho
+  alvoBranco() {
+    const media = this.mediaLuz?.[this.eyeZone]; if (!media) return null;
+    const Y = (c) => c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722, a = media.map((v) => v + 0.002); // com tudo apagado, tende ao neutro
+    const w = a.map((v) => (Y(a) / v) ** S.IMAGEM.branco), k = Y(a) / Y(a.map((v, i) => v * w[i]));
+    return w.map((v) => v * k);
   }
   _fade(st) { const dt = Math.min(0.1, Math.max(0, st.time - (this.t0 ?? st.time))); this.t0 = st.time; for (const L of this.light) if (L.k < 1 && (L.k = Math.min(1, L.k + dt / FADE)) === 1) this.envDirty.fill(2); }
 
@@ -251,7 +259,7 @@ export class Renderer {
     gl.useProgram(down.id); for (const [i, b] of this.bloom.entries()) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, b.w, b.h); this._bind(down, 'uT', 0, gl.TEXTURE_2D, src.t); gl.uniform2f(down.u.uPx, 1 / src.w, 1 / src.h); gl.uniform1i(down.u.uFirst, i === 0 ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); src = b; }
     this._lum(lum); gl.useProgram(up.id); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.6);
     for (let i = this.bloom.length - 1; i > 0; i--) { const s = this.bloom[i], d = this.bloom[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); this._bind(up, 'uT', 0, gl.TEXTURE_2D, s.t); gl.uniform2f(up.u.uPx, 0.5 / s.w, 0.5 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.W, this.H); gl.useProgram(post.id); this._bind(post, 'uT', 0, gl.TEXTURE_2D, this.hdr.t); this._bind(post, 'uBl', 1, gl.TEXTURE_2D, this.bloom[0].t); this._bind(post, 'uLoc', 2, gl.TEXTURE_2D, this.bloom[Math.min(this.Q.bloom > 2 ? 1 : 2, this.bloom.length - 1)].t); gl.uniform1f(post.u.uSeed, (st.time * 60 % 61) | 0); gl.uniform1f(post.u.uAsp, this.W / this.H); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.W, this.H); gl.useProgram(post.id); this._bind(post, 'uT', 0, gl.TEXTURE_2D, this.hdr.t); this._bind(post, 'uBl', 1, gl.TEXTURE_2D, this.bloom[0].t); this._bind(post, 'uLoc', 2, gl.TEXTURE_2D, this.bloom[Math.min(this.Q.bloom > 2 ? 1 : 2, this.bloom.length - 1)].t); gl.uniform1f(post.u.uSeed, (st.time * 60 % 61) | 0); gl.uniform1f(post.u.uAsp, this.W / this.H); gl.uniform3fv(post.u.uWB, this.wb ?? this.alvoBranco() ?? [1, 1, 1]); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const r = this.queries.shift(), ns = gl.getQueryParameter(r, gl.QUERY_RESULT); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT) && ns > 0) this.gpuMs += (ns / 1e6 - this.gpuMs) * 0.1; gl.deleteQuery(r); }
   }
