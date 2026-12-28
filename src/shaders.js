@@ -44,11 +44,12 @@ ${ENV}${OUTPUT}${NOISE}${TV_GLSL}
 const vec4 MA[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.layer, 1 / comFoto(m).tile, m.rough, m.metal])).join(',')});
 const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([comFoto(m).nrm, m.special, m.emit, m.sheen])).join(',')});
 const vec4 MC[${MATS.length}]=vec4[](${MATS.map((m) => vec(m.p)).join(',')});
+const bool TH[${MATS.length}]=bool[](${MATS.map((m) => !!m.thin).join(',')}); // folha e cortina: o sol atravessa
 ${casa.sois.length > 1 ? 'uniform vec3 SD;' : `const vec3 SD=${vec(casa.sois[0].dir)};`} // para onde está o sol
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
 // rente à parede (rodapé, moldura) a folga do mapa deixa o sol vazar: testa um pouco mais para dentro. Com vários sóis, vale para as quatro paredes
 // rente ao teto também: sem moldura, o canto de cima ficava com um ponto de sol
-float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.)return 0.;vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
+float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
  if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;float a=0.;for(int i=0;i<${q.taps};i++)a+=texture(uSun,vec4(s.xy+${q.taps > 1 ? 'PD[i]*uSunS' : 'vec2(0)'},uSunL,s.z));
  if(MB[vM].w>.2)c*=min(pow(c/max(SD.y,.1),.6),1.2); // tecido: o fio faz sombra em si mesmo, e a dobra que foge do sol escurece mais depressa. Deitado, recebe o mesmo de antes
  return a/${q.taps}.*c;}
@@ -82,6 +83,8 @@ void main(){
  vec3 eg=textureLod(uEnv,Ng,5.).rgb;float le=lum(eg)+1e-5,occ=clamp(lum(L)/le,0.,1.);${q.bumps ? 'vec3 en=textureLod(uEnv,N,5.).rgb;L*=clamp(pow((lum(en)+1e-5)/le,1.25),.55,1.6);' : ''}
  L+=vec3(1.,1.13,1.35)*1.6e-3*(.75+.25*N.y); // resto de luz a que o olho se acostuma: com tudo apagado ainda dá para se orientar
  float sv=uSunC.x>0.?sunVis(Ng):0.;vec3 sunL=vec3(0);float snl=max(dot(N,SD),0.);
+ if(sv>0.&&dot(Ng,SD)<=0.){ // só material fino chega aqui: o que atravessa sai com a cor dele, e sem brilho direto
+  vec3 filtro=mix(vec3(1),alb/max(max(alb.r,max(alb.g,alb.b)),1e-3),.5);L+=uSunC*sv*.39*filtro/3.14159;sv=0.;} // .39 = .28/.72, a mesma proporção do bake
  if(sv>0.){float r=clamp(snl/max(dot(Ng,SD),.08),.3,1.7);sunL=uSunC*sv*r;L+=sunL/3.14159;}
  vec3 F0=mix(vec3(.04),alb,metal)+.04*dk;vec3 R=reflect(-V,N);R=mix(R,N,rough*rough*.5);
  vec3 env=textureLod(uEnv,boxDir(vP,R),rough*5.).rgb*mix(1.,occ,.85-.45*dk);
