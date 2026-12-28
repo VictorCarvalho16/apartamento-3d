@@ -11,6 +11,7 @@ node tools/foto.mjs <id>                                # duas fotos por cômodo
 node tools/foto.mjs <id> sala quarto --hora noite       # só alguns cômodos; dia, tarde ou noite
 node tools/foto.mjs <id> --de 4,0.5 --para 0,1.8        # de um ponto, olhando para outro (x,z ou x,y,z)
 node tools/foto.mjs <id> sala --luzes teto,abajur       # escolhe o que está aceso; "nenhuma" apaga tudo
+node tools/foto.mjs <id> varanda --altura 41            # paisagem vista de um piso a 41 m da rua
 ```
 
 A imagem vai para `fotos/`, que não entra no repositório, e o comando escreve o caminho. **Abra a imagem e olhe** antes de dizer como ficou; depois mostre-a à pessoa. Para guardar o antes e o depois, use `--saida fotos/antes.jpg`.

@@ -13,7 +13,7 @@ carregarFotos(); // começa já, junto com a planta
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
 const MODES = ['Dia', 'Entardecer', 'Noite'];
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
-let casa = null, velha = false; const target = { time: 0 }, cur = { mode: [1, 0, 0] };
+let casa = null, velha = false, piso = null; /* altura do piso acima da rua */ const target = { time: 0 }, cur = { mode: [1, 0, 0] };
 const cam = { p: [0, 1.62, 0], yaw: 0, pitch: 0, fov: 1.15, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const st = { G: null, E: null, mode: cur.mode, skyK: 1, time: 0, key: '' };
 const off = () => Object.fromEntries(casa.circuitos.map((k) => [k.id, 0])), initial = () => ({ ...off(), ...Object.fromEntries(casa.acesas.map((id) => [id, 1])) });
@@ -177,7 +177,7 @@ function showQuality() {
 function build(id) { // monta tudo para um nível; o que havia na placa de vídeo é solto antes
   const light = index.niveis?.[LEVELS[id].light], old = R && { e: R.exposure, l: R.avgLum }; loader?.dispose(); loader = null; R?.dispose();
   level = id; Q = LEVELS[id]; session.set('montando', id); let scene; if (light) { const codes = unpackCodes(light.medidas); if (codes.length === countPatches(casa)) scene = buildScene(casa, { width: light.largura, codes }); if (scene?.hash !== light.hash) { index = {}; return build(id); } } else scene = buildScene(casa); // a planta mudou depois do cálculo: usa a luz provisória
-  R = new Renderer(canvas, Q, casa); R.setScene(scene, light ? light.comodos.map((c) => c.media) : luzProvisoria(casa)); if (old) { R.exposure = old.e; R.avgLum = old.l; } setStep(0, 0); warm = st.time + 2; orient(); updateLights(0); R.resize(...dims(), scaleNow());
+  R = new Renderer(canvas, Q, casa, piso); R.setScene(scene, light ? light.comodos.map((c) => c.media) : luzProvisoria(casa)); if (old) { R.exposure = old.e; R.avgLum = old.l; } setStep(0, 0); warm = st.time + 2; orient(); updateLights(0); R.resize(...dims(), scaleNow());
 }
 // tempo por quadro com a GPU sincronizada
 function bench(n = 30, scale = scaleNow()) { const g = R.gl, b = new Uint8Array(4), fin = () => { g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); }; R.resize(R.W, R.H, scale); R.render(st, cam); fin(); const t = performance.now(); let k = 0; while (k < n && (k < 2 || performance.now() - t < 1500)) { R.render(st, cam); fin(); k++; } return +((performance.now() - t) / k).toFixed(2); }
@@ -232,6 +232,7 @@ async function abrir(id) {
   const get = async (path) => { const r = await fetch(new URL(`../${path}`, import.meta.url)); return r.ok ? r.json() : null; };
   const [planta, luz] = await Promise.all([get(`plantas/${id}.json`), get(`assets/luz/${id}/indice.json`)]); if (!planta) throw new Error(`Não encontrei a planta "${id}" em plantas/.`);
   casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
+  const altura = new URLSearchParams(location.search).get('altura'); piso = /^\d+(\.\d+)?$/.test(altura ?? '') ? Number(altura) : casa.piso; // ?altura=41 abre com a vista de um piso a 41 m da rua
   Object.assign(target, initial()); Object.assign(cur, off()); st.G = new Float32Array(casa.grupos * 3); st.E = new Float32Array(casa.grupos * 3);
   const s = casa.inicio; cam.p = [s.em[0], eyeH, s.em[1]]; cam.yaw = Math.PI - (s.giro ?? 180) * Math.PI / 180; cam.pitch = (s.inclina ?? -6) * Math.PI / 180;
   document.title = `${casa.nome} 3D`; canvas.setAttribute('aria-label', `${casa.nome}, 3D navegável`); $('#start h1').textContent = casa.nome;
@@ -245,7 +246,7 @@ async function boot() {
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
+  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); R.render(st, cam); lightStatus(0.08); } },
   };
