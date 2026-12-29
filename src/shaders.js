@@ -108,12 +108,15 @@ void main(){
    float veio=smoothstep(.015,.11,abs(mancha));
    alb*=clamp(1.+mancha*(vM==${M.stone}?2.2:1.3),.66,1.15);rough+=.24*veio;lustro=vec2((1.-.75*veio)*(1.-gap),.6);
   }
-  if(vM==${M.concrete}||vM==${M.tileFloor}||vM==${M.tileDeck}){ // cimento: poros abertos, escuros e foscos; o selador assenta mais nas manchas claras
-   // furinhos redondos de 1 a 2 mm, em menos da metade das células de 14 mm; a borda abre com o tamanho do pixel
-   vec2 pc=vUV*70.,pi=floor(pc);float acaso=h21(pi+3.),raio=.035+.05*h21(pi+29.),d=length(fract(pc)-.5-(vec2(h21(pi+7.),h21(pi+13.))-.5)*.7),borda=.02+passada*70.;
-   float poro=step(.58,acaso)*smoothstep(raio+borda,raio-borda*.5,d)*(1.-smoothstep(.001,.003,passada))*(1.-gap);
-   if(vM==${M.concrete}){rough=clamp(rough-.34-mancha*1.6,.26,.9);lustro=vec2(smoothstep(-.09,.03,mancha)*(1.-poro),1.7);}
-   alb*=clamp(1.+mancha*(vM==${M.concrete}?2.4:1.1),.62,1.2)*(1.-.38*poro);rough=min(1.,rough+.25*poro);
+  if(vM==${M.tileFloor}||vM==${M.tileDeck})alb*=clamp(1.+mancha*1.1,.62,1.2); // porcelanato: só as manchas do desenho, a superfície é fechada
+  if(vM==${M.concrete}){ // cimento: poros abertos, escuros e foscos; o selador assenta mais nas manchas claras
+   // bolhas de ar: raras, em grupos e mais nas manchas escuras; quase todas miúdas, poucas de 3 a 4 mm, de contorno torto
+   vec2 pc=vUV*62.+1.1*vec2(vn(vUV*21.),vn(vUV*21.+17.)),pi=floor(pc),pd=fract(pc)-.5-(vec2(h21(pi+7.),h21(pi+13.))-.5)*.72;
+   float acaso=h21(pi+3.),grupo=smoothstep(.5,.85,vn(vUV*5.5+9.)-mancha*1.5),tam=h21(pi+29.),raio=.022+.1*tam*tam*tam*tam,borda=.018+passada*62.;
+   float d=length(pd*vec2(1.,.75+.5*h21(pi+41.)))+(vn(vUV*900.)-.5)*raio*.7;
+   float poro=step(1.-.04-.4*grupo,acaso)*smoothstep(raio+borda,raio-borda*.5,d)*(.45+.55*h21(pi+53.))*(1.-smoothstep(.001,.003,passada));
+   rough=min(1.,clamp(rough-.34-mancha*1.6,.26,.9)+.25*poro);lustro=vec2(smoothstep(-.09,.03,mancha)*(1.-poro),1.7);
+   alb*=clamp(1.+mancha*2.4,.62,1.2)*(1.-.38*poro);
   }
   if(vM==${M.subway})n+=(vec2(vn(uv*13.),vn(uv*13.+31.))-.5)*.022*(1.-gap); // esmalte: ondula de leve
   n+=inclina;
