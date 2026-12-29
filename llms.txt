@@ -23,4 +23,5 @@ Para escrever um imóvel, leia "A planta", "Os móveis" e "Catálogo", e parta d
 
 - [Situação da engine](https://victorcarvalho16.github.io/apartamento-3d/docs/engine.md)
 - [Rede e escala](https://victorcarvalho16.github.io/apartamento-3d/docs/rede-e-escala.md)
+- [Origem das texturas](https://victorcarvalho16.github.io/apartamento-3d/docs/texturas.md): autor e licença de cada imagem
 - [Exportação](https://victorcarvalho16.github.io/apartamento-3d/docs/exportacao.md)

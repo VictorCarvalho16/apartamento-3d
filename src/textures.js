@@ -5,7 +5,7 @@ import { program, FULL_VS } from './gl.js';
 
 // Fotos do céu da vista (HDRIs "Pure Sky" do Poly Haven, CC0), preparadas por tools/preparar-ceu.mjs. Sem elas, vale o céu por fórmula.
 export const ceus = {};
-// Fotos de materiais reais (Poly Haven, CC0), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
+// Imagens de materiais reais (Poly Haven e ambientCG, CC0; origem de cada uma em docs/texturas.md), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
 // Abaixo de 1024 vêm as versões menores, <nome>-<cor|rel>-<lado>.webp (tools/reduzir-texturas.mjs): menos download para o mesmo desenho na tela.
 const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' };
