@@ -1,7 +1,7 @@
 import { program, mat4, FULL_VS, track } from './gl.js';
 import * as S from './shaders.js';
 import { PANO_FS, SKY_FS, sementeDe, alturaDoOlho } from './paisagem.js';
-import { makeTextures } from './textures.js';
+import { makeTextures, ceus } from './textures.js';
 import { V } from './geometry.js';
 
 const ENV_LOD = 6, FADE = 0.7; // FADE: segundos da passagem da luz média para a detalhada quando um cômodo carrega
@@ -51,7 +51,7 @@ export class Renderer {
     this.light = ZONES.map((_, z) => this._lightRoom(z, 1, 1)); this.coming = [];
     for (const [z, L] of this.light.entries()) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, L.lm); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, NUM_SLOTS, gl.RGB, gl.FLOAT, new Float32Array(averages[z])); }
     this.flat = this.light.slice(); this.sumKeys = [];
-    this.tex = makeTextures(gl, this.Q.tex, this.Q.aniso); this._sun(); this._contato(); this._pano(); this._env();
+    this.tex = makeTextures(gl, this.Q.tex, this.Q.aniso); this._sun(); this._contato(); this._ceu(); this._pano(); this._env();
   }
 
   // ---------- luz por cômodo: duas texturas, as camadas e a soma delas com as luzes de agora
@@ -119,11 +119,21 @@ export class Renderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
   }
 
+  // fotos do céu da vista que chegaram (dia e tarde), usadas só ao desenhar o panorama
+  _ceu() {
+    const gl = this.gl;
+    this.ceu = ['dia', 'tarde'].map((h) => {
+      const im = ceus[h]; if (!im) return null; const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, im.width, im.height); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t;
+    });
+  }
+
   // outro andar: redesenha os três horários da vista e atualiza os reflexos
   vista(piso) { if (alturaDoOlho(piso) === alturaDoOlho(this.piso)) return; this.piso = piso; this._pano(); this.envDirty.fill(2); }
   _pano() {
     const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano ?? gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); if (!this.pano) gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, this.casa.momentos.length); this.pano = t;
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, w, h); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uAlt, alturaDoOlho(this.piso)); gl.bindVertexArray(this.empty);
+    this._bind(p, 'uCeuDia', 0, gl.TEXTURE_2D, this.ceu[0]); this._bind(p, 'uCeuTarde', 1, gl.TEXTURE_2D, this.ceu[1]); gl.uniform2f(p.u.uTemCeu, +!!this.ceu[0], +!!this.ceu[1]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
     const { momentos, sois, solReal } = this.casa, f = this.casa.frente; // com data e lugar, o sol ilumina a cidade do lado certo, visto da fachada principal
     for (const [i, m] of momentos.entries()) { const d = sois[m.sol].dir; gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, t, 0, i); gl.uniform3fv(p.u.uMode, m.peso); gl.uniform3fv(p.u.uSol, solReal && !m.peso[2] ? [d[0] * f[0] + d[2] * f[1], d[1], d[2] * f[0] - d[0] * f[1]] : [0, 0, 0]); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
