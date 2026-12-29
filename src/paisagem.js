@@ -22,7 +22,7 @@ uniform sampler2D uCeuDia,uCeuTarde;uniform vec2 uTemCeu; // foto do céu do dia
 vec3 SOL,LS,LA,HZ; // direção do sol, luz do sol, luz do céu e cor da névoa
 float D,T,N; // peso de cada horário
 float faixa(float x,float a,float b,float e){return clamp((x-a)/e+.5,0.,1.)*clamp((b-x)/e+.5,0.,1.);}
-vec3 ar(vec3 c,float t){float k=1.-exp(-t/mix(1500.,2200.,N));c=mix(c,vec3(dot(c,vec3(.25,.65,.1))),.45*k);return mix(c,HZ,k);} // o ar apaga contraste e cor com a distância
+vec3 ar(vec3 c,float t){float k=1.-exp(-t/mix(1800.,2350.,N));c=mix(c,vec3(dot(c,vec3(.25,.65,.1))),.45*k);return mix(c,HZ,k);} // o ar apaga contraste e cor com a distância
 vec3 lampada(float r){return r<.62?vec3(1.,.6,.26):r<.88?vec3(1.,.78,.5):r<.965?vec3(.85,.92,1.):vec3(.45,.6,1.);} // quente, neutra, fria, TV
 
 // ---------- céu, serra e cidade distante
@@ -31,7 +31,7 @@ vec3 ceu(float az,float el,vec2 px){
  vec3 day=mix(vec3(1.02,1.25,1.5),vec3(.2,.46,1.05),pow(up,.55)),dusk=mix(vec3(2.1,.92,.36),vec3(.3,.32,.62),pow(up,.45)),ngt=mix(vec3(.024,.021,.026),vec3(.003,.005,.013),pow(up,.4));
  vec2 cp=vec2(az*2.2,el*5.)/(1.+el*.8)+SEM;float cl=smoothstep(.46,.82,fbm(cp*1.5+vec2(3.,1.)+.6*fbm(cp*2.)))*smoothstep(.02,.2,el);
  day=mix(day,vec3(1.6,1.6,1.62),cl*.7);dusk=mix(dusk,vec3(1.8,.75,.45)*(1.-.5*up),cl*.7);ngt+=cl*vec3(.0055,.005,.0062);
- ${eco ? '' : 'vec2 st=vec2(az,el)*30.,si=floor(st);float sr=h21(si+SEM),sb=fract(sr*173.);vec2 sp=(fract(st)-.2-.6*vec2(fract(sr*31.),fract(sr*57.)))/(30.*px);if(N>0.)ngt+=step(.95,sr)*exp(-1.4*dot(sp,sp))*(.006+.03*sb*sb)*(1.-cl)*smoothstep(.12,.4,el);'} // poucas estrelas, do tamanho de um ponto do panorama
+ ${eco ? '' : 'vec2 st=vec2(az,el)*30.,si=floor(st);float sr=h21(si+SEM),sb=fract(sr*173.);vec2 sp=(fract(st)-.2-.6*vec2(fract(sr*31.),fract(sr*57.)))/(30.*min(px.x,px.y));if(N>0.)ngt+=step(.95,sr)*exp(-1.6*dot(sp,sp))*(.004+.022*sb*sb)*(1.-cl)*smoothstep(.12,.4,el);'} // poucas estrelas, do tamanho de um ponto do panorama
  // a foto cobre 180° de largura e 75° de altura, com o sol à direita: espelha quando o sol de verdade está à esquerda
  vec2 u=vec2((uSol.z<0.?-az:az)/3.14159265+.5,1.-atan(el)/radians(75.));vec3 fd=textureLod(uCeuDia,u,0.).rgb,ft=textureLod(uCeuTarde,u,0.).rgb;
  float k=smoothstep(0.,.12,el);day=mix(day,fd*fd*2.,k*uTemCeu.x);dusk=mix(dusk,ft*ft*2.,k*uTemCeu.y); // perto do horizonte fica a cor da névoa, para a serra não descolar
@@ -115,8 +115,37 @@ vec3 predio(vec2 rd,float el,float px){
  if(sac>0.)vd=mix(vd*.6,cor*LA*.28,.4+.35*faixa(c.x,-.2,.22,e.x+.05))+cor*LS*ndl*.35*smoothstep(.72,.45,c.y);
  vec3 o=mix(cor*luz,vd,vidro);vec3 gc=r3<.4?mix(vec3(.2,.27,.27)*luz,HZ,.14):r3<.75?tinta*1.08*luz:mix(vec3(.12),cor,.4)*luz;o=mix(o,gc,gr);
  // apartamentos acesos: cada um com a sua lâmpada; o que é menor que o ponto do panorama vira brilho médio, e não pisca
- float acesa=step(N>.5?.63:.74,a)*step(.25,jr),fo=(.12+.88*a2*a2)*mix(.7,1.,smoothstep(.3,.9,c.y)),some=1.-smoothstep(.35,.85,max(e.x,e.y)),fresta=smoothstep(2.,6.,w*co/fp)*mix(1.,mix(.1,1.,smoothstep(3.,14.,v)),N); // parede vista de quina não acende; os andares baixos, vistos por entre as folhas, acendem menos
- if(cego>.5)acesa*=step(.5,jr);o+=mix(vec3(1.,.66,.34)*.05*(1.-cego),mix(lampada(fract(a*57.)),vec3(1.,.55,.22),T*.8)*(vidro+gr*.12)*acesa*fo,some)*fresta*(N*.46+T*.7);
+ float acesa=step(N>.5?.58:.72,a)*step(.22,jr),fo=(.035+.58*a2*a2)*(.4+.6*jr)*mix(.53,1.,smoothstep(.15,.8,c.y)),some=1.-smoothstep(.35,.85,max(e.x,e.y)),fresta=smoothstep(2.,6.,w*co/fp)*mix(1.,mix(.1,1.,smoothstep(3.,14.,v)),N); // parede vista de quina não acende; os andares baixos, vistos por entre as folhas, acendem menos
+ // Recuo sob a laje, montantes, persianas, jardineiras e reflexos do céu.
+ float meio=faixa(c.x,.466,.534,e.x),ladoVidro=faixa(c.x,.08,.19,e.x);
+ float peitoril=faixa(c.y,.305,.36,e.y),piso=faixa(c.y,.0,.075,e.y);
+ float brise=faixa(c.x,.0,.1,e.x)*step(.56,r3)*step(.25,est);
+ float detalhe=1.-smoothstep(.16,.62,max(e.x,e.y));
+ float cortina=faixa(c.x,.0,.16+.56*jr,e.x)*step(.57,a2);
+ float caixilho=max(meio*.8,brise)*vidro;
+ float planta=sac*faixa(c.y,.28,.48,e.y)*faixa(c.x,.08,.38,e.x)*step(.74,jr);
+ if(cego<.5 && tipo!=2.){
+  vec3 reflexo=mix(vec3(.19,.28,.35),vec3(.47,.54,.59),smoothstep(-.03,.19,el+.055*vn(P*.06+r)));
+  o=mix(o,reflexo*LA,vidro*(1.-sac)*(.22+.27*jr));
+  o=mix(o,vec3(.55,.49,.39)*LA*.75,cortina*vidro*detalhe*.65);
+  o*=1.-detalhe*(.43*caixilho+.44*sac*faixa(c.y,.66,.92,e.y)+.46*sac*ladoVidro);
+  vec3 vidroSacada=mix(vec3(.12,.19,.2)*LA,HZ,.075+.085*jr);
+  o=mix(o,vidroSacada,gr*(r3>.7?.47:.83));
+  o=mix(o,luz*vec3(.15,.13,.1),peitoril*sac*detalhe);
+  o=mix(o,tinta*luz*1.20,piso*sac);
+  o=mix(o,vec3(.06,.13,.035)*luz,planta);
+  // Ritmo vertical em concreto, cerâmica, madeira ou pintura escura.
+  vec3 painel=r>.52 ? vec3(.42,.21,.11) : vec3(.19,.22,.24);
+  o=mix(o,painel*luz,brise*(1.-sac)*detalhe*.85);
+  if(est>.9)o=mix(o,reflexo*LA*.67,vidro*.42);
+ }
+ if(cego>.5)acesa*=step(.5,jr);
+ vec3 lamp=mix(lampada(fract(a*57.)),vec3(1.,.48,.17),T*.8);
+ float anteparo=1.-detalhe*(.76*caixilho+.46*cortina+.30*planta);
+ o+=mix(vec3(1.,.62,.28)*.022*(1.-cego),lamp*(vidro*anteparo+gr*.06)*acesa*fo,some)*fresta*(N*.25+T*.72);
+ o+=lamp*(N*.016+T*.033)*acesa*fo*sac*detalhe;
+ // Luz dos comércios e reflexo da rua nos primeiros andares.
+ o+=vec3(1.,.47,.16)*(N*.013+T*.025)*exp(-v*.185)*(.15+vidro*jr+gr*.4);
  return o;}
 
 float sombra(vec2 w,float y){${eco ? 'return 1.;' : 'if(N>.5)return 1.;vec2 q=SOL.xz;float l=length(q);cidade(w,y,q/l,SOL.y/l,0.,110.,5);return bT<1e8?0.:1.;'}} // 0 onde outro prédio tapa o sol
@@ -128,22 +157,28 @@ vec3 chao(vec2 rd,float el,float px){float t=ALT/-el,fp=px*t*t/ALT;vec2 w=ORI+rd
  vec2 s=a.x<a.y?g:g.yx;c=mix(c,vec3(.5),faixa(abs(s.x),-1.,.08,e)*step(.5,fract(s.y*.25))*step(8.,max(a.x,a.y)));
  vec2 k=vec2(abs(s.x)-3.5,(fract(s.y/5.6)-.5)*5.6);float h=h21(vec2(floor(s.y/5.6),sign(s.x))+floor(w/(2.*QD)+.5)*7.); // carros parados junto ao meio-fio
  float car=faixa(k.x,-.85,.85,e)*faixa(k.y,-2.1,2.1,e)*step(.5,h)*step(9.,max(a.x,a.y));vec3 cc=h<.66?vec3(.6):h<.8?vec3(.05):h<.95?vec3(.25,.26,.28):vec3(.09,.022,.02);cc=mix(cc,vec3(.04,.05,.06),faixa(abs(k.y+.2),.7,1.35,e)*faixa(k.x,-.7,.7,e));c=mix(c,cc,car);
- vec3 o=c*(LA*.6+LS*SOL.y*.75*sombra(w,.1)*mix(1.,smoothstep(.62,.38,vn(w*.17+3.)+.35*n2-.17),smoothstep(3.,7.5,r)*.8));float p=length(vec2(r-5.,(fract(max(a.x,a.y)/22.)-.5)*22.));return o+c*vec3(1.,.6,.28)*(N*.13/(1.+4.*fp*fp)+T*.3)*exp(-p*p*.035);}
+ vec3 o=c*(LA*.6+LS*SOL.y*.75*sombra(w,.1)*mix(1.,smoothstep(.62,.38,vn(w*.17+3.)+.35*n2-.17),smoothstep(3.,7.5,r)*.8));float p=length(vec2(r-5.,(fract(max(a.x,a.y)/22.)-.5)*22.));
+ vec3 poste=vec3(1.,.51,.18)*(N+.24*T)*(.26+.74*vn(w*.11));
+ return o+poste*(c*.11*exp(-p*p*.044)+.07*exp(-p*p/(.32+fp*fp))/(1.+fp*fp));}
 vec3 folhas(vec2 q,vec2 pm,float R,float fp,vec3 S,float esp,float s){ // uma copa: bola de tufos, clara do lado do sol e escura por baixo e nos vãos
  float z=sqrt(max(1.-dot(q,q),0.)),esc=1.9/R+.55;vec2 g=pm*esc+s*37.,i=floor(g),bd=vec2(0);float dm=9.,hv=0.;
  for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(x,y);float h=h21(i+o);vec2 d=i+o+vec2(h,fract(h*57.3))*.8+.1-g;float l=dot(d,d);if(l<dm){dm=l;bd=d;hv=h;}}
  float viz=1.-smoothstep(.25,.8,fp*esc),fino=1.-smoothstep(.07,.24,fp);vec2 g2=pm*3.1+s*11.,i2=floor(g2),b2=vec2(0);float m2=9.;
  if(fino>0.)for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(x,y);float h=h21(i2+o+9.);vec2 d=i2+o+vec2(h,fract(h*57.3))-g2;float l=dot(d,d);if(l<m2){m2=l;b2=d;}}
- float fol=(.55-m2)*fino+(vn(pm*9.)-.5)*fino;
- vec3 n=normalize(vec3(-z-.25,q.y*.9+.25,q.x)+vec3(0.,-bd.y,-bd.x)*.85*viz+vec3(0.,-b2.y,-b2.x)*.7*fino);
+ // Tufos irregulares em duas escalas, para quebrar o aspecto esférico das copas.
+ float miudo=vn(pm*7.8+s*47.)-.5;
+ float fol=(.38-m2)*fino*.66+miudo*fino*.88+(vn(pm*3.7+hv*5.)-.5)*.5;
+ bd+=.27*vec2(miudo,vn(pm*4.1)-.5);
+ vec3 n=normalize(vec3(-z-.25,q.y*.9+.25,q.x)+vec3(0.,-bd.y,-bd.x)*.64*viz+vec3(0.,-b2.y,-b2.x)*.7*fino);
  float dif=max(dot(n,S)*.85+.15,0.),oc=mix(.8,smoothstep(.75,.05,dm)*.9+.22,viz)*smoothstep(-1.25,.35,q.y);
- vec3 c=esp<.44?vec3(.062,.1,.034):esp<.68?vec3(.088,.122,.042):esp<.87?vec3(.074,.098,.05):esp<.986?vec3(.115,.133,.046):s<.5?vec3(.34,.25,.045):vec3(.27,.145,.21); // às vezes, um ipê
- c*=(.85+.4*hv*viz)*(1.+1.1*fol);return c*(LA*.62*oc+LS*1.25*dif*dif*mix(.35,1.,oc))+c*LS*.07*vec3(.9,1.,.3);}
+ vec3 c=esp<.38?vec3(.041,.087,.027):esp<.62?vec3(.096,.132,.043):esp<.84?vec3(.05,.087,.052):esp<.96?vec3(.124,.151,.051):s<.5?vec3(.34,.25,.045):vec3(.27,.145,.21); // às vezes, um ipê
+ c*=(.85+.4*hv*viz)*(max(.28,1.+1.25*fol));return c*(LA*.62*oc+LS*1.25*dif*dif*mix(.35,1.,oc))+c*LS*.07*vec3(.9,1.,.3);}
 // A e B: copas na frente e atrás do prédio que está a tb metros. Alfa = quanto cobrem
-void copas(float az,float el,float px,mat2 M,float tb,out vec4 A,out vec4 B){
+void copas(float az,float el,float px,mat2 M,float tb,bool perto,out vec4 A,out vec4 B){
  A=B=vec4(0);float sob=ALT-16.;if(el>(sob>0.?-.0013*sob:-sob/22.))return;const float LR=${eco ? '.105' : '.078'};float k=sob>0.?max(0.,floor(log(sob/-el/22.)/LR)):0.; // começa onde o raio chega aos 16 m, a altura da maior copa; dos andares baixos, já está entre elas
  vec2 a=M*SOL.xz;vec3 S=vec3(a.x*cos(az)+a.y*sin(az),SOL.y,a.y*cos(az)-a.x*sin(az)); // sol visto por quem olha a copa de frente
  for(int i=0;i<${eco ? 36 : 48};i++,k++){float r=22.*exp(k*LR);if(r>LONGE*1.05||el*r<(ALT<20.?-1.06*ALT:-ALT+1.)||(el>0.&&el*r>-sob))break;
+  if(perto && r>60.)break;if(!perto && r<=60.)continue;
   float x=az*r/5.6+h21(vec2(k,SEM))*61.;
   for(int j=0;j<2;j++){float id=floor(x-.5)+float(j),h=h21(vec2(id,k+SEM)),h2=h21(vec2(id,k+SEM+41.)),h3=fract(h*61.7),da=(x-id-.5-(h2-.5)*.6)*5.6/r,t=r*(1.+(h3-.5)*LR*1.4);
    float az2=az-da;vec2 w=ORI+transpose(M)*vec2(cos(az2),sin(az2))*t,g=abs(fract(w/(2.*QD)+.5)-.5)*2.*QD;float mata=vn(w*.021+SEM);
@@ -161,25 +196,58 @@ void copas(float az,float el,float px,mat2 M,float tb,out vec4 A,out vec4 B){
    if(t<tb)A+=vec4(c,1)*al*(1.-A.a);else B+=vec4(c,1)*al*(1.-B.a);}
   if(A.a>.985||(r>tb*1.1&&B.a>.985))break;}}
 
-vec3 outside(vec3 d){
+vec3 outside(vec3 d,bool perto){
  D=uMode.x;T=uMode.y;N=uMode.z;float el=d.y/max(length(d.xz),.05),az=atan(d.z,d.x);vec2 px=vec2(fwidth(az),fwidth(el))+1e-5;
- LS=vec3(1.7,1.5,1.2)*D+vec3(1.5,.6,.24)*T;LA=vec3(.42,.52,.68)*D+vec3(.42,.3,.33)*T+vec3(.011,.013,.022)*N;HZ=vec3(.8,1.,1.2)*D+vec3(1.3,.66,.4)*T+vec3(.018,.018,.026)*N;
+ LS=vec3(1.7,1.5,1.2)*D+vec3(1.5,.6,.24)*T;LA=vec3(.42,.52,.68)*D+vec3(.42,.3,.33)*T+vec3(.011,.013,.022)*N;HZ=vec3(.68,.83,1.07)*D+vec3(1.3,.66,.4)*T+vec3(.018,.018,.026)*N;
  float gi=radians(${(24 + (semente * 7.3) % 14).toFixed(2)});mat2 M=mat2(cos(gi),sin(gi),-sin(gi),cos(gi)),Mi=transpose(M); // a malha fica torta em relação à fachada: aparecem dois lados de cada prédio
  vec3 sv=uSol.y>0.?uSol:normalize(vec3(.05,.62,.8)*D+vec3(.35,.22,.9)*T+vec3(0,1,0)*N);SOL=vec3(Mi*sv.xz,sv.y).xzy;
+ // Na faixa inferior, gravar o vermelho e o verde pré-multiplicados e a
+ // cobertura das copas. O azul da folhagem é reconstruído conforme o horário.
+ if(perto){
+  vec4 copa,fundo;copas(az,el,mix(px.x,px.y,.18),M,1e9,true,copa,fundo);
+  return vec3(copa.rg,copa.a);
+ }
  vec4 P=vec4(0);float tb=1e9,ns=0.;
  for(int s=0;s<${raios};s++){float f=float(s);vec2 o=${raios > 1 ? `(vec2(f+.5,mod(f*${raios === 4 ? 2 : 1}.+${raios === 4 ? 'floor(f*.5)+' : ''}.5,${raios}.))/${raios}.-.5)` : 'vec2(0)'}*px*(1.+.9*N);float e2=el+o.y,a2=az+o.x;vec2 rd=Mi*vec2(cos(a2),sin(a2));bT=1e9;if(e2<.32+max(0.,ALT0-ALT)/70.)cidade(ORI,ALT,rd,e2,70.,e2<0.?min(LONGE,ALT/-e2):LONGE,${eco ? 22 : 26});float t=bT;if(t<1e8){P+=vec4(ar(predio(rd,e2,px.y),t),1);tb=min(tb,t);}ns++;}
- P/=ns;vec4 A,B;copas(az,el,px.y,M,tb,A,B);float falta=(1.-A.a)*(1.-P.a)*(1.-B.a);vec3 c=A.rgb+(1.-A.a)*(P.rgb+(1.-P.a)*B.rgb);
+ P/=ns;vec4 A,B;copas(az,el,px.y,M,tb,false,A,B);float falta=(1.-A.a)*(1.-P.a)*(1.-B.a);vec3 c=A.rgb+(1.-A.a)*(P.rgb+(1.-P.a)*B.rgb);
  if(falta>.003){vec3 f=vec3(0);float ch=smoothstep(-.036,-.044,el*ALT0/ALT);if(ch<1.){f=horizonte(ceu(az,el,px),az,el,px);}if(ch>0.)f=mix(f,ar(chao(Mi*vec2(cos(az),sin(az)),el,px.y),ALT/-el),ch);c+=falta*f;}
  return c;}`;
 
 // a paisagem é cara de calcular, então vira um panorama por momento (dia, entardecer e noite, ou as horas da planta) desenhado uma vez
 export const PANO_FS = (Q, semente) => `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;${OUTSIDE(semente, Q.pano[0] <= 1280, Q.pano[0] > 2048 ? 4 : 2)}
-void main(){vec2 q=(vUV*2.-1.)*vec2(5.,3.2);q=sign(q)*(exp2(abs(q))-1.)*vec2(.32,.42);oC=vec4(outside(normalize(vec3(1.,q.y*sqrt(1.+q.x*q.x),q.x))),1);}`;
+void main(){
+ bool perto=vUV.y<.3125;
+ float t=perto?vUV.y/.3125:(vUV.y-.3125)/.6875;
+ vec2 q=vec2(vUV.x*2.-1.,t*2.-1.)*vec2(5.,4.);
+ q=sign(q)*(exp2(abs(q))-1.)*vec2(.32,.224);
+ if(perto)q.y=tan((t*2.-1.)*1.105-.436);
+ oC=vec4(outside(normalize(vec3(1.,q.y*sqrt(1.+q.x*q.x),q.x)),perto),1);
+}`;
 export const SKY_FS = (momentos) => `#version 300 es
 precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform float uMode[${momentos}];uniform vec2 uDir;uniform sampler2DArray uPano;${OUTPUT} // uDir: para onde a fachada olha
-void main(){vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;d=vec3(dot(d.xz,uDir),d.y,dot(d.xz,vec2(-uDir.y,uDir.x)))/max(length(d.xz),1e-3*length(d));
- // paralaxe: a vista inteira desliza como um plano a 180 m quando se anda pela casa. Separar copas de prédios aqui entortaria as paredes deles
- d+=vec3(dot(uEye.xz,uDir),uEye.y-1.6,dot(uEye.xz,vec2(-uDir.y,uDir.x)))/180.;
- d.x=max(d.x,1e-3);vec2 q=vec2(d.z/d.x,d.y/max(length(d.xz),1e-3));q=sign(q)*log2(abs(q)/vec2(.32,.42)+1.)/vec2(5.,3.2);vec2 u=clamp(q*.5+.5,.001,.999);
- vec3 c=vec3(0);for(int i=0;i<${momentos};i++)if(uMode[i]>.001)c+=texture(uPano,vec3(u,float(i))).rgb*uMode[i];oC=vec4(enc(c*uSkyK),1);}`;
+// Duas projeções rígidas evitam interpolar profundidades na silhueta dos prédios.
+vec2 coord(vec3 d,bool perto){
+ vec2 q=vec2(d.z/max(d.x,.001),d.y/max(length(d.xz),.001));
+ q=sign(q)*log2(abs(q)/vec2(.32,.224)+1.)/vec2(5.,4.);
+ if(perto)q.y=(atan(d.y,max(length(d.xz),.001))+.436)/1.105;
+ vec2 u=clamp(q*.5+.5,.008,.992);
+ u.y=perto?u.y*.3125:.3125+u.y*.6875;
+ return u;
+}
+void main(){
+ vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;
+ vec2 lateral=vec2(-uDir.y,uDir.x);
+ d=vec3(dot(d.xz,uDir),d.y,dot(d.xz,lateral))/max(length(d.xz),1e-3*length(d));
+ vec3 olho=vec3(dot(uEye.xz,uDir),uEye.y-1.6,dot(uEye.xz,lateral));
+ vec2 fundo=coord(d+olho/180.,false),perto=coord(d+olho/42.,true);
+ vec3 c=vec3(0);
+ for(int i=0;i<${momentos};i++)if(uMode[i]>.001){
+  vec3 f=texture(uPano,vec3(fundo,float(i))).rgb;
+  vec3 a=texture(uPano,vec3(perto,float(i)),-.75).rgb;
+  vec3 copa=vec3(a.rg,a.g*(i==${momentos-1}?.91:.54));
+  copa.r=mix(copa.r,copa.g,.14);
+  c+=(copa+f*(1.-clamp(a.b,0.,1.)))*uMode[i];
+ }
+ oC=vec4(enc(c*uSkyK),1);
+}`;
