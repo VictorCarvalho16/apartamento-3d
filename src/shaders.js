@@ -267,14 +267,71 @@ precision highp float;out vec4 oC;uniform sampler2D uT;
 void main(){float s=0.,w=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 p=(vec2(x,y)+.5)/vec2(16,12);float k=1.-.6*length(p-.5);s+=k*log(dot(texture(uT,p).rgb,vec3(.2126,.7152,.0722))+1e-3);w+=k;}oC=vec4(exp(s/w));}`;
 // ajustes da imagem final. branco: quanto a câmera se adapta à cor da luz do cômodo (0 = nada, 1 = branco puro)
 export const IMAGEM = { branco: 0.5, contraste: 1.06, saturacao: 1.05 };
+// Apenas na saída da imagem. Não altera a luminância usada na adaptação da câmera.
+export const TRATAMENTO_PADRAO = 'aces';
+export const TRATAMENTOS = Object.freeze(['atual', 'agx', 'aces']);
+/*
+ * AgX de Troy Sobotka. Matrizes e aproximação da curva adaptadas da implementação
+ * https://github.com/mrdoob/three.js/blob/dev/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js
+ * The MIT License
+ * Copyright © 2010-2026 three.js authors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ */
 export const POST_FS = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT,uBl,uLoc;uniform float uSeed;uniform float uAsp;uniform vec3 uWB;
+uniform int uTratamento;
+const vec3 pesosY = vec3(.2126,.7152,.0722);
+vec3 agx(vec3 rgb) {
+ // sRGB linear para Rec.2020, compressão de gama e distribuição em 16,5 pontos.
+ const mat3 rec2020 = mat3(.6274,.0691,.0164, .3293,.9195,.0880, .0433,.0113,.8956);
+ const mat3 entrada = mat3(.856627,.137319,.111898, .095121,.761242,.076799, .048252,.101439,.811302);
+ const mat3 saida = mat3(1.127101,-.141330,-.141330, -.110607,1.157824,-.110607, -.016494,-.016494,1.251936);
+ const mat3 srgb = mat3(1.6605,-.1246,-.0182, -.5876,1.1329,-.1006, -.0728,-.0083,1.1187);
+ vec3 ev = log2(max(entrada*rec2020*rgb, vec3(1e-10)));
+ vec3 x = clamp((ev+12.47393)/16.5, 0., 1.);
+ vec3 sigmoide = (((((15.5*x-40.14)*x+31.96)*x-6.868)*x+.4298)*x+.1191)*x-.00232;
+ // Voltar ao espaço linear antes da conversão sRGB compartilhada no final.
+ return srgb*pow(max(saida*sigmoide,vec3(0.)),vec3(2.2));
+}
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
 void main(){vec3 c=texture(uT,vUV).rgb;c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
  vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-.32*smoothstep(.25,1.15,length(q));
  float l=dot(texture(uLoc,vUV).rgb,vec3(.236,.795,.08));c*=pow(1.+l*l*l,-.24); // a região clara desce inteira, como em uma foto bem exposta: as dobras dentro dela mantêm o contraste
+ if(uTratamento==0){
+  // Referência preservada para comparar a mesma entrada HDR.
  c=aces(c*uWB*1.42);
  float y=dot(c,vec3(.2126,.7152,.0722)),g=y>1e-4?.18*pow(y/.18,${IMAGEM.contraste.toFixed(3)})/y:1.;
  c=clamp(mix(vec3(y),c,${IMAGEM.saturacao.toFixed(3)})*mix(g,1.,smoothstep(.5,1.,y)),0.,1.); // os claros ficam fora do contraste
+ }else{
+  vec3 rgb=c*uWB*1.42;
+  if(uTratamento==1){
+   c=agx(rgb);
+  }else{
+   // ACES para interiores: abrir as sombras e comprimir suavemente os
+   // claros antes da curva. O mesmo fator nos três canais mantém o matiz.
+   float intensidade=dot(rgb,pesosY);
+   float ganho=1.+.33*exp(-intensidade*6.);
+   float ombro=pow(1.+.15*intensidade,.39);
+   c=aces(rgb*(ganho/ombro));
+   float y=dot(c,pesosY);
+   c=mix(vec3(y),c,1.+.13*(1.-smoothstep(.35,.86,y)));
+  }
+  c=clamp(c,0.,1.);
+ }
  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));float n=h(gl_FragCoord.xy+uSeed)+h(gl_FragCoord.yx+uSeed+7.)-1.;c+=n*(1.6/255.);oC=vec4(c,1);}`;
