@@ -18,6 +18,7 @@ uniform float uAlt; // altura do olho acima da rua
 #define ALT uAlt
 uniform vec3 uMode; // dia, entardecer, noite
 uniform vec3 uSol; // direção do sol vista da fachada, quando a planta tem data e lugar; zero = a de cada horário
+uniform sampler2D uCeuDia,uCeuTarde;uniform vec2 uTemCeu; // foto do céu do dia e da tarde; 0 = sem ela
 vec3 SOL,LS,LA,HZ; // direção do sol, luz do sol, luz do céu e cor da névoa
 float D,T,N; // peso de cada horário
 float faixa(float x,float a,float b,float e){return clamp((x-a)/e+.5,0.,1.)*clamp((b-x)/e+.5,0.,1.);}
@@ -31,6 +32,9 @@ vec3 ceu(float az,float el,vec2 px){
  vec2 cp=vec2(az*2.2,el*5.)/(1.+el*.8)+SEM;float cl=smoothstep(.46,.82,fbm(cp*1.5+vec2(3.,1.)+.6*fbm(cp*2.)))*smoothstep(.02,.2,el);
  day=mix(day,vec3(1.6,1.6,1.62),cl*.7);dusk=mix(dusk,vec3(1.8,.75,.45)*(1.-.5*up),cl*.7);ngt+=cl*vec3(.0055,.005,.0062);
  ${eco ? '' : 'vec2 st=vec2(az,el)*30.,si=floor(st);float sr=h21(si+SEM),sb=fract(sr*173.);vec2 sp=(fract(st)-.2-.6*vec2(fract(sr*31.),fract(sr*57.)))/(30.*px);if(N>0.)ngt+=step(.95,sr)*exp(-1.4*dot(sp,sp))*(.006+.03*sb*sb)*(1.-cl)*smoothstep(.12,.4,el);'} // poucas estrelas, do tamanho de um ponto do panorama
+ // a foto cobre 180° de largura e 75° de altura, com o sol à direita: espelha quando o sol de verdade está à esquerda
+ vec2 u=vec2((uSol.z<0.?-az:az)/3.14159265+.5,1.-atan(el)/radians(75.));vec3 fd=textureLod(uCeuDia,u,0.).rgb,ft=textureLod(uCeuTarde,u,0.).rgb;
+ float k=smoothstep(0.,.12,el);day=mix(day,fd*fd*2.,k*uTemCeu.x);dusk=mix(dusk,ft*ft*2.,k*uTemCeu.y); // perto do horizonte fica a cor da névoa, para a serra não descolar
  return day*D+dusk*T+ngt*N;}
 vec3 horizonte(vec3 c,float az,float el,vec2 px){
  if(el>.16)return c;

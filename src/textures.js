@@ -3,11 +3,16 @@
 import { LAYER, NUM_LAYERS } from './materials.js';
 import { program, FULL_VS } from './gl.js';
 
+// Fotos do céu da vista (HDRIs "Pure Sky" do Poly Haven, CC0), preparadas por tools/preparar-ceu.mjs. Sem elas, vale o céu por fórmula.
+export const ceus = {};
 // Fotos de materiais reais (Poly Haven, CC0), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
 const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' }; let fotos = [], pedido = null;
 const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
-export const carregarFotos = () => (pedido ??= Promise.all(Object.entries(FOTOS).map(async ([l, n]) => { try { fotos.push([Number(l), ...await Promise.all([baixar(`${n}-cor`), baixar(`${n}-rel`)])]); } catch (e) { console.warn(`Sem a textura ${n}: ${e.message}`); } })));
+export const carregarFotos = () => (pedido ??= Promise.all([
+  ...Object.entries(FOTOS).map(async ([l, n]) => { try { fotos.push([Number(l), ...await Promise.all([baixar(`${n}-cor`), baixar(`${n}-rel`)])]); } catch (e) { console.warn(`Sem a textura ${n}: ${e.message}`); } }),
+  ...['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } }),
+]));
 export const comFoto = (m) => (m.foto && fotos.some(([l]) => l === m.layer) ? { ...m, ...m.foto } : m);
 // A foto da madeira é um laminado: dez faixas de uns 20 cm com o mesmo desenho, lado a lado, e os nós na mesma posição. Aqui cada faixa
 // desliza, espelha e estica por conta própria. A emenda fica entre dois nós, onde o veio é reto, e a textura continua sem fim nos dois sentidos.
