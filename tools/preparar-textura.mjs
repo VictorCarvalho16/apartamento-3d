@@ -3,6 +3,7 @@
 //   cinza: usa só a claridade da foto; para foto colorida, senão a cor dela distorce a tinta do objeto
 //   foto mais larga que alta se repete para baixo, sem esticar (a altura precisa caber um número inteiro de vezes)
 //   lê <pasta>/<prefixo>_diff.jpg, _nor_gl.jpg e _rough.jpg; grava <nome>-cor.webp e <nome>-rel.webp
+//   grava também as versões menores (tools/reduzir-texturas.mjs)
 //   cor: relativa à média (0,5 linear = 1x a tinta do objeto). rel: relevo em x e y, aspereza relativa em z
 // Usadas hoje: poly_wool_herringbone -> estofado, contraste 1.8 · hessian_230 -> juta, contraste 1 · stretch_poplin -> percal, rough_linen -> linho,
 // terry_cloth -> felpa, contraste 1.5 (percal, 3.5) · leather_white -> couro, contraste 1 (estes quatro com cinza)
@@ -11,6 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { abrirNavegador } from './navegador.mjs';
+import { reduzir } from './reduzir-texturas.mjs';
 
 const [pasta, prefixo, nome, contraste = '1', cinza = ''] = process.argv.slice(2);
 if (!pasta || !prefixo || !/^[\w-]+$/.test(nome ?? '') || !(Number(contraste) >= 0)) { console.error('Uso: node tools/preparar-textura.mjs <pasta> <prefixo> <nome> [contraste] [cinza]'); process.exit(1); }
@@ -31,4 +33,5 @@ try {
   })()`);
   for (const p of ['cor', 'rel']) writeFileSync(join(RAIZ, 'assets/texturas', `${nome}-${p}.webp`), Buffer.from(r[p], 'base64'));
   console.log(`${nome}: gravado, média linear ${r.media.toFixed(3)} (o alvo é 0,500)`);
+  await reduzir(nav, [nome]);
 } finally { await nav.fechar(); }

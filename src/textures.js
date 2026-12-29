@@ -7,13 +7,24 @@ import { program, FULL_VS } from './gl.js';
 export const ceus = {};
 // Fotos de materiais reais (Poly Haven, CC0), já preparadas em assets/texturas/. cor: relativa à média, para o móvel continuar escolhendo a tinta;
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
-const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' }; let fotos = [], pedido = null;
+// Abaixo de 1024 vêm as versões menores, <nome>-<cor|rel>-<lado>.webp (tools/reduzir-texturas.mjs): menos download para o mesmo desenho na tela.
+const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' };
+const fotos = new Map(), pedidos = new Map(); let pedidoCeu = null; // fotos: camada -> [cor, rel] do maior lado que chegou; pedidos: lado -> promessa
 const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
-export const carregarFotos = () => (pedido ??= Promise.all([
-  ...Object.entries(FOTOS).map(async ([l, n]) => { try { fotos.push([Number(l), ...await Promise.all([baixar(`${n}-cor`), baixar(`${n}-rel`)])]); } catch (e) { console.warn(`Sem a textura ${n}: ${e.message}`); } }),
-  ...['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } }),
-]));
-export const comFoto = (m) => (m.foto && fotos.some(([l]) => l === m.layer) ? { ...m, ...m.foto } : m);
+const baixarPar = async (camada, n, lado) => {
+  try {
+    const par = await Promise.all(['cor', 'rel'].map((p) => baixar(`${n}-${p}${lado < 1024 ? `-${lado}` : ''}`)));
+    if (!(fotos.get(camada)?.[0].width > lado)) fotos.set(camada, par); // um pedido menor que termina depois não desfaz um maior
+  } catch (e) { console.warn(`Sem a textura ${n} de ${lado}: ${e.message}`); }
+};
+// lado: o das texturas do nível (quality.js). Um conjunto maior já pedido serve, porque o motor reduz; subir de nível baixa o que falta
+export const carregarFotos = (lado) => {
+  pedidoCeu ??= Promise.all(['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } }));
+  let serve = [...pedidos.keys()].find((l) => l >= lado);
+  if (!serve) pedidos.set(serve = lado, Promise.all(Object.entries(FOTOS).map(([camada, n]) => baixarPar(Number(camada), n, lado))));
+  return Promise.all([pedidos.get(serve), pedidoCeu]);
+};
+export const comFoto = (m) => (m.foto && fotos.has(m.layer) ? { ...m, ...m.foto } : m);
 // A foto da madeira é um laminado: dez faixas de uns 20 cm com o mesmo desenho, lado a lado, e os nós na mesma posição. Aqui cada faixa
 // desliza, espelha e estica por conta própria. A emenda fica entre dois nós, onde o veio é reto, e a textura continua sem fim nos dois sentidos.
 const FAIXAS = [0.039, 0.134, 0.244, 0.339, 0.435, 0.549, 0.652, 0.757, 0.874, 0.962];
@@ -124,9 +135,9 @@ export function makeTextures(gl, size = 1024, aniso = 4) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uSize, size);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   for (let l = 0; l < NUM_LAYERS; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.uniform1i(p.u.uL, l); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-  if (fotos.length) {
+  if (fotos.size) {
     const f = program(gl, FULL_VS, FOTO_FS), t = [gl.createTexture(), gl.createTexture()]; gl.useProgram(f.id); gl.uniform1i(f.u.uC, 0); gl.uniform1i(f.u.uR, 1);
-    for (const [l, ...im] of fotos) {
+    for (const [l, im] of fotos) {
       gl.uniform1f(f.u.uLod, Math.max(0, Math.log2(im[0].width / size))); gl.uniform1i(f.u.uFaixas, l === LAYER.GRAIN ? 1 : 0);
       for (const i of [0, 1]) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t[i]); gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im[i]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.drawArrays(gl.TRIANGLES, 0, 3);
