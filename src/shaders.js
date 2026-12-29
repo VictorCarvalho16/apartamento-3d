@@ -70,8 +70,53 @@ void main(){
   inclina=(vec2(r,r2)-.5)*(vM==${M.subway}?.03:.01)*(1.-gap);} // nenhuma peça assenta no mesmo plano: cada uma pega a luz de um jeito
  // O relevo e os gradientes acompanham o espelhamento da foto, sem inverter o chanfro.
  dx*=sentido;dy*=sentido;
+ // As distâncias à bainha são simétricas. Deslocar só a amostra da felpa
+ // com ruído contínuo no espaço da peça montada, preservando as linhas de costura.
+ vec2 localFelpa=vec2(vP.x+vP.z,vP.y);
+ if(vM==${M.toalhaBarra}){
+  vec2 desvio=vec2(vn(localFelpa*18.),vn(localFelpa*21.+11.))-.5;
+  uv+=A.y*.009*desvio;
+ }
  vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
  if(sp==${SP.TILE}){alb=mix(alb,mix(vec3(.42,.41,.39),tint,.35)*.8,gap);rough=mix(max(rough,min(max(abs(gN.x),abs(gN.y))*2.2,.5)),.9,gap);}
+ // A bainha é tecida rente, com um pesponto e duas nervuras antes da felpa.
+ // Todas as larguras estão em metros. Filtrar os pontos quando ficam subpixel.
+ float faixa=0., peloToalha=0.;
+ vec2 inclinacaoFio=vec2(0);
+ if(vM==${M.toalhaBarra}){
+  vec2 pixel=abs(dx/A.y)+abs(dy/A.y);
+  float passo=max(pixel.x,pixel.y);
+  vec2 local=localFelpa;
+  vec2 tufos=vec2(vn(local*55.),vn(local*72.+7.))-.5;
+  vec2 fio=uv/A.y+.0014*tufos;
+  float perto=1.-smoothstep(.00045,.0016,passo);
+  vec2 laco=vec2(vn(fio*vec2(840.,475.)),vn(fio*vec2(510.,920.)+17.))-.5;
+  inclinacaoFio=.21*tufos+.45*perto*laco;
+  peloToalha=.19*tufos.x+.36*perto*laco.y;
+  float lateral=vUV.x-.008, barra=vUV.y-.014;
+  float d=min(lateral,barra)+.00055*tufos.y;
+  float aa=max(.00032,lateral<barra?pixel.x:pixel.y);
+  float orla=1.-smoothstep(-aa,aa,d);
+  float y=vUV.y+.0003*tufos.x;
+  float fita=1.-smoothstep(.008-pixel.y,.008+pixel.y+.0001,abs(y-.044));
+  float nervura=1.-smoothstep(.0006,.0015+pixel.y,abs(abs(y-.044)-.012));
+  nervura*=1.-smoothstep(.001,.005,pixel.y);
+  faixa=max(orla,max(fita,nervura));
+  float eixo=lateral<barra?vUV.y:vUV.x;
+  float linha=1.-smoothstep(.00023,.00056+aa,abs(d+.0021));
+  float ponto=smoothstep(-.6,.1,sin(1963.5*eixo+1.5*tufos.x));
+  float costura=linha*mix(.5,ponto,perto)*(1.-smoothstep(.0008,.003,aa));
+  float sulco=(1.-smoothstep(.0003,.0013+aa,abs(d)))*(1.-smoothstep(.001,.006,aa));
+  float tramaBaixa=sin(4800.*y)*perto;
+  // Fios de urdume na barra e pequenos pontos de fixação entre as caneluras.
+  float urdume=sin(5450.*eixo+.45*tufos.y)*perto;
+  float friso=abs(abs(y-.044)-.0055);
+  float canelura=(1.-smoothstep(.00035,.00085+pixel.y,friso))*(1.-smoothstep(.001,.004,pixel.y));
+  vec3 tecido=tint*(.89+.055*tramaBaixa+.035*urdume+.07*tufos.x+.11*nervura-.12*canelura);
+  alb=mix(mix(alb,tint,.21)*(1.+peloToalha),tecido,faixa);
+  alb*=1.-.24*sulco+.40*costura;
+  rough=mix(rough,.82,faixa);
+ }
  bool madeira=A.x==${f(LAYER.GRAIN)},inox=vM==${M.inox};
  // Mantém o verniz contínuo sobre o veio. O rejunte e as juntas ficam foscos.
  if(madeira)rough=mix(clamp(A.z+(ta.a-.5)*.52,.27,.64),.78,gap);
@@ -80,7 +125,9 @@ void main(){
   vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6*sentido;
   // A trama desaparece antes de ficar menor que dois pixels. UV em metros.
   vec2 largura=abs(ux)+abs(uy);
-  if(B.w>.1){
+  if(vM==${M.toalhaBarra}){
+   n=mix(.78*n+inclinacaoFio,.18*n,faixa);
+  }else if(B.w>.1){
    vec2 passo=vM==${M.rug}?vec2(.004,.006):vec2(.002,.0025);
    vec2 trama=sin(6.2831853*vUV/passo)*(1.-smoothstep(vec2(.18),vec2(.5),largura/passo));
    n+=.055*trama;rough=clamp(rough+.045*trama.x*trama.y,.5,1.);
@@ -153,7 +200,7 @@ void main(){
  }
  if(lustro.x>0.)c=mix(c,textureLod(uEnv,boxDir(vP,reflect(-V,N)),lustro.y).rgb*occ,lustro.x*(.03+.5*pow(1.-NV,4.)));
  // Fibras vistas de raspão recebem parte da cor da luz, inclusive nos tecidos escuros.
- if(B.w>0.)c+=mix(alb,sqrt(alb),.42)*L*B.w*pow(1.-NV,2.5)*2.1;
+ if(B.w>0.)c+=mix(alb,sqrt(alb),.42)*L*B.w*pow(1.-NV,2.5)*2.1*(1.-.58*faixa+peloToalha);
  if(sp==${SP.EMIT}||sp==${SP.SHADE}){vec3 e=uE[B.z<0.?0:vG];if(sp==${SP.SHADE})e*=.62+.6*exp(-pow((vT.a-.42)*2.4,2.));c+=e*vT.rgb*ta.rgb*2.;}
  if(sp==${SP.TV}){if(uE[vG].x>0.)c+=tvPic(vUV,uTime+float(vG)*31.)*uE[vG];}
  oC=vec4(enc(c),1);}`;

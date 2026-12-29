@@ -1,3 +1,4 @@
+import { assentar, topoAssento } from '../tecido.js';
 // Peças do quarto: cama, criado-mudo, guarda-roupa, painel ripado, TV, rack, ar-condicionado e miudezas.
 import { T, V, noise2, fbm, smooth, lerp } from '../geometry.js';
 import { M } from '../materials.js';
@@ -55,8 +56,13 @@ const cama = peca('Cama', 'Quarto', {
     b.box([-hw, y - 0.258, 0.116], [hw, y, L], M.cotton, p.lencol, { r: 0.05, k: 4, dens: 70 });
     // edredom
     const z0 = 0.8 + Z0, A = hw + p.caimento - 0.05, zMax = B.zf + p.caimento - 0.05, nu = Math.round(150 * A / 1.1), kv = (zMax - z0) / 1.59;
-    b.surface((u, v) => { const a = lerp(-A, A, u), z = lerp(z0, zMax, v); return drape(B, a, z, 0.028, { hem: Math.min(A - Math.abs(a), zMax - z) }); },
-      nu, Math.round(110 * kv), M.duvet, p.edredom, { dens: 95, flip: true, uv: (u, v) => [u * 2 * A, v * 1.8 * kv] });
+    const nv = Math.round(110 * kv);
+    const edredom = (u, v) => {
+      const a = lerp(-A, A, u), z = lerp(z0, zMax, v);
+      return drape(B, a, z, .028, { hem: Math.min(A - Math.abs(a), zMax - z) });
+    };
+    b.surface(edredom, nu, nv, M.duvet, p.edredom, { dens: 95, flip: true, uv: (u, v) => [u * 2 * A, v * 1.8 * kv] });
+    const malhaEdredom = b.patches.at(-1);
     // dobra do edredom (avesso, da cor do lençol) com rolinho na borda
     const len = 0.36, roll = 0.075, Af = A - 0.012;
     b.surface((u, v) => {
@@ -66,11 +72,36 @@ const cama = peca('Cama', 'Quarto', {
     }, nu, 34, M.duvet, p.lencol, { dens: 95, flip: true, uv: (u, v) => [u * 2 * A, v * 0.45] });
     if (p.manta) { // tricô jogado no pé da cama: bordas tortas, um lado mais recolhido e pregas soltas, sempre por cima do edredom
       const t0 = B.zf - 0.61, t1 = B.zf - 0.1, At = hw + 0.27, dobras = [[0.12, 0.022, 0.8, -0.7], [0.34, 0.032, 1.1, -0.1], [0.55, 0.02, 0.7, 0.35], [0.8, 0.03, 0.9, -0.35]];
-      b.surface((u, v) => {
+      const nx = Math.round(130 * At / 1.06);
+      // Reavaliar a altura depois do deslizamento, inclusive sobre a quina curva.
+      // A consulta usa os triângulos já emitidos na posição final do edredom.
+      const apoio = topoAssento({
+        patches: [{ ...malhaEdredom, assento: true }],
+        stack: [...b.stack, T.move(0,y+.028,0)],
+      });
+      function acomodar(p) {
+        const borda = Math.min(hw-Math.abs(p[0]), B.zf-p[2]-Z0);
+        if (borda <= -.01) return;
+        const h = apoio(p[0],p[2]);
+        if (h === null) return;
+        const altura = y+.028+h;
+        const folga = Math.max(.00445,Math.min(.00495,p[1]-altura));
+        p[1] = lerp(p[1],altura+folga,smooth(-.01,.004,borda));
+      }
+      const tecido = assentar(nx, 34, (u, v) => {
         const a = lerp(-At, At, u), j = smooth(-0.1, 1, a / At), z = lerp(t0 + 0.13 * j, t1 - 0.03 * j, v) + 0.045 * noise2(a * 1.3, 2.2 + v * 0.6, 8) + a * 0.05;
         const g = dobras.reduce((s, [c, l, k, n], i) => s + k * smooth(n - 0.25, n + 0.3, a / hw * (i % 2 ? 1 : -1)) * Math.exp(-(((v - c - 0.09 * noise2(a * 1.9, i * 2.7, 6)) * 0.5 / l) ** 2)), 0);
-        return drape(B, a, z, 0.05 + 0.013 * g, { hem: Math.min(At - Math.abs(a), v * 0.5 + 0.004, (1 - v) * 0.5 + 0.004), flare: 1.18, barra: 0.009 });
-      }, Math.round(130 * At / 1.06), 34, M.knit, p.corManta, { dens: 95, flip: true, uv: (u, v) => [u * 2.1 * At / 1.06, v * 0.52] });
+        const base = drape(B,a,z,.028,{hem:Math.min(A-Math.abs(a),zMax-z)});
+        const ang = Math.min(Math.PI/2, Math.max(0,Math.abs(a)-hw+.05)/.078);
+        const n = [Math.sign(a)*Math.sin(ang), Math.cos(ang), 0];
+        const limite = V.dot(base,n)+.0046;
+        const livre = smooth(hw-.02, hw+.19, Math.abs(a));
+        const crista = .6*g + .4*Math.exp(-(((v-.36-.06*j)/.085)**2));
+        const ponto = V.add(base,V.mul(n,.018+.013*g+.055*livre*crista));
+        ponto[1] += livre*(.035*crista+.012*noise2(v*4,j,32));
+        return {p:ponto, n, limite};
+      }, {gramatura:390,atrito:.96,acomodar});
+      b.surface(tecido, nx, 34, M.knit, p.corManta, { dens: 95, flip: true, uv: (u, v) => [u * 2.1 * At / 1.06, v * 0.52] });
     }
     // travesseiros: duas colunas de casal para cima, uma no solteiro
     const par = hw >= 0.64, W = par ? hw - 0.09 : Math.min(0.7, 2 * hw - 0.14), x = W / 2;
