@@ -45,4 +45,5 @@ Se você usa uma IA para programar, peça a ela: "crie um imóvel com dois quart
 - [Os móveis](moveis.md): como usar as peças e criar outras.
 - [Catálogo](catalogo.md): todas as peças e seus ajustes.
 - [Usar com IA](ia.md): Claude, Codex, Cursor, Copilot e assistentes de conversa.
+- [Origem das texturas](texturas.md): autor e licença de cada imagem.
 - [Situação da engine](engine.md), [rede e escala](rede-e-escala.md) e [exportação](exportacao.md): decisões e limites do projeto.

@@ -1,6 +1,6 @@
 # Apartamento 3D
 
-Apartamento navegável: quarto, sala com jantar e cozinha integrada, banheiro e varanda. Feito em WebGL2. Bibliotecas e assets de terceiros são permitidos, com a origem e a licença anotadas. Hoje as imagens são as texturas da madeira, dos tecidos, do couro, do tapete, do mármore e do cimento, feitas a partir de [Stretch Poplin](https://polyhaven.com/a/stretch_poplin), [Rough Linen](https://polyhaven.com/a/rough_linen), [Terry Cloth](https://polyhaven.com/a/terry_cloth), [Leather White](https://polyhaven.com/a/leather_white), [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01), [Poly Wool Herringbone](https://polyhaven.com/a/poly_wool_herringbone) e [Hessian 230](https://polyhaven.com/a/hessian_230), do Poly Haven (CC0), e de [Marble 012](https://ambientcg.com/a/Marble012), [Concrete 034](https://ambientcg.com/a/Concrete034) e [Fabric 085](https://ambientcg.com/a/Fabric085), do ambientCG (CC0). O céu do dia e da tarde, na vista das janelas, vem de [Kloofendal 48d Partly Cloudy](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), de Greg Zaal e Jarod Guest, e de [Evening Road 01](https://polyhaven.com/a/evening_road_01_puresky), de Sergej Majboroda e Jarod Guest, ambas do Poly Haven (CC0); a cidade, a serra e as árvores continuam desenhadas por código.
+Apartamento navegável: quarto, sala com jantar e cozinha integrada, banheiro e varanda. Feito em WebGL2. Bibliotecas e assets de terceiros são permitidos, com a origem e a licença anotadas. Hoje as imagens são as texturas da madeira, dos tecidos, do couro, do tapete, do mármore e do cimento e o céu do dia e da tarde, na vista das janelas, todas do Poly Haven e do ambientCG (CC0): veja a [origem de cada uma](docs/texturas.md); a cidade, a serra e as árvores continuam desenhadas por código.
 
 **Abrir no navegador:** https://victorcarvalho16.github.io/apartamento-3d/
 
@@ -56,6 +56,7 @@ Tudo também está em página, em `/docs/`: https://victorcarvalho16.github.io/a
 - [O arquivo de planta](docs/planta.md): como criar um imóvel novo.
 - [Biblioteca de móveis](docs/moveis.md): como usar as peças e criar outras.
 - [Catálogo](docs/catalogo.md): as 95 peças, com tamanhos, limites, cores e materiais.
+- [Origem das texturas](docs/texturas.md): autor e licença de cada imagem.
 - [Uso de rede e escala](docs/rede-e-escala.md): quanto a página baixa, os níveis de qualidade e a estimativa para 400 m².
 - [Transformar em engine](docs/engine.md): esforço, ganho e plano para reaproveitar o projeto em outros imóveis.
 - [Exportar para Blender, Unity e outros](docs/exportacao.md): o que passa, o que dá trabalho e o esforço por etapa.
