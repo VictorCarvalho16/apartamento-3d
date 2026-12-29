@@ -1,3 +1,4 @@
+import { assentar } from '../tecido.js';
 // Peças do banheiro: bancada com cuba, espelho, louças, box de vidro, chuveiro e acessórios.
 import { T, noise2, lerp } from '../geometry.js';
 import { M } from '../materials.js';
@@ -171,10 +172,50 @@ const toalheiro = peca('Toalheiro', 'Banheiro', { // origem na altura da barra
   monta(b, p) {
     const x = -0.07, w = p.largura / 2, t = w - 0.08, L1 = p.queda, L2 = L1 * 0.42 / 0.62; // a parte de trás é mais curta
     b.tube([[0, 0, -w], [x, 0, -w], [x, 0, w], [0, 0, w]], 0.008, 10, metalico(p.metal), p.metal);
-    if (p.toalha) b.surface((u, v) => {
-      const s = lerp(-L2, L1, v), r = 0.017, a = Math.max(-1, Math.min(1, s / 0.026)) * Math.PI / 2, d = Math.max(0, Math.abs(s) - 0.026), wv = 0.006 * Math.sin(u * 11 + 2 * noise2(u * 2, v * 2, 4)) * Math.min(1, d * 5);
-      return [x - r * Math.sin(a) - (s > 0 ? wv : -Math.abs(wv) * 0.3), r * Math.cos(a) - d, lerp(-t, t, u) + 0.006 * noise2(v * 4, u, 7)];
-    }, 30, 60, M.towel, p.cor, { dens: 70, flip: true, uv: (u, v) => [u * 2 * t, v * (L1 + L2)] });
+    if (!p.toalha) return;
+    const r = .011, arco = r * Math.PI / 2;
+    // Reservar oito segmentos para que a curva abrace a barra, inclusive em toalhas longas.
+    // Em peças estreitas os vértices não vizinhos precisam começar separados
+    // por pelo menos a espessura da felpa. Manter uma coluna central.
+    const colunas = 2 * Math.min(24, Math.floor(.78*t/.006));
+    const tecido = assentar(colunas, 60, (u, v) => {
+      const j = v * 60 - 25;
+      const a = Math.max(-1, Math.min(1, j/4)) * Math.PI/2;
+      const d = Math.max(0, Math.abs(j)-4) * (j<0 ? (L2-arco)/21 : (L1-arco)/31);
+      const n = [-Math.sin(a),Math.cos(a),0];
+      // A toalha se abre abaixo da barra. As duas abas têm comprimentos
+      // diferentes e perdem a simetria à medida que se afastam da dobra.
+      const livre = d / ((j<0 ? L2 : L1)-arco);
+      const queda = (1 - (1-livre)**4);
+      const fase = j<0 ? .09 : 0;
+      const prega = (centro,largura) => Math.exp(-(((u-centro-fase)/largura)**2));
+      const volume = .80*prega(.10+.12*livre,.093) + prega(.50-.092*livre,.105)
+        + .58*prega(.62+.10*livre,.075) + .85*prega(.95-.055*livre,.08);
+      const ondula = (j<0?.023:.067)*queda*(.13+volume) * Math.min(1,t/.18);
+      const bainha = .059*(u-.5)+.014*noise2(u*4,1,9)+.028*volume-.016*Math.sin(u*6);
+      const largura = t*(.78+.13*livre);
+      const p = [x+n[0]*(r+ondula), r*n[1]-d+livre*bainha,
+        lerp(-largura,largura,u)+.006*noise2(v*4,u,7)+.07*t*Math.sin(livre*4)];
+      return {p,n,limite:x*n[0]+r,fixo:Math.abs(j)<=4};
+    }, {gramatura:530,passo:.016,espessura:.006});
+    // A curva da barra ocupa oito linhas da grade. Cada aba tem seu próprio
+    // comprimento de trama para as bainhas terem a mesma largura dos dois lados.
+    const distancia = (u,v) => {
+      const j = v * 60;
+      const fim = j < 21 ? j*(L2-arco)/21 : j>29 ? (60-j)*(L1-arco)/31
+        : lerp(L2-arco,L1-arco,(j-21)/8);
+      return [Math.min(u,1-u)*1.75*t, fim];
+    };
+    b.surface(tecido,colunas,60,M.toalhaBarra,p.cor,{dens:70,flip:true,uv:distancia});
+    // O fio dobrado acompanha os vértices da simulação, inclusive na volta da barra.
+    const vivo = (n, curva, raio) => {
+      const caminho = Array.from({length:n+1}, (_,i)=>curva(i/n));
+      b.tube(caminho, s=>raio*(1+.07*noise2(s*26,2,18)), 8, M.cotton, p.cor, {dens:48});
+    };
+    for (const lado of [0,1]) {
+      vivo(colunas,u=>tecido(u,lado),.0019);
+      vivo(60,v=>tecido(lado,v),.00135);
+    }
   },
 });
 

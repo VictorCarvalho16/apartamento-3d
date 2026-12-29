@@ -54,6 +54,8 @@ const def = [
   ['pintura', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.16, nrm: 0 }],
   ['cromo', { layer: LAYER.PLAIN, tile: 0.4, rough: 0.12, metal: 1, nrm: 0 }],
   ['couro', { layer: LAYER.COURO, tile: 0.16, rough: 0.5, nrm: 0.2, sheen: 0.05, foto: { tile: 0.3, nrm: 0.6 } }],
+  // As UV da toalha pendurada medem a distância às bordas em metros.
+  ['toalhaBarra', { layer: LAYER.FELPA, tile: .13, rough: .96, nrm: .65, sheen: .38, two: true, foto: { tile: .3, nrm: .94 } }],
 ];
 export const MATS = def.map(([name, m]) => ({ name, metal: 0, sheen: 0, special: 0, emit: 0, p: [1, 1, 0, 0], ...m }));
 export const M = Object.fromEntries(def.map(([n], i) => [n, i]));
