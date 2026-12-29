@@ -122,6 +122,20 @@ try {
       exige(r.w <= 375, `${aba}: a página tem ${r.w} px de largura`); exige(!r.ruins.length, `${aba}: botões baixos: ${r.ruins.slice(0, 6).join(', ')}`); exige(!r.largo.length, `${aba}: conteúdo passa da largura em ${r.largo.join(', ')}`);
     }
   });
+  await meta('V13 Chegada', async () => {
+    const { casa } = revisar(imovel.planta), sala = imovel.comodos[0], camera = () => js(`(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa.cam;return{p:[...c.p],yaw:c.yaw}})()`);
+    const andou = (a, b) => Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]), virou = (a, b) => Math.abs(a.yaw - b.yaw) * 180 / Math.PI;
+    for (const [w, h] of [[320, 568], [360, 640], [390, 844], [844, 390], [1366, 768]]) {
+      const movel = w < 1000, em = `${w} × ${h}`; await tela(w, h, movel); await pedir('Emulation.setTouchEmulationEnabled', { enabled: movel }); await abrirVisita(false); await pronto3d('apartamento'); await espera(400); await foto(`chegada-${w}`);
+      const a = await camera(), [x, , z] = a.p, folga = Math.min(...casa.colliders.map(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1))));
+      exige(casa.zones[casa.zoneAt(a.p)]?.id === sala.comodo && livre(casa, x, z), `${em}: a chegada fica fora do cômodo ou em cima de um móvel`); exige(folga > 0.2, `${em}: a câmera chega a ${folga.toFixed(2)} m de um móvel ou parede, perto demais`);
+      const dedo = (tipo, px) => (movel ? pedir('Input.dispatchTouchEvent', { type: ['touchStart', 'touchMove', 'touchEnd'][tipo], touchPoints: tipo === 2 ? [] : [{ x: px, y: h * 0.6 }] }) : pedir('Input.dispatchMouseEvent', { type: ['mousePressed', 'mouseMoved', 'mouseReleased'][tipo], x: px, y: h * 0.6, button: 'left', buttons: tipo === 2 ? 0 : 1, clickCount: 1 }));
+      await dedo(0, w * 0.75); for (let i = 1; i <= 8; i++) { await dedo(1, w * 0.75 - i * 8); await espera(40); } await dedo(2, w * 0.75 - 64); await espera(600);
+      const b = await camera(); exige(virou(a, b) > 3 && andou(a, b) < 0.01, `${em}: arrastar virou ${virou(a, b).toFixed(1)}° e andou ${andou(a, b).toFixed(2)} m; deveria só virar`);
+      await tela(h, w, movel); await espera(600); const c = await camera(); exige(virou(b, c) < 0.1 && andou(b, c) < 0.01, `${em}: girar o aparelho reenquadrou a câmera`);
+    }
+    await pedir('Emulation.setTouchEmulationEnabled', { enabled: false });
+  });
   await meta('V1 Abre', async () => {
     await tela(1280, 800, false); await js(`localStorage.setItem('visita-${id}',JSON.stringify({andar:99,interesses:['${area.id}','${area.id}','nada'],rotina:7})),1`); await abrirVisita(false); await clicar('header [data-contato]'); const m = await js(`${q('#mensagem')}.value`); exige(!/99/.test(m) && m.toLowerCase().split(area.nome.toLowerCase()).length === 2, 'dados guardados inválidos chegam à mensagem'); await js(`${q('#contato')}.close(),1`);
     await js(`location.hash='constructor',1`); await espera(300); exige(await js(`${q('#erro')}.hidden&&!${q('[data-painel=apartamento]')}.hidden`), 'um endereço com aba inexistente derruba a página');
