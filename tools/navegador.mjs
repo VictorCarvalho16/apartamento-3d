@@ -23,7 +23,10 @@ export async function abrirNavegador(raiz, id, qualidade) {
     let n = 0; const pend = new Map(), falhas = [], ouvintes = []; s.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method) for (const f of ouvintes) f(m); if (m.id) { const [ok, erro] = pend.get(m.id); pend.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); } else if (m.method === 'Runtime.exceptionThrown') falhas.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
     const pedir = (method, params = {}) => new Promise((ok, erro) => { pend.set(++n, [ok, erro]); s.send(JSON.stringify({ id: n, method, params })); });
     const js = async (expression) => { const q = await pedir('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (q.exceptionDetails) throw new Error(q.exceptionDetails.exception?.description ?? q.exceptionDetails.text); return q.result.value; };
-    await pedir('Runtime.enable'); const carregar = () => pedir('Page.navigate', { url: `${base}/?planta=${id}` }); await carregar();
+    await pedir('Runtime.enable');
+    // o nível já vale na primeira carga: assim as texturas são baixadas no tamanho dele, como na visita de quem o escolheu
+    if (qualidade) { await pedir('Page.enable'); await pedir('Page.addScriptToEvaluateOnNewDocument', { source: `if(location.protocol==='http:')localStorage.setItem('qualidade',JSON.stringify('${qualidade}'))` }); }
+    const carregar = () => pedir('Page.navigate', { url: `${base}/?planta=${id}` }); await carregar();
     const pronto = async () => { for (let i = 0; i < 400; i++) { try { if (await js('!!window.casa?.ready')) return; } catch { /* a página ainda está abrindo */ } if (falhas.length || await js(`/WebGL2/.test(document.querySelector('#status')?.textContent)`).catch(() => false)) break; await espera(100); } throw new Error(falhas[0] ?? await js(`document.querySelector('#status')?.textContent ?? 'a página não abriu'`)); };
     for (let vez = 1; ; vez++) try { await pronto(); break; } catch (e) { if (vez > 3 || !/WebGL2/.test(e.message)) throw e; falhas.length = 0; await espera(1500); await carregar(); } // com vários navegadores abertos, a placa de vídeo pode demorar
     if (qualidade) { await js(`casa.level !== '${qualidade}' && casa.change('${qualidade}'), 1`); await espera(200); await pronto(); }

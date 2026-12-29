@@ -8,8 +8,6 @@ import { unpackCodes } from './luz.js';
 import { luzProvisoria } from './provisoria.js';
 import { carregarFotos } from './textures.js';
 
-carregarFotos(); // começa já, junto com a planta
-
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
 let casa = null, velha = false, piso = null; /* altura do piso acima da rua */ const target = { time: 0 }, cur = { mode: [1, 0, 0] };
@@ -191,7 +189,7 @@ const FITS = 18; // ms na posição inicial; um pouco acima de 16,7 ainda serve,
 async function apply(quality) {
   const me = ++turn, pause = async (t) => { status.textContent = t; await new Promise((r) => setTimeout(r, 30)); return me === turn; }; picked = quality; ready = false; showQuality();
   if (!(await pause('Montando os móveis…'))) return; let id = picked === 'auto' ? autoLevel || guess(openGL(canvas)) : picked;
-  await carregarFotos(); if (me !== turn) return;
+  await carregarFotos(LEVELS[id].tex); if (me !== turn) return;
   for (;;) {
     build(id); showQuality(); if (picked !== 'auto' || autoLevel) break; if (!(await pause('Medindo este aparelho…'))) return;
     while (!R.cabe) { await new Promise((r) => setTimeout(r, 100)); if (me !== turn) return; R.resize(...dims(), scaleNow()); } // sem desenhar, a medida sairia zero e escolheria a Alta
@@ -250,6 +248,7 @@ async function boot() {
   if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador é antigo demais. Atualize-o para abrir esta página.');
   if (!openGL(canvas)) throw new Error('Este navegador não oferece WebGL2.');
   const was = session.get('montando'); if (LEVELS[was] && was !== ORDER.at(-1)) crashed(was); session.set('montando', null);
+  carregarFotos(LEVELS[picked === 'auto' ? guess(openGL(canvas)) : picked].tex); // começam a baixar já, junto com a planta, no tamanho do nível
   addEventListener('pagehide', () => session.set('montando', null)); canvas.addEventListener('webglcontextlost', lost);
   for (const r of document.querySelectorAll('#quality input')) r.onchange = () => { if (index) change(r.value); else { picked = r.value; setChoice(picked); } }; showQuality();
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
