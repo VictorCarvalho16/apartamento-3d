@@ -22,6 +22,7 @@ Uma meta só está cumprida com a prova ao lado. `node tools/conferir-visita.mjs
 | V10 Sem regressão | nenhuma planta tem erro e a luz do apartamento continua em dia | conferidor |
 | V11 Aparência | nada cortado, sobreposto ou ilegível; o mapa e o prédio se entendem sem explicação | olhar as fotos |
 | V12 Uso real | sem instruções, dá para ir de "entrar" até a mensagem pronta, no computador e no celular | validador usa a página |
+| V13 Chegada | em 320, 360, 390, 844 e 1366 px de largura a câmera chega na sala, em chão livre e a mais de 20 cm de qualquer obstáculo; arrastar só vira a câmera e girar o aparelho não a move. Assento, luz natural e passagem à vista: olhar `fotos/visita-chegada-*.jpg` | conferidor e fotos |
 
 ## Partes e donos
 
@@ -67,7 +68,21 @@ Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vê
 
 ### Chegada na sala
 
-Em 27/12/2026 a vista de chegada passou de (1,95; 3,6), virada para a porta, para (−1,35; 4,0), virada para o sofá e a varanda. Entre dez enquadramentos em pé e oito deitados, este mostra assento, luz natural e a passagem para a varanda em 320, 360, 390, 844 e 1366 px. A altura de 1,50 m quase não mudou o quadro, então ficou a de andar, 1,62 m. Falta mostrar as duas versões por cinco segundos a visitantes e registrar se identificam os ambientes.
+Em 27/12/2026 a vista de chegada passou de (1,95; 3,6), virada para a porta, para (−1,35; 4,0), virada para o sofá e a varanda. Entre dez enquadramentos em pé e oito deitados, este mostra assento, luz natural e a passagem para a varanda em 320, 360, 390, 844 e 1366 px. A altura de 1,50 m quase não mudou o quadro, então ficou a de andar, 1,62 m.
+
+Em 29/12/2026, a V13 passou a testar as cinco larguras. A câmera fica a 65 cm do obstáculo mais próximo, e o corte próximo é de 4 cm. Nas fotos, sofá, janela e varanda aparecem em todas. Em 320 e 360 px, os botões cobrem parte do sofá, mas ele ainda se reconhece.
+
+#### Teste de cinco segundos (falta fazer)
+
+Versão A é a antiga: `em` (1,95; 3,6), giro 318,7, inclinação −8,8. Versão B é a atual.
+
+1. Chame pessoas que nunca viram a visita. Cada uma vê **uma** versão só, no celular em pé ou no computador; alterne A e B.
+2. Mostre a imagem por cinco segundos, sem explicar nada, e esconda.
+3. Pergunte, nesta ordem: "O que você viu?", "Que ambientes eram?", "Dava para ir para algum outro lugar? Qual?". Não diga a palavra varanda.
+4. Anote sem dados pessoais. Vale "sim" só para o que a pessoa disse sozinha.
+
+| Pessoa | Tela | Versão | Citou a sala | Citou a varanda | Outros ambientes citados |
+| --- | --- | --- | --- | --- | --- |
 
 ### Vista por andar
 
