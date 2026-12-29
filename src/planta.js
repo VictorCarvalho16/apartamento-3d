@@ -18,6 +18,14 @@ export function assinatura({ parede, sol, solReal, aberturas, circuitos, comodos
   const t = JSON.stringify([parede, sol, aberturas, (circuitos ?? []).map((c) => c.id), comodos.map(({ nome, sonda, ...r }) => r), ...(solReal ? [solReal] : [])]); let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0;
 }
 
+// cópia da planta com outros valores. trocas: { 'comodos.sala.piso.cor': [r, g, b] }; em uma lista, o nome é o id ou o lado do elemento, ou a posição dele
+export function trocar(planta, trocas) {
+  const nova = structuredClone(planta); for (const [caminho, valor] of Object.entries(trocas)) {
+    const passos = caminho.split('.'), fim = passos.pop(); let o = nova; for (const p of passos) { o = Array.isArray(o) ? o.find((e) => e.id === p || e.lado === p) ?? o[p] : Object.hasOwn(o, p) ? o[p] : undefined; if (o === null || typeof o !== 'object') throw new Error(`Não encontrei "${p}" em "${caminho}".`); }
+    o[fim] = valor;
+  } return nova;
+}
+
 export function montarCasa(planta) {
   const erros = conferir(planta); if (erros.length) throw new Error(`Planta com problemas:\n- ${erros.join('\n- ')}`);
   const wall = planta.parede ?? 0.15, sois = planta.solReal ? soisDe(planta.solReal) : [{ dir: V.norm(planta.sol ?? [1, 0.62, 0.3]) }];

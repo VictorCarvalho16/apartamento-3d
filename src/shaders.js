@@ -1,4 +1,4 @@
-import { MATS, SP } from './materials.js';
+import { M, MATS, SP, LAYER } from './materials.js';
 import { comFoto } from './textures.js';
 const f = (x) => { const s = String(+x.toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
 const vec = (a) => `vec${a.length}(${a.map(f).join(',')})`;
@@ -57,21 +57,44 @@ void main(){
  vec4 A=MA[vM],B=MB[vM];int sp=int(B.y+.5);vec3 V=normalize(uEye-vP),Ng=normalize(vN);
  if(sp==${SP.MIRROR}&&uMirOn==1){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
  if(dot(Ng,V)<0.&&!gl_FrontFacing)Ng=-Ng;
- vec2 uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
+ vec2 sentido=vec2(1),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
  if(sp==${SP.FLOOR}){ // réguas de madeira: cada uma com veio, tom e desgaste próprios
   const vec2 S=vec2(1.32,.192);vec2 p=vP.xz+7.;float row=floor(p.y/S.y);p.x+=h21(vec2(row,3.))*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=vec2(p.x-id.x*S.x,p.y-row*S.y);
-  float r=h21(id),r2=h21(id+37.);uv=(l+vec2(r*13.,r2*17.))*A.y;if(r2>.5)uv.x=-uv.x;
+  float r=h21(id),r2=h21(id+37.);uv=(l+vec2(r*13.,r2*17.))*A.y;if(r2>.5){uv.x=-uv.x;sentido.x=-1.;}
   vec2 e=min(l,S-l),w=max(fwidth(vP.xz),vec2(.0004));vec2 gp=smoothstep(vec2(.0009)+w,vec2(0),e)*min(vec2(1),.0022/w);gap=max(gp.x,gp.y);
   bevel=1.-.72*gap;gN=(smoothstep(vec2(.0045),vec2(.001),e)*sign(S*.5-l))*.22*smoothstep(.006,.001,max(w.x,w.y));tint*=mix(.76,1.2,r)*mix(vec3(1.04,.99,.92),vec3(.97,1.,1.06),r2);}
  if(sp==${SP.TILE}){ // cerâmica: rejunte rebaixado, tom e desenho próprios por peça
   vec4 t=MC[vM];vec2 S=t.xy,p=vUV;float row=floor(p.y/S.y);p.x+=fract(row*.5)*2.*t.z*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=p-id*S;float r=h21(id+3.),r2=h21(id+41.);
-  uv=(l+vec2(r*11.,r2*13.))*A.y;if(r>.5)uv=-uv;vec2 e=min(l,S-l),w=max(fwidth(vUV),vec2(.0003));vec2 gp=smoothstep(vec2(t.w)+w,vec2(t.w*.4),e)*min(vec2(1),t.w*2./w);gap=max(gp.x,gp.y);
+  uv=(l+vec2(r*11.,r2*13.))*A.y;if(r>.5){uv=-uv;sentido=-sentido;}vec2 e=min(l,S-l),w=max(fwidth(vUV),vec2(.0003));vec2 gp=smoothstep(vec2(t.w)+w,vec2(t.w*.4),e)*min(vec2(1),t.w*2./w);gap=max(gp.x,gp.y);
   gN=(smoothstep(vec2(t.w*3.5),vec2(t.w),e)*sign(S*.5-l))*.3*smoothstep(.006,.001,max(w.x,w.y));tint*=mix(.94,1.05,r2);}
+ // O relevo e os gradientes acompanham o espelhamento da foto, sem inverter o chanfro.
+ dx*=sentido;dy*=sentido;
  vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
  if(sp==${SP.TILE}){alb=mix(alb,mix(vec3(.42,.41,.39),tint,.35)*.8,gap);rough=mix(max(rough,min(max(abs(gN.x),abs(gN.y))*2.2,.5)),.9,gap);}
- vec3 N=Ng;
+ bool madeira=A.x==${f(LAYER.GRAIN)},inox=vM==${M.inox};
+ // Mantém o verniz contínuo sobre o veio. O rejunte e as juntas ficam foscos.
+ if(madeira)rough=mix(clamp(A.z+(ta.a-.5)*.52,.27,.64),.78,gap);
+ vec3 N=Ng,escova=vec3(0);
  ${q.bumps ? `if(B.x>0.){vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);vec3 a=cross(py,Ng),b=cross(Ng,px);vec3 T=a*ux.x+b*uy.x,Bt=a*ux.y+b*uy.y;float m=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-20));
-  vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6;
+  vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6*sentido;
+  // A trama desaparece antes de ficar menor que dois pixels. UV em metros.
+  vec2 largura=abs(ux)+abs(uy);
+  if(B.w>.1){
+   vec2 passo=vM==${M.rug}?vec2(.004,.006):vec2(.002,.0025);
+   vec2 trama=sin(6.2831853*vUV/passo)*(1.-smoothstep(vec2(.18),vec2(.5),largura/passo));
+   n+=.055*trama;rough=clamp(rough+.045*trama.x*trama.y,.5,1.);
+  }
+  if(inox){
+   escova=Bt*m;
+   float risco=(vn(vUV*vec2(17.,720.))-.5)*(1.-smoothstep(.0006,.0025,largura.y));
+   n.y+=.11*risco;rough+=.15*risco;
+  }
+  if(vM==${M.wall}||vM==${M.paint}||vM==${M.stone}){
+   float poro=(vn(vUV*290.)-.5)*(1.-smoothstep(.001,.005,max(largura.x,largura.y)));
+   rough+=poro*.09;
+   n+=vec2(poro,vn(vUV*290.+19.)-.5)*abs(poro)*.09;
+  }
+  if(madeira)n*=.76*(1.-gap);
   if(sp==${SP.FLOOR}){N=normalize(Ng+vec3(n.x-gN.x,0.,n.y-gN.y));}else if(sp==${SP.TILE})N=normalize(Ng+(T*(n.x-gN.x)+Bt*(n.y-gN.y))*m);else N=normalize(Ng+(T*n.x+Bt*n.y)*m);}` : `if(sp==${SP.FLOOR})N=normalize(Ng-vec3(gN.x,0.,gN.y));`}
  float metal=A.w;if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
  float dk=A.z>.3&&A.z<.78&&B.w==0.?smoothstep(.075,.02,lum(alb)):0.;rough=mix(rough,min(rough,.5),dk);alb+=.014*dk; // tinta preta tem um brilho largo e fraco: sem ele torneira e perfis viram silhueta
@@ -88,10 +111,22 @@ void main(){
  if(sv>0.){float r=clamp(snl/max(dot(Ng,SD),.08),.3,1.7);sunL=uSunC*sv*r;L+=sunL/3.14159;}
  vec3 F0=mix(vec3(.04),alb,metal)+.04*dk;vec3 R=reflect(-V,N);R=mix(R,N,rough*rough*.5);
  vec3 env=textureLod(uEnv,boxDir(vP,R),rough*5.).rgb*mix(1.,occ,.85-.45*dk);
+ // Inox escovado: alarga o reflexo na direção perpendicular às estrias.
+ if(inox){
+  vec3 eixo=escova*.19;
+  vec3 lados=textureLod(uEnv,boxDir(vP,R+eixo),rough*5.).rgb+textureLod(uEnv,boxDir(vP,R-eixo),rough*5.).rgb;
+  env=mix(env,lados*.5*mix(1.,occ,.85-.45*dk),.55);
+ }
  vec4 r4=rough*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a4=min(r4.x*r4.x,exp2(-9.28*NV))*r4.x+r4.y;vec2 ab=vec2(-1.04,1.04)*a4+r4.zw;vec3 FE=F0*ab.x+ab.y;
  vec3 c=alb*L*(1.-metal)*(1.-FE)+env*FE;
  if(sv>0.){vec3 H=normalize(V+SD);float a=rough*rough,a2=a*a,nh=max(dot(N,H),0.),d=nh*nh*(a2-1.)+1.;float D=a2/(3.14159*d*d),k=a*.5,vv=.25/((NV*(1.-k)+k)*(snl*(1.-k)+k));c+=sunL*(F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.))*min(D*vv,20.);}
- if(B.w>0.)c+=alb*L*B.w*pow(1.-NV,3.)*1.6;
+ if(madeira){
+  float verniz=(1.-gap)*(.023+.19*pow(1.-NV,5.));
+  vec3 polido=textureLod(uEnv,boxDir(vP,reflect(-V,Ng)),1.25).rgb;
+  c=mix(c,polido*occ,verniz);
+ }
+ // Fibras vistas de raspão recebem parte da cor da luz, inclusive nos tecidos escuros.
+ if(B.w>0.)c+=mix(alb,sqrt(alb),.42)*L*B.w*pow(1.-NV,3.)*1.55;
  if(sp==${SP.EMIT}||sp==${SP.SHADE}){vec3 e=uE[B.z<0.?0:vG];if(sp==${SP.SHADE})e*=.62+.6*exp(-pow((vT.a-.42)*2.4,2.));c+=e*vT.rgb*ta.rgb*2.;}
  if(sp==${SP.TV}){if(uE[vG].x>0.)c+=tvPic(vUV,uTime+float(vG)*31.)*uE[vG];}
  oC=vec4(enc(c),1);}`;

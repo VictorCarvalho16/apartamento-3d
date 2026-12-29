@@ -16,7 +16,7 @@ O corretor deixa de receber "tenho interesse" e recebe "gostei do 7º andar, que
 | Mensagem pronta para o corretor | tudo o que a pessoa marcou | número do cliente | alto |
 | Salão de convivência em 3D | os móveis e a engine, sem mudança | nada; está no protótipo | alto |
 | Escolher o andar | desenho do prédio e paisagem, que muda de altura | vista fiel ao endereço, com fotos ou o volume dos vizinhos | médio |
-| Trocar piso, cores e sofá ao vivo | cores e peças já são ajustes da planta | recalcular ou aproximar a luz de cada opção | médio |
+| Trocar piso, cores e sofá ao vivo | cores e peças já são ajustes da planta | piso e paredes estão no protótipo, com luz aproximada; falta o sofá | médio |
 | Sol de verdade por horário e posição | `solReal` na planta: lugar, data e até quatro horas | decidir se vale o download a mais em cada imóvel; falta a sombra dos prédios vizinhos | médio |
 | Academia em 3D | paredes, luz e navegação | nada; está no protótipo, com seis peças novas na biblioteca | alto |
 | Visita guiada com o corretor, os dois na mesma cena | câmera controlável por fora | um servidor, que hoje não existe | baixo |

@@ -61,6 +61,8 @@ const cumulative = (n, dist) => {
 // madeira: o veio (u da textura) segue o comprimento da peça, como sai da serra
 export const temVeio = (mat) => MATS[mat]?.layer === LAYER.GRAIN;
 
+export const corByte = (v) => Math.round(Math.sqrt(Math.min(1, v)) * 255); // como a cor vai no vértice
+
 export class Builder {
   constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; this.group = 0; this.part = -1; }
   rnd() { return hash(this.seed++); }
@@ -272,7 +274,7 @@ export class Builder {
           const by = (v0 + q) * STRIDE + 28;
           for (let c = 0; c < 3; c++) {
             const n16 = Math.round(p.N[q * 3 + c] * 32767); b[by + c * 2] = n16 & 255; b[by + c * 2 + 1] = (n16 >> 8) & 255;
-            b[by + 8 + c] = Math.round(Math.sqrt(Math.min(1, p.tint[c])) * 255);
+            b[by + 8 + c] = corByte(p.tint[c]);
           }
           b[by + 6] = p.mat; b[by + 7] = p.group; b[by + 11] = matList[p.mat].special === SP.SHADE ? Math.round(255 * j / p.nv) : base < 0.03 ? 255 : 0; // último: na cúpula acesa, a altura relativa; no resto, se a superfície chega ao chão (sombra de contato)
         }

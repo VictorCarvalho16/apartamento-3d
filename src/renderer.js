@@ -2,7 +2,7 @@ import { program, mat4, FULL_VS, track } from './gl.js';
 import * as S from './shaders.js';
 import { PANO_FS, SKY_FS, sementeDe, alturaDoOlho } from './paisagem.js';
 import { makeTextures, ceus } from './textures.js';
-import { V } from './geometry.js';
+import { V, corByte } from './geometry.js';
 
 const ENV_LOD = 6, FADE = 0.7; // FADE: segundos da passagem da luz média para a detalhada quando um cômodo carrega
 const FACES = [[[0, 0, -1], [0, -1, 0], [-1, 0, 0]], [[0, 0, 1], [0, -1, 0], [1, 0, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[1, 0, 0], [0, -1, 0], [0, 0, -1]], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]];
@@ -42,7 +42,7 @@ export class Renderer {
   setScene(s, averages) {
     const gl = this.gl, ZONES = this.zones, NUM_SLOTS = this.slots; this.scene = s;
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, s.vertices, gl.STATIC_DRAW);
+    this.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, s.vertices, gl.STATIC_DRAW);
     const at = (i, n, t, norm, o) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, s.stride, o); };
     at(0, 3, gl.FLOAT, false, 0); at(1, 2, gl.FLOAT, false, 12); at(2, 2, gl.FLOAT, false, 20); at(3, 3, gl.SHORT, true, 28); at(5, 4, gl.UNSIGNED_BYTE, true, 36);
     gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 2, gl.UNSIGNED_BYTE, s.stride, 34);
@@ -52,6 +52,13 @@ export class Renderer {
     for (const [z, L] of this.light.entries()) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, L.lm); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, NUM_SLOTS, gl.RGB, gl.FLOAT, new Float32Array(averages[z])); }
     this.flat = this.light.slice(); this.sumKeys = [];
     this.tex = makeTextures(gl, this.Q.tex, this.Q.aniso); this._sun(); this._contato(); this._ceu(); this._pano(); this._env();
+  }
+
+  // cores novas nas superfícies de índice i, sem mexer no resto (ver repintar em scene.js)
+  repintar(indices, cores) {
+    const gl = this.gl, { vertices, stride, patches } = this.scene, b = new Uint8Array(vertices); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+    for (const i of indices) { const { v0, nu, nv } = patches[i], a = v0 * stride, n = (nu + 1) * (nv + 1) * stride, cor = cores[i].tint.map(corByte); for (let o = a + 36; o < a + n; o += stride) b.set(cor, o); gl.bufferSubData(gl.ARRAY_BUFFER, a, b, a, n); }
+    this.envDirty.fill(2); // os reflexos também mudam de cor
   }
 
   // ---------- luz por cômodo: duas texturas, as camadas e a soma delas com as luzes de agora
