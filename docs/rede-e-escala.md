@@ -14,7 +14,7 @@ O apartamento tem cerca de 68 m², com a varanda. "Entrar" é o que precisa cheg
 | Segunda visita | 39,9 MB | quase zero | quase zero | quase zero |
 
 - A Alta ficou visualmente igual à versão anterior: diferença média de 0,2 em 255 por ponto da imagem, em seis vistas.
-- O código soma 0,1 MB, já comprimido. Móveis e texturas são gerados no navegador, menos a madeira, que vem de fotos e soma 0,23 MB em qualquer nível.
+- O código soma 0,1 MB, já comprimido. Móveis e texturas são gerados no navegador, menos a madeira, que vem de fotos e soma 0,23 MB em qualquer nível. Em 29/12/2026 as fotos de materiais e do céu já somam 4,0 MB, em qualquer nível, e chegam antes do botão Entrar: veja [a medição](#medição-de-29122026).
 
 ## Como funciona
 
@@ -45,11 +45,27 @@ Os tempos são de sete vistas em uma janela 4:3; para 60 FPS, o limite é 16,7 m
 - Se faltar memória de vídeo, a página recarrega na Automática, um nível abaixo.
 - Os ajustes de cada nível estão em `src/quality.js`.
 
+## Medição de 29/12/2026
+
+MacBook com M1 (8 núcleos, 16 GB), macOS 27.3, Chrome 159 sem janela, 1920 × 1080. Para repetir: `node tools/medir.mjs`.
+
+| Imóvel | Automática escolhe | Entrar, sem limite de rede | Entrar a 10 Mbps | Baixado até Entrar | FPS na Alta | Quadros atrasados | GPU por quadro |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Apartamento | Alta | 1,6 s | 12,2 s | 13,3 MB | 60 | 0 de 2.401 | 9,3 ms |
+| Estúdio | Alta | 1,2 s | 10,4 s | 11,3 MB | 60 | 0 de 2.401 | 9,3 ms |
+| Academia | Alta | 0,9 s | 7,2 s | 7,6 MB | 60 | 0 de 2.401 | 9,5 ms |
+| Garagem | Alta | 1,8 s | 6,5 s | 6,4 MB | 60 | 0 de 2.401 | 9,0 ms |
+| Salão de festas | Alta | 1,3 s | 11,0 s | 12,0 MB | 60 | 0 de 2.401 | 9,2 ms |
+
+- **O passeio** dura 40 s, passa por todos os cômodos com todas as luzes acesas e começa no botão Entrar, com o resto da luz ainda chegando a 10 Mbps.
+- **A espera** é medida sem cache. "Sem limite de rede" é só o trabalho do aparelho. O download e a espera são na Alta, com o texto comprimido como no GitHub Pages.
+- **Condições:** na bateria, sem economia de energia, com outros programas abertos (carga entre 5 e 37). Em uma rodada anterior, com a carga menor, a GPU ficou entre 7 e 9 ms; o apartamento passou parte do passeio em 90% da resolução e não atrasou nenhum quadro.
+- **Com o computador disputado** a escolha muda: em um ensaio curto no estúdio, com o Steam e a indexação do macOS rodando (carga 21), a Automática escolheu a Média e a Alta caiu até metade da resolução.
+
 ## O que foi testado, e o que falta
 
-- **Neste Mac (M1), em 1080p na Alta:** passeio de 40 s com todas as luzes acesas e a luz ainda chegando. 60 FPS, nenhum quadro atrasado em 2.401.
 - **Falhas:** erros do servidor, quedas no meio do download, perda da placa de vídeo e trocas rápidas de nível.
-- **Celular:** em um iPhone 14 Pro, 60 FPS na Média. O resto foi só simulado. **Falta medir em aparelhos mais fracos.**
+- **Celular:** em um iPhone 14 Pro, 60 FPS na Média, em 22/12/2026. O resto foi só simulado. **Falta medir em aparelhos mais fracos,** ao menos um Android de entrada. Em cada um: abrir a engine e anotar quanto demora até o botão Entrar, o nível que a tela inicial diz estar usando e o número de FPS no alto, depois de andar por um minuto. Na visita, que esconde esse número, anotar a espera e se o movimento engasga.
 - **Sem placa de vídeo:** abre na Mínima, mas a cerca de 2 a 4 FPS. Não é utilizável.
 
 ## Estimativa para 400 m²
@@ -93,6 +109,7 @@ Medido com a mesma planta, com e sem as horas a mais de [`solReal`](planta.md#so
 ## Próximos passos possíveis
 
 1. Medir em dois ou três celulares reais e ajustar os níveis.
-2. Em imóveis grandes, dividir também os móveis por cômodo. Hoje a geometria da casa inteira é montada ao abrir.
+2. Baixar fotos menores nos níveis abaixo da Alta: hoje todos recebem as de 1024 pontos. No apartamento na Baixa, baixa-se 7,5 MB para entrar (7,6 s a 10 Mbps), contra 3,5 MB em 22/12, e 4,0 MB são fotos.
+3. Em imóveis grandes, dividir também os móveis por cômodo. Hoje a geometria da casa inteira é montada ao abrir.
 
 Veja também: [transformar o projeto em engine](engine.md).
