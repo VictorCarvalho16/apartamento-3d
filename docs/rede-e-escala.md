@@ -65,7 +65,7 @@ MacBook com M1 (8 núcleos, 16 GB), macOS 27.3, Chrome 159 sem janela, 1920 × 1
 ## O que foi testado, e o que falta
 
 - **Falhas:** erros do servidor, quedas no meio do download, perda da placa de vídeo e trocas rápidas de nível.
-- **Celular:** em um iPhone 14 Pro, 60 FPS na Média, em 22/12/2026. O resto foi só simulado. **Falta medir em aparelhos mais fracos,** ao menos um Android de entrada. Em cada um: abrir a engine e anotar quanto demora até o botão Entrar, o nível que a tela inicial diz estar usando e o número de FPS no alto, depois de andar por um minuto. Na visita, que esconde esse número, anotar a espera e se o movimento engasga.
+- **Celular:** em um iPhone 14 Pro, 60 FPS na Média, em 22/12/2026. Em 29/12/2026, quem mantém o projeto testou no celular e achou o desempenho bom; aparelho, navegador e números não foram anotados.
 - **Sem placa de vídeo:** abre na Mínima, mas a cerca de 2 a 4 FPS. Não é utilizável.
 
 ## Estimativa para 400 m²
@@ -108,8 +108,7 @@ Medido com a mesma planta, com e sem as horas a mais de [`solReal`](planta.md#so
 
 ## Próximos passos possíveis
 
-1. Medir em dois ou três celulares reais e ajustar os níveis.
-2. Baixar fotos menores nos níveis abaixo da Alta: hoje todos recebem as de 1024 pontos. No apartamento na Baixa, baixa-se 7,5 MB para entrar (7,6 s a 10 Mbps), contra 3,5 MB em 22/12, e 4,0 MB são fotos.
-3. Em imóveis grandes, dividir também os móveis por cômodo. Hoje a geometria da casa inteira é montada ao abrir.
+1. Baixar fotos menores nos níveis abaixo da Alta: hoje todos recebem as de 1024 pontos. No apartamento na Baixa, baixa-se 7,5 MB para entrar (7,6 s a 10 Mbps), contra 3,5 MB em 22/12, e 4,0 MB são fotos.
+2. Em imóveis grandes, dividir também os móveis por cômodo. Hoje a geometria da casa inteira é montada ao abrir.
 
 Veja também: [transformar o projeto em engine](engine.md).
