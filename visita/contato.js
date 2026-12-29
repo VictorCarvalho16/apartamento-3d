@@ -12,6 +12,8 @@ export function redigir({ imovel, predio, bairro, estado, minutos }) {
   if (estado.andar !== null) t.push(`Prefiro um andar por volta do ${estado.andar}º.`);
   if (areas.length) t.push(`No prédio, o que mais me interessou foi: ${juntar(areas.map((a) => minuscula(a.nome)))}.`);
   if (lugares.length) t.push(`Pensando na minha rotina, olhei estas distâncias a pé: ${juntar(lugares.map((l) => `${chamar(l)} (cerca de ${minutos(l.metros)} min)`))}.`);
+  const cores = (imovel.acabamentos ?? []).flatMap((a) => { const o = a.opcoes.find((x) => x.id === estado.acabamentos[a.id]); return o ? [`${minuscula(a.nome)} ${minuscula(o.nome)}`] : []; });
+  if (cores.length) t.push(`Nos acabamentos, gostei mais de: ${juntar(cores)}.`);
   t.push('Podemos marcar uma visita? Quais dias e horários vocês têm?'); return t.join('\n\n');
 }
 

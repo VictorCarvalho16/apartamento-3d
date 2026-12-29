@@ -23,6 +23,7 @@ Uma meta só está cumprida com a prova ao lado. `node tools/conferir-visita.mjs
 | V11 Aparência | nada cortado, sobreposto ou ilegível; o mapa e o prédio se entendem sem explicação | olhar as fotos |
 | V12 Uso real | sem instruções, dá para ir de "entrar" até a mensagem pronta, no computador e no celular | validador usa a página |
 | V13 Chegada | em 320, 360, 390, 844 e 1366 px de largura a câmera chega na sala, em chão livre e a mais de 20 cm de qualquer obstáculo; arrastar só vira a câmera e girar o aparelho não a move. Assento, luz natural e passagem à vista: olhar `fotos/visita-chegada-*.jpg` | conferidor e fotos |
+| V14 Cores | cada opção muda a imagem sem recarregar o 3D nem mover a câmera, dá o mesmo resultado que montar a planta com aquelas cores e volta à original; a escolha sobrevive a recarregar e entra na mensagem | conferidor |
 
 ## Partes e donos
 
@@ -42,11 +43,11 @@ Cada aba é um módulo que exporta `montar(el, ctx)` e devolve `{ abrir(alvo), f
 `ctx`:
 
 - `imovel`, `predio`, `bairro`: conteúdo de `<id>.json`, `<id>-predio.json` e `<id>-bairro.json`.
-- `estado`: `{ andar, interesses: [área], rotina: [lugar], comodos: [cômodo visitado] }`. Leia direto; para mudar, `mudar({ campo: valor })`. `aoMudar(fn)` avisa depois de cada mudança.
+- `estado`: `{ andar, interesses: [área], rotina: [lugar], comodos: [cômodo visitado], acabamentos: { grupo: opção } }`. Leia direto; para mudar, `mudar({ campo: valor })`. `aoMudar(fn)` avisa depois de cada mudança.
 - `ir(aba, alvo)`: troca de aba. `contato()`: abre a mensagem.
 - `alturaDoPiso(andar)`: metros da rua ao piso, estimados (8 m no 1º andar e 3 m por andar).
 - `minutos(metros)`: tempo a pé a 80 m por minuto, no mínimo 1.
-- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem. Devolve `{ pronto, irPara({ em, giro, inclina }), focar(), vista(metros), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
+- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura, cores }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem, e `cores`, as trocas de cor. Devolve `{ pronto, pintar(trocas), irPara({ em, giro, inclina }), focar(), vista(metros), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
 
 Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vêm de fora.
 
@@ -63,6 +64,7 @@ Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vê
 ### Dados
 
 - `<id>.json`: `nome`, `endereco`, `aviso`, `planta`, `telefone` (vazio no protótipo), `resumo` (lista de `{ rotulo, valor }`), `comodos` (lista de `{ id, nome, comodo, em, giro, inclina }`, em que `comodo` é o id na planta). `retrato` é opcional: outro `{ em, giro, inclina }`, usado quando a tela está em pé.
+- `acabamentos`, em `<id>.json`, é opcional: lista de `{ id, nome, opcoes: [{ id, nome, amostra, trocas? }] }`. `amostra` é a cor do botão, em CSS. A primeira opção é a da planta e não tem `trocas`. Nas outras, `trocas` diz o que muda na planta: `{ "comodos.sala.paredes.sul.cor": [r, g, b] }`, com o caminho até o valor; em listas, use o `id` ou o `lado` do elemento. Só cores: material, medida ou peça diferente muda a luz, e a troca para com erro.
 - `<id>-predio.json`: `andares`, `areas` (lista de `{ id, nome, piso, texto, entrega: [], ilustrativo: [], planta?, entrada? }`; `entrada` é `{ em, giro }`).
 - `<id>-bairro.json`: gerado por `tools/bairro.mjs`. Metros a partir do endereço, `x` para o leste e `z` para o sul. `lat` e `lon` são o fim da rota, não o centro do terreno. `lugares`: `{ id, tipo, nome, lat, lon, em, metros, rota, horario?, site?, fone?, rede? }`.
 
@@ -83,6 +85,22 @@ Versão A é a antiga: `em` (1,95; 3,6), giro 318,7, inclinação −8,8. Versã
 
 | Pessoa | Tela | Versão | Citou a sala | Citou a varanda | Outros ambientes citados |
 | --- | --- | --- | --- | --- | --- |
+
+### Cores do piso e das paredes
+
+Decidido em 29/12/2026: as opções usam a **luz aproximada**, que é a já calculada para as cores originais. Só a luz que rebate na superfície trocada fica com o tom antigo.
+
+A comparação foi com um cálculo completo de cada opção, em três vistas (sala, cozinha e quarto), de dia e à noite, na Alta. A diferença é a média do ΔE (CIE76) na imagem, em que 1 mal se percebe.
+
+| Opção | Diferença média | 95% da imagem até |
+| --- | --- | --- |
+| Piso nogueira | 0,7 a 1,4 | 3,5 |
+| Paredes brancas | 0,6 a 0,7 | 1,8 |
+| Paredes sálvia | 0,6 a 0,9 | 2,1 |
+
+O maior erro é no piso escuro: o ambiente fica um pouco mais claro do que deveria. Calcular a luz de cada combinação custaria mais uma pasta como `assets/luz/apartamento/` para cada uma das cinco novas, e um download a cada troca. Refaça a comparação se entrar uma cor muito mais escura ou saturada. As combinações de piso e parede novos não foram comparadas.
+
+A troca leva de 12 a 22 ms em um Apple M1, e o tempo por quadro não muda. Falta medir em um celular. Trocar o sofá fica para uma segunda etapa.
 
 ### Vista por andar
 

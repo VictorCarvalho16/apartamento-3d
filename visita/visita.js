@@ -11,11 +11,12 @@ const ler = async (nome) => { const r = await fetch(`${nome}.json`); if (!r.ok) 
 
 async function iniciar() {
   const [imovel, doPredio, doBairro] = await Promise.all([ler(id), ler(`${id}-predio`), ler(`${id}-bairro`)]);
-  const estado = { andar: null, interesses: [], rotina: [], comodos: [] }, ouvintes = [];
+  const estado = { andar: null, interesses: [], rotina: [], comodos: [], acabamentos: {} }, ouvintes = [];
   // o que ficou guardado pode ser de uma versão antiga dos dados: só volta o que ainda existe
   try {
     const g = JSON.parse(localStorage.getItem(GUARDA)) ?? {}, so = (l, existe) => (Array.isArray(l) ? [...new Set(l)].filter((x) => existe.some((e) => e.id === x)) : []);
     if (Number.isInteger(g.andar) && g.andar >= 1 && g.andar <= doPredio.andares) estado.andar = g.andar; estado.interesses = so(g.interesses, doPredio.areas); estado.rotina = so(g.rotina, doBairro.lugares); estado.comodos = so(g.comodos, imovel.comodos);
+    for (const a of imovel.acabamentos ?? []) if (a.opcoes.some((o) => o.id === g.acabamentos?.[a.id])) estado.acabamentos[a.id] = g.acabamentos[a.id];
   } catch { /* sem armazenamento: começa do zero */ }
   const contar = () => { const n = estado.interesses.length + estado.rotina.length; $('#marcados').textContent = n; $('#marcados').hidden = !n; };
   const mudar = (parte) => { Object.assign(estado, parte); try { localStorage.setItem(GUARDA, JSON.stringify(estado)); } catch { /* sem armazenamento */ } contar(); for (const f of ouvintes) f(estado); };

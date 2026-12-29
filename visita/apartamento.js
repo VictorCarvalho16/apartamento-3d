@@ -14,6 +14,19 @@ export function montar(el, ctx) {
   resumo.addEventListener('keydown', (e) => { if (e.key === 'Escape' && resumo.open && !largo.matches) { escolheu = true; resumo.open = false; titulo.focus(); } });
   for (const { rotulo, valor } of imovel.resumo) { const linha = novo('div'); linha.append(novo('dt', '', rotulo), novo('dd', '', valor)); lista.append(linha); }
 
+  // cores do imóvel: a primeira opção de cada grupo é a da planta; as outras são trocas de cor sobre ela
+  const grupos = imovel.acabamentos ?? [], cores = novo('details', 'ap-resumo ap-cores'), tituloCores = novo('summary', '', 'Cores'), painel = novo('div', 'ap-painel'), amostras = []; cores.append(tituloCores, painel); cores.hidden = !grupos.length;
+  const opcaoDe = (g) => g.opcoes.find((o) => o.id === estado.acabamentos[g.id]) ?? g.opcoes[0], trocas = () => Object.assign({}, ...grupos.map((g) => opcaoDe(g).trocas));
+  const marcarCores = () => { for (const [g, o, b] of amostras) b.setAttribute('aria-pressed', String(opcaoDe(g) === o)); };
+  for (const g of grupos) {
+    const caixa = novo('div', 'ap-opcoes'), nome = novo('p', '', g.nome); nome.id = `cores-${g.id}`; caixa.setAttribute('role', 'group'); caixa.setAttribute('aria-labelledby', nome.id); painel.append(nome, caixa);
+    for (const o of g.opcoes) { const b = novo('button', '', o.nome), cor = novo('span', 'ap-amostra'); b.type = 'button'; b.dataset.acabamento = `${g.id}-${o.id}`; cor.style.background = o.amostra; b.prepend(cor); b.onclick = () => { ctx.mudar({ acabamentos: { ...estado.acabamentos, [g.id]: o.id } }); marcarCores(); tour?.pintar(trocas()); }; amostras.push([g, o, b]); caixa.append(b); }
+  }
+  painel.append(novo('p', 'ap-nota', 'Cores ilustrativas, com luz aproximada. Confirme as opções com o corretor.')); marcarCores();
+  cores.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cores.open) { cores.open = false; tituloCores.focus(); } });
+  // em tela estreita os dois painéis ocupam o mesmo lugar: abrir um fecha o outro
+  cores.addEventListener('toggle', () => { if (cores.open && !largo.matches) resumo.open = false; medir(); }); resumo.addEventListener('toggle', () => { if (resumo.open && !largo.matches) cores.open = false; });
+
   const dica = novo('div', 'ap-recado'), entendi = novo('button', '', 'Entendi'); entendi.type = 'button';
   dica.append(novo('p', '', matchMedia('(pointer:coarse)').matches ? 'Ande com o analógico à esquerda. Para olhar em volta, arraste o lado direito da tela.' : 'Arraste para olhar em volta. Para andar, use W, A, S e D.'), entendi);
   let vista = false; try { vista = localStorage.getItem(DICA) === '1'; } catch { /* sem armazenamento: a dica volta na próxima visita */ }
@@ -23,19 +36,19 @@ export function montar(el, ctx) {
   const dizer = novo('p'); convite.append(dizer, volta);
   const altura = () => (estado.andar === null ? null : ctx.alturaDoPiso(estado.andar)); // a paisagem acompanha o andar escolhido na aba do prédio
 
-  const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, resumo, avisos); el.append(palco, topo);
+  const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, cores, resumo, avisos); el.append(palco, topo);
 
   // o 3D põe o zoom e o analógico abaixo do que a visita cobre em cada lado; o resumo aberto em tela estreita já desvia do zoom
   function medir() {
     const c = palco.getBoundingClientRect(); if (!c.width) return; let esquerda = 0, direita = 0;
-    for (const e of [barra, titulo, lista, convite, dica]) { const r = e.getBoundingClientRect(); if (!r.height || !e.checkVisibility({ visibilityProperty: true })) continue; if (r.left < c.left + 150) esquerda = Math.max(esquerda, r.bottom - c.top); if (r.right > c.right - 64) direita = Math.max(direita, r.bottom - c.top); }
+    for (const e of [barra, titulo, lista, tituloCores, painel, convite, dica]) { const r = e.getBoundingClientRect(); if (!r.height || !e.checkVisibility({ visibilityProperty: true })) continue; if (r.left < c.left + 150) esquerda = Math.max(esquerda, r.bottom - c.top); if (r.right > c.right - 64) direita = Math.max(direita, r.bottom - c.top); }
     tour?.reservar(esquerda, direita);
   }
   // cômodos que não couberam: a borda esmaece do lado em que há mais, e o selecionado continua inteiro à vista
   const beiras = () => { barra.classList.toggle('antes', barra.scrollLeft > 2); barra.classList.toggle('depois', barra.scrollLeft + barra.clientWidth < barra.scrollWidth - 2); };
   const centrar = () => { const b = aqui && botoes.get(aqui.id); if (b) barra.scrollTo({ left: b.offsetLeft - (barra.clientWidth - b.offsetWidth) / 2 }); beiras(); };
   barra.addEventListener('scroll', beiras, { passive: true }); resumo.addEventListener('toggle', medir);
-  const olho = new ResizeObserver((l) => { if (l.some((x) => x.target === barra)) centrar(); medir(); }); for (const e of [palco, barra, titulo, lista, convite, dica]) olho.observe(e);
+  const olho = new ResizeObserver((l) => { if (l.some((x) => x.target === barra)) centrar(); medir(); }); for (const e of [palco, barra, titulo, lista, tituloCores, painel, convite, dica]) olho.observe(e);
 
   // as teclas de andar só chegam ao 3D com o foco nele; quem usa os botões pelo teclado continua neles
   const focar = () => tour?.focar();
@@ -61,7 +74,7 @@ export function montar(el, ctx) {
   recados();
   return {
     abrir(alvo) {
-      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
+      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
       clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
       if (pedido || primeira) visitar(pedido ?? imovel.comodos[0], primeira && document.activeElement === document.body);
       else if (document.activeElement?.matches('[data-aba]:not(:focus-visible)')) focar(); // voltou pela aba com o mouse: W A S D já valem

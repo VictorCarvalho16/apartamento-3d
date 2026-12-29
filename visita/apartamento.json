@@ -10,6 +10,22 @@
     { "rotulo": "Banheiro", "valor": "1" },
     { "rotulo": "Varanda", "valor": "cerca de 6 m²" }
   ],
+  "acabamentos": [
+    { "id": "piso", "nome": "Piso", "opcoes": [
+      { "id": "carvalho", "nome": "Carvalho", "amostra": "#b2946f" },
+      { "id": "nogueira", "nome": "Nogueira", "amostra": "#7f5f48",
+        "trocas": { "comodos.sala.piso.cor": [0.22, 0.125, 0.075], "comodos.quarto.piso.cor": [0.22, 0.125, 0.075], "aberturas.porta-quarto.soleira.cor": [0.22, 0.125, 0.075] } }
+    ] },
+    { "id": "paredes", "nome": "Paredes", "opcoes": [
+      { "id": "areia", "nome": "Areia", "amostra": "#dcd6cc" },
+      { "id": "branco", "nome": "Branco", "amostra": "#ebe9e6",
+        "trocas": { "comodos.sala.paredes.norte.cor": [0.83, 0.82, 0.8], "comodos.sala.paredes.sul.cor": [0.83, 0.82, 0.8], "comodos.sala.paredes.oeste.cor": [0.83, 0.82, 0.8], "comodos.sala.paredes.leste.cor": [0.83, 0.82, 0.8],
+          "comodos.quarto.paredes.sul.cor": [0.83, 0.82, 0.8], "comodos.quarto.paredes.oeste.cor": [0.83, 0.82, 0.8], "comodos.quarto.paredes.leste.cor": [0.83, 0.82, 0.8] } },
+      { "id": "salvia", "nome": "Sálvia", "amostra": "#b9c0b2",
+        "trocas": { "comodos.sala.paredes.norte.cor": [0.48, 0.53, 0.45], "comodos.sala.paredes.sul.cor": [0.48, 0.53, 0.45], "comodos.sala.paredes.oeste.cor": [0.48, 0.53, 0.45], "comodos.sala.paredes.leste.cor": [0.48, 0.53, 0.45],
+          "comodos.quarto.paredes.sul.cor": [0.48, 0.53, 0.45], "comodos.quarto.paredes.oeste.cor": [0.48, 0.53, 0.45], "comodos.quarto.paredes.leste.cor": [0.48, 0.53, 0.45] } }
+    ] }
+  ],
   "comodos": [
     { "id": "sala", "nome": "Sala", "comodo": "sala", "em": [-1.35, 4], "giro": 62, "inclina": -4,
       "retrato": { "em": [-1.35, 4], "giro": 59.7, "inclina": -2 } },

@@ -1,6 +1,6 @@
 import { Renderer, openGL } from './renderer.js';
-import { buildScene, countPatches, caixas } from './scene.js';
-import { montarCasa, assinatura } from './planta.js';
+import { buildScene, countPatches, caixas, repintar } from './scene.js';
+import { montarCasa, assinatura, trocar } from './planta.js';
 import { G } from './materials.js';
 import { LEVELS, ORDER, below, choice, setChoice, rememberAuto, guess } from './quality.js';
 import { LightLoader } from './loader.js';
@@ -254,7 +254,8 @@ async function boot() {
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
+  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
+    pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); R.render(st, cam); lightStatus(0.08); } },
   };

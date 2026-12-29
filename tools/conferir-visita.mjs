@@ -4,7 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listar, livre, revisar } from './conferir.mjs';
+import { abrir, listar, livre, revisar } from './conferir.mjs';
+import { conferir } from '../src/conferir.js';
+import { montarCasa, trocar } from '../src/planta.js';
+import { buildScene, repintar } from '../src/scene.js';
 import { abrirNavegador } from './navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), fotos = args.includes('--fotos'), id = args.find((a) => !a.startsWith('--')) ?? 'apartamento';
@@ -109,6 +112,26 @@ try {
     await js(`(()=>{const e=${q('#mensagem')};e.value='Olá & até já? 100% #1\\nfim';e.dispatchEvent(new Event('input',{bubbles:true}))})()`); exige(new URL(await js(`${q('#enviar')}.href`)).searchParams.get('text') === 'Olá & até já? 100% #1\nfim', 'editar a mensagem não muda o link'); await js(`${q('#contato')}.close(),1`);
     await abrirVisita(false); await clicar('header [data-contato]'); const t = await js(`${q('#mensagem')}.value`); exige(t.includes(l1.nome), 'recarregar a página perdeu o que estava marcado'); await js(`${q('#contato')}.close(),1`);
   });
+  if (imovel.acabamentos) await meta('V14 Cores', async () => {
+    const planta = abrir(imovel.planta), original = Buffer.from(buildScene(montarCasa(planta)).vertices), janela3d = `${q('[data-painel=apartamento] iframe')}.contentWindow`;
+    // média de cada cor em 64 blocos da imagem do 3D, desenhada na hora, com a câmera e as luzes paradas
+    const imagem = () => js(`(()=>{const c=${janela3d}.casa,g=c.R.gl;c.R.render(c.st,c.cam);const w=g.drawingBufferWidth,h=g.drawingBufferHeight,p=new Uint8Array(w*h*4),s=new Array(192).fill(0),n=new Array(64).fill(0);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,p);for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const b=Math.floor(y*8/h)*8+Math.floor(x*8/w),o=(y*w+x)*4;n[b]++;for(let k=0;k<3;k++)s[b*3+k]+=p[o+k]}return s.map((v,i)=>v/n[Math.floor(i/3)])})()`), difere = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
+    const onde = () => js(`(()=>{const c=${janela3d}.casa.cam;return JSON.stringify([[...c.p],c.yaw,c.pitch])})()`), painel = '.ap-cores';
+    await clicar('[data-aba=apartamento]'); await clicar('[data-comodo=sala]'); await espera(700); await pronto3d('apartamento'); await js(`${janela3d}.__mesma=1`); if (!await js(`${q(painel)}.open`)) await clicar(`${painel} summary`); await espera(2500); const antes = await onde(), base = await imagem();
+    for (const g of imovel.acabamentos) {
+      exige(!g.opcoes[0].trocas, `${g.nome}: a primeira opção precisa ser a da planta, sem trocas`);
+      for (const o of [...g.opcoes.slice(1), g.opcoes[0]]) {
+        const nome = `${g.nome}, ${o.nome}`, nova = trocar(planta, o.trocas ?? {}), erros = conferir(nova); exige(!erros.length, `${nome}: ${erros.join('; ')}`); const casa = montarCasa(planta); repintar(casa, montarCasa(nova)); const pintada = Buffer.from(buildScene(casa).vertices); // com material ou medida diferente, repintar para com erro
+        exige(pintada.equals(Buffer.from(buildScene(montarCasa(nova)).vertices)), `${nome}: repintar não dá o mesmo que montar de novo`); exige(pintada.equals(original) === !o.trocas, `${nome}: as cores ${o.trocas ? 'não mudam' : 'não voltam às da planta'}`);
+        await clicar(`[data-acabamento=${g.id}-${o.id}]`); exige(await js(`[...document.querySelectorAll('[data-acabamento^=${g.id}-][aria-pressed=true]')].map(e=>e.dataset.acabamento).join()`) === `${g.id}-${o.id}`, `${nome}: não ficou marcada sozinha`); await espera(2500); const d = difere(base, await imagem());
+        exige(o.trocas ? d > 1.5 : d < 1, `${nome}: a imagem da sala mudou ${d.toFixed(2)} de 255`); exige(await js(`${janela3d}.__mesma===1`) && await onde() === antes, `${nome}: a troca recarregou o 3D ou moveu a câmera`); await foto(`cores-${g.id}-${o.id}`);
+      }
+    }
+    // a escolha volta depois de recarregar e chega à mensagem
+    const fim = imovel.acabamentos.map((g) => [g, g.opcoes.at(-1)]); for (const [g, o] of fim) await clicar(`[data-acabamento=${g.id}-${o.id}]`); await espera(2500); const escolhida = await imagem();
+    await abrirVisita(false); await pronto3d('apartamento'); await espera(4000); const d = difere(escolhida, await imagem()); exige(d < 1.5, `ao recarregar, a imagem não voltou com as cores escolhidas (diferença de ${d.toFixed(2)})`);
+    await clicar('header [data-contato]'); const m = await js(`${q('#mensagem')}.value`); for (const [g, o] of fim) exige(m.toLowerCase().includes(`${g.nome} ${o.nome}`.toLowerCase()), `a mensagem não cita ${g.nome} ${o.nome}`); await js(`${q('#contato')}.close(),1`);
+  });
   await meta('V9 Honestidade', async () => {
     await clicar('[data-aba=bairro]'); const ve = (re, sel) => js(`(()=>{${visivel}return[...document.querySelectorAll('[data-painel=bairro] ${sel}')].some(e=>visivel(e)&&${re}.test(e.innerText))})()`);
     exige(await ve('/OpenStreetMap/', 'a[href*="openstreetmap.org/copyright"]'), 'o crédito do OpenStreetMap, com o link da licença, não está visível'); exige(await ve('/aproximad/i', 'p'), 'não está visível que o tempo é aproximado');
@@ -116,8 +139,8 @@ try {
   });
   await meta('V7 Celular', async () => {
     await tela(375, 812, true); await abrirVisita(false); await pronto3d('apartamento');
-    for (const aba of ['apartamento', 'predio', 'predio-ficha', 'predio-3d', 'bairro', 'bairro-ficha', 'contato']) {
-      if (aba === 'contato') await clicar('header [data-contato]'); else if (aba === 'predio-ficha') await clicar(`button[data-area=${area.id}]`); else if (aba === 'predio-3d') { await clicar(`[data-tres-d=${area.id}]`); await pronto3d('predio'); } else if (aba === 'bairro-ficha') await clicar(`.lateral [data-lugar="${l1.id}"]`); else await clicar(`[data-aba=${aba}]`); await espera(400); await foto(`celular-${aba}`);
+    for (const aba of ['apartamento', ...(imovel.acabamentos ? ['cores'] : []), 'predio', 'predio-ficha', 'predio-3d', 'bairro', 'bairro-ficha', 'contato']) {
+      if (aba === 'contato') await clicar('header [data-contato]'); else if (aba === 'cores') await clicar('.ap-cores summary'); else if (aba === 'predio-ficha') await clicar(`button[data-area=${area.id}]`); else if (aba === 'predio-3d') { await clicar(`[data-tres-d=${area.id}]`); await pronto3d('predio'); } else if (aba === 'bairro-ficha') await clicar(`.lateral [data-lugar="${l1.id}"]`); else await clicar(`[data-aba=${aba}]`); await espera(400); await foto(`celular-${aba}`);
       const r = await js(`(()=>{${visivel}const raiz=document.scrollingElement,docs=[document,...[...document.querySelectorAll('iframe')].filter(visivel).map(f=>f.contentDocument)],ruins=docs.flatMap(d=>[...d.querySelectorAll('button,a.botao,a.principal')]).filter(visivel).filter(e=>e.getBoundingClientRect().height<39.5).map(e=>(e.innerText||e.getAttribute('aria-label')||e.className).trim().slice(0,30)+' '+Math.round(e.getBoundingClientRect().height)+'px');const largo=[...document.querySelectorAll('.lateral,dialog[open],header,footer')].filter(visivel).filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.className||e.tagName);return{w:raiz.scrollWidth,ruins,largo}})()`);
       exige(r.w <= 375, `${aba}: a página tem ${r.w} px de largura`); exige(!r.ruins.length, `${aba}: botões baixos: ${r.ruins.slice(0, 6).join(', ')}`); exige(!r.largo.length, `${aba}: conteúdo passa da largura em ${r.largo.join(', ')}`);
     }
