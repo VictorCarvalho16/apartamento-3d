@@ -57,5 +57,8 @@ const def = [
   // As UV da toalha pendurada medem a distância às bordas em metros.
   ['toalhaBarra', { layer: LAYER.FELPA, tile: .13, rough: .96, nrm: .65, sheen: .38, two: true, foto: { tile: .3, nrm: .94 } }],
 ];
+// O semipolimento só muda o reflexo no shader. A luz difusa usa o mesmo inox.
+const inox = def.findIndex(([nome]) => nome === 'inox');
+def.push(['inoxSemipolido', { ...def[inox][1], baseLuz: inox }]);
 export const MATS = def.map(([name, m]) => ({ name, metal: 0, sheen: 0, special: 0, emit: 0, p: [1, 1, 0, 0], ...m }));
 export const M = Object.fromEntries(def.map(([n], i) => [n, i]));

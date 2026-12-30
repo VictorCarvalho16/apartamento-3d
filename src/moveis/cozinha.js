@@ -114,12 +114,12 @@ function cuba(b, s, ty, metais) {
       UV.set([u, v], 2 * k);
     }
   }
-  b.emit(nu, nv, P, N, UV, M.inox, INOX, 90);
+  b.emit(nu, nv, P, N, UV, M.inoxSemipolido, INOX, 90);
   b.with(T.move(xc, s.y, zc), () => {
     const disco = (perfil, mat, cor) => b.lathe(perfil.map(([r, y]) => [r * escala, y]), nu, mat, cor);
     disco([[.045, 0], [.043, .002], [.034, .002], [.031, -.003], [.0001, -.003]], M.metal, INOX);
     disco([[.032, -.001], [.0001, -.001]], M.matte, C.black);
-    disco([[.026, -.0008], [.026, .0005], [.023, .001], [.0001, .001]], M.inox, INOX);
+    disco([[.026, -.0008], [.026, .0005], [.023, .001], [.0001, .001]], M.inoxSemipolido, INOX);
   });
   b.with(T.move(0.08, ty, zc), () => {
     b.lathe([[0.026, 0], [0.024, 0.02], [0.014, 0.024], [0.013, 0.2]], 20, M.metal, metais);

@@ -117,7 +117,7 @@ void main(){
   alb*=1.-.24*sulco+.40*costura;
   rough=mix(rough,.82,faixa);
  }
- bool madeira=A.x==${f(LAYER.GRAIN)},inox=vM==${M.inox};
+ bool madeira=A.x==${f(LAYER.GRAIN)},semipolido=vM==${M.inoxSemipolido},inox=semipolido||vM==${M.inox};
  // Mantém o verniz contínuo sobre o veio. O rejunte e as juntas ficam foscos.
  if(madeira)rough=mix(clamp(A.z+(ta.a-.5)*.52,.27,.64),.78,gap);
  vec3 N=Ng,escova=vec3(0);vec2 lustro=vec2(0); // lustro: força e desfoque da camada polida da pedra e do cimento
@@ -138,12 +138,20 @@ void main(){
    float tomba=A.x==${f(LAYER.PERCAL)}||A.x==${f(LAYER.LINHO)}?0.:1.;n+=.16*tomba*pelo;alb*=1.+.18*tomba*pelo.x;
   }
   if(inox){
-   escova=Bt*m;
-   rough=.29+.4*(rough-.36);
+   escova=semipolido?normalize(Bt*m+vec3(1e-8)):Bt*m;
    // Riscos finos, que somem antes de virar listra; de longe fica só o reflexo alargado.
    float risco=(vn(vUV*vec2(23.,2100.))-.5)*(1.-smoothstep(.00012,.00045,largura.y)),faixa=(vn(vUV*vec2(5.,640.))-.5)*(1.-smoothstep(.0004,.0014,largura.y));
    float larga=(vn(vUV*vec2(1.7,210.))-.5)*(1.-smoothstep(.0012,.0042,largura.y));
-   n.y+=.075*risco+.045*faixa+.032*larga;rough+=.12*risco+.08*faixa+.065*larga;
+   if(semipolido){
+    float fio=(vn(vUV*vec2(9.,1260.))-.5)*(1.-smoothstep(.00025,.001,largura.y));
+    float estria=.32*(.36*risco+.33*fio+.19*faixa+.12*larga);
+    n.y+=.16*estria;
+    rough=.135+.24*estria;
+    alb*=vec3(.98,1.,1.025)*(1.+.47*estria);
+   }else{
+    rough=.29+.4*(rough-.36);
+    n.y+=.075*risco+.045*faixa+.032*larga;rough+=.12*risco+.08*faixa+.065*larga;
+   }
   }
   float passada=max(largura.x,largura.y);
   if(vM==${M.wall}||vM==${M.paint}){ // tinta: casca de laranja do rolo na parede, mais lisa na laca dos móveis
@@ -201,7 +209,7 @@ void main(){
  vec3 env=textureLod(uEnv,boxDir(vP,R),rough*5.).rgb*mix(1.,occ,.85-.45*dk);
  // Inox escovado: alarga o reflexo na direção perpendicular às estrias.
  if(inox){
-  vec3 eixo=escova*.28;
+  vec3 eixo=escova*(semipolido?.07:.28);
   vec3 lados=textureLod(uEnv,boxDir(vP,R+eixo),rough*5.).rgb+textureLod(uEnv,boxDir(vP,R-eixo),rough*5.).rgb;
   env=mix(env,lados*.5*mix(1.,occ,.85-.45*dk),.62);
  }
@@ -214,6 +222,15 @@ void main(){
   env=mix(env,angular,inox?.36:.28);
   float larga=clamp(rough*rough*2.5,.025,.32);
   env=mix(env,L,larga);
+ }
+ // O inox semipolido conserva o contorno refletido e parte da cor da luz local.
+ if(semipolido){
+  vec3 retorno=mix(textureLod(uEnv,R,rough*3.6).rgb,env,.58);
+  vec3 neutro=mix(vec3(lum(retorno)),retorno,.52);
+  float luz=lum(L),local=sqrt(max(luz,.00001)/max(le,.0001));
+  env=neutro*clamp(local,.83,1.9)*1.13+mix(vec3(luz),L,.52)*.08;
+  env*=mix(1.,.67,smoothstep(.15,.8,luz*uExp));
+  F0=vec3(.57,.58,.59)*clamp(alb/.60,.6,1.25);
  }
  if(sp==${SP.TV}){
   vec3 vidro=textureLod(uEnv,boxDir(vP,reflect(-V,Ng)),.12).rgb;
