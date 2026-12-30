@@ -2,6 +2,11 @@
 
 Imóveis navegáveis em WebGL2. Cada imóvel é um arquivo em `plantas/`; paredes, colisão, luzes, botões e móveis saem dele. Responda e escreva comentários em português do Brasil.
 
+## Decisão e aprovação
+
+- **Antes de cada nova implementação**, apresente duas opções e aguarde a escolha do usuário para começar a implementar.
+- **Em toda alteração visual**, capture e mostre imagens do antes e do depois com o mesmo enquadramento. Após mostrar a comparação, aguarde a confirmação explícita do usuário para fazer o commit.
+
 ## Ciclo de trabalho
 
 1. Mude `plantas/<id>.json` (ou a peça, em `src/moveis/`).
