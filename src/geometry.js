@@ -289,7 +289,7 @@ export class Builder {
           idx.set(s >= 0 ? [a, a + 1, a + w + 1, a, a + w + 1, a + w] : [a, a + w + 1, a + 1, a, a + w, a + w + 1], k); k += 6;
         }
         v0 += w * (p.nv + 1);
-        for (const n of [p.x, p.y, p.w, p.h, p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
+        for (const n of [p.x, p.y, p.w, p.h, matList[p.mat].baseLuz ?? p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
       }
       return [start, k - start];
     }));

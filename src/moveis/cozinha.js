@@ -72,9 +72,55 @@ function forno(b, a, c, xf, xd, y1) {
   for (const z of [a + 0.08, a + 0.16, c - 0.16, c - 0.08]) b.with([T.move(xd, y1 - 0.061, z), ...deFrente], () => b.lathe([[0.017, 0], [0.016, 0.018], [0.013, 0.022], [0.0005, 0.022]], 18, M.plastic, C.black)); b.box([xd, y1 - 0.081, m - 0.07], [xd + 0.0012, y1 - 0.041, m + 0.07], M.black, VISOR, { skip: '-x' });
 }
 function cuba(b, s, ty, metais) {
-  const iw = (o, u, v) => b.quad(o, u, v, M.inox, INOX, { dens: 70 }), dz = s.z1 - s.z0, dx = s.x1 - s.x0, dy = ty - s.y, zc = (s.z0 + s.z1) / 2;
-  iw([s.x0, s.y, s.z0], [0, 0, dz], [dx, 0, 0]); iw([s.x0, s.y, s.z1], [0, 0, -dz], [0, dy, 0]); iw([s.x1, s.y, s.z0], [0, 0, dz], [0, dy, 0]); iw([s.x0, s.y, s.z0], [dx, 0, 0], [0, dy, 0]); iw([s.x1, s.y, s.z1], [-dx, 0, 0], [0, dy, 0]);
-  b.with(T.move((s.x0 + s.x1) / 2 - 0.01, s.y, zc), () => b.lathe([[0.045, 0.0005], [0.042, 0.004], [0.03, 0.002], [0.0005, 0.0015]], 22, M.metal, [0.35, 0.35, 0.35], { crease: 2 }));
+  const xc = (s.x0 + s.x1) / 2, zc = (s.z0 + s.z1) / 2;
+  const hx = (s.x1 - s.x0) / 2, hz = (s.z1 - s.z0) / 2;
+  const escala = Math.min(1, hx / .11, hz / .11);
+  // Perfil em metros, do fundo até a aba apoiada na pedra. O ângulo gira
+  // a normal para dentro da cuba e volta para fora na dobra final.
+  const perfil = [];
+  const anel = (folga, y, raio, angulo) => perfil.push([folga * escala, y, raio * escala, angulo]);
+  const curva = (passos, fn) => {
+    for (let i = 0; i <= passos; i++) {
+      const a = Math.PI / 2 * i / passos;
+      fn(Math.sin(a), Math.cos(a), a);
+    }
+  };
+  curva(8, (sen, cos, a) => anel(.034 - .025 * sen, s.y + .005 + .025 * escala * (1 - cos), .017 + .025 * sen, a));
+  curva(5, (sen, cos, a) => anel(.003 - .006 * (1 - cos), ty + .002 - .006 * escala * (1 - sen), .042 + .006 * (1 - cos), Math.PI / 2 - a));
+  // A aba tem cantos mais fechados para cobrir o recorte retangular do tampo.
+  curva(4, (sen, cos, a) => anel(-.014 - .002 * sen, ty + .002 * cos, .034 + .002 * sen, -a));
+
+  // Quatro arcos ligados por segmentos retos. Cada coluna acompanha o mesmo
+  // ponto do contorno para manter as normais contínuas nas duas curvaturas.
+  const passos = 10, nu = 4 * (passos + 1), nv = perfil.length, total = (nu + 1) * (nv + 1);
+  const P = new Float32Array(total * 3), N = new Float32Array(total * 3), UV = new Float32Array(total * 2);
+  const ralo = .039 * escala;
+  for (let i = 0; i <= nu; i++) {
+    const canto = Math.floor(i / (passos + 1)), a = (canto + i % (passos + 1) / passos) * Math.PI / 2;
+    const nx = Math.cos(a), nz = Math.sin(a), sx = Math.sign(Math.cos((canto + .5) * Math.PI / 2));
+    const sz = Math.sign(Math.sin((canto + .5) * Math.PI / 2));
+    // Alinha o arco do ralo ao canto correspondente para não cruzar o fundo.
+    const t = Math.atan2(sz * (hz - .051 * escala) + nz * .017 * escala, sx * (hx - .051 * escala) + nx * .017 * escala);
+    let v = 0;
+    for (let j = 0; j <= nv; j++) {
+      const k = j * (nu + 1) + i;
+      const [d, y, r, ang] = perfil[j - 1] ?? [0, s.y, 0, 0];
+      const x = j ? sx * (hx - d - r) + nx * r : ralo * Math.cos(t);
+      const z = j ? sz * (hz - d - r) + nz * r : ralo * Math.sin(t);
+      P.set([xc + x, y, zc + z], 3 * k);
+      N.set([-nx * Math.sin(ang), Math.cos(ang), -nz * Math.sin(ang)], 3 * k);
+      const u = i ? UV[2 * (k - 1)] + Math.hypot(xc + x - P[3 * (k - 1)], zc + z - P[3 * (k - 1) + 2]) : 0;
+      if (j) v += Math.hypot(xc + x - P[3 * (k - nu - 1)], y - P[3 * (k - nu - 1) + 1], zc + z - P[3 * (k - nu - 1) + 2]);
+      UV.set([u, v], 2 * k);
+    }
+  }
+  b.emit(nu, nv, P, N, UV, M.inoxSemipolido, INOX, 90);
+  b.with(T.move(xc, s.y, zc), () => {
+    const disco = (perfil, mat, cor) => b.lathe(perfil.map(([r, y]) => [r * escala, y]), nu, mat, cor);
+    disco([[.045, 0], [.043, .002], [.034, .002], [.031, -.003], [.0001, -.003]], M.metal, INOX);
+    disco([[.032, -.001], [.0001, -.001]], M.matte, C.black);
+    disco([[.026, -.0008], [.026, .0005], [.023, .001], [.0001, .001]], M.inoxSemipolido, INOX);
+  });
   b.with(T.move(0.08, ty, zc), () => {
     b.lathe([[0.026, 0], [0.024, 0.02], [0.014, 0.024], [0.013, 0.2]], 20, M.metal, metais);
     b.tube([...arco(16, (t) => { const a = Math.PI * (1 - t * 1.06); return [0.095 + 0.095 * Math.cos(a), 0.2 + 0.13 * Math.sin(a), 0]; }), [0.19, 0.15, 0]], 0.012, 12, M.metal, metais, { caps: true });
