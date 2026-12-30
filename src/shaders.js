@@ -139,10 +139,11 @@ void main(){
   }
   if(inox){
    escova=Bt*m;
+   rough=.29+.4*(rough-.36);
    // Riscos finos, que somem antes de virar listra; de longe fica só o reflexo alargado.
    float risco=(vn(vUV*vec2(23.,2100.))-.5)*(1.-smoothstep(.00012,.00045,largura.y)),faixa=(vn(vUV*vec2(5.,640.))-.5)*(1.-smoothstep(.0004,.0014,largura.y));
    float larga=(vn(vUV*vec2(1.7,210.))-.5)*(1.-smoothstep(.0012,.0042,largura.y));
-   n.y+=.05*risco+.03*faixa+.02*larga;rough+=.09*risco+.05*faixa+.05*larga;
+   n.y+=.075*risco+.045*faixa+.032*larga;rough+=.12*risco+.08*faixa+.065*larga;
   }
   float passada=max(largura.x,largura.y);
   if(vM==${M.wall}||vM==${M.paint}){ // tinta: casca de laranja do rolo na parede, mais lisa na laca dos móveis
@@ -151,9 +152,20 @@ void main(){
    n+=casca*(rolo?.11:.04);rough+=casca.x*(rolo?.1:.09);
   }
   float mancha=lum(ta.rgb)-.5;
-  if(vM==${M.stone}||vM==${M.tileWall}){ // pedra polida: os veios são mais escuros, porosos e perdem brilho
+  if(vM==${M.stone}){
+   // Grãos minerais em duas escalas, filtrados pela área de cada pixel.
+   float veio=smoothstep(.025,.13,abs(mancha));
+   float grao=(vn(vUV*330.)-.5)*(1.-smoothstep(.001,.003,passada));
+   float cristal=(vn(vUV*950.+17.)-.5)*(1.-smoothstep(.00035,.0011,passada));
+   float mineral=grao+.65*cristal;
+   alb*=clamp(1.+1.35*mancha+.22*mineral,.74,1.16);
+   rough=clamp(.19+.14*veio+.08*mineral,.12,.38);
+   n*=.45;
+   lustro=vec2((1.-.62*veio)*(1.-gap),.85+.65*veio);
+  }
+  if(vM==${M.tileWall}){ // pedra polida: os veios são mais escuros, porosos e perdem brilho
    float veio=smoothstep(.015,.11,abs(mancha));
-   alb*=clamp(1.+mancha*(vM==${M.stone}?2.2:1.3),.66,1.15);rough+=.24*veio;lustro=vec2((1.-.75*veio)*(1.-gap),.6);
+   alb*=clamp(1.+mancha*1.3,.66,1.15);rough+=.24*veio;lustro=vec2((1.-.75*veio)*(1.-gap),.6);
   }
   if(vM==${M.tileFloor}||vM==${M.tileDeck})alb*=clamp(1.+mancha*1.1,.62,1.2); // porcelanato: só as manchas do desenho, a superfície é fechada
   if(vM==${M.concrete}){ // cimento: poros abertos, escuros e foscos; o selador assenta mais nas manchas claras
@@ -171,6 +183,9 @@ void main(){
   if(sp==${SP.FLOOR}){N=normalize(Ng+vec3(n.x-gN.x,0.,n.y-gN.y));}else if(sp==${SP.TILE})N=normalize(Ng+(T*(n.x-gN.x)+Bt*(n.y-gN.y))*m);else N=normalize(Ng+(T*n.x+Bt*n.y)*m);}` : `if(sp==${SP.FLOOR})N=normalize(Ng-vec3(gN.x,0.,gN.y));`}
  float metal=A.w;if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
  float dk=A.z>.3&&A.z<.78&&B.w==0.?smoothstep(.075,.02,lum(alb)):0.;rough=mix(rough,min(rough,.5),dk);alb+=.014*dk; // tinta preta tem um brilho largo e fraco: sem ele torneira e perfis viram silhueta
+ // O polarizador escurece o painel, mas o vidro continua refletindo com a TV ligada.
+ if(sp==${SP.TV}){rough=.072;alb*=.22;}
+ if(vM==${M.metal})rough=clamp(rough*.68,.135,.32);
  vec3 dN=fwidth(Ng);rough=sqrt(clamp(rough*rough+min(dot(dN,dN)*.5,.18),0.,1.));
  float NV=max(dot(N,V),.02);
  vec3 L=texture(uSum,vLM).rgb;if(uTVG.x>0.)L+=texture(uLM,vec3(vLM,${casa.layers - 1}.)).rgb*uTVG;
@@ -186,9 +201,24 @@ void main(){
  vec3 env=textureLod(uEnv,boxDir(vP,R),rough*5.).rgb*mix(1.,occ,.85-.45*dk);
  // Inox escovado: alarga o reflexo na direção perpendicular às estrias.
  if(inox){
-  vec3 eixo=escova*.19;
+  vec3 eixo=escova*.28;
   vec3 lados=textureLod(uEnv,boxDir(vP,R+eixo),rough*5.).rgb+textureLod(uEnv,boxDir(vP,R-eixo),rough*5.).rgb;
-  env=mix(env,lados*.5*mix(1.,occ,.85-.45*dk),.55);
+  env=mix(env,lados*.5*mix(1.,occ,.85-.45*dk),.62);
+ }
+ // A sonda distante não capta a iluminação de perto sob os armários.
+ // A luz local entra na parcela larga do reflexo, tingida pelo metal em FE.
+ if(inox||vM==${M.metal}||vM==${M.cromo}){
+  // A projeção na caixa do cômodo comprime o reflexo junto à parede.
+  // Recupera parte da variação angular da sonda, em especial nas curvas.
+  vec3 angular=textureLod(uEnv,R,rough*4.).rgb*sqrt(occ);
+  env=mix(env,angular,inox?.36:.28);
+  float larga=clamp(rough*rough*2.5,.025,.32);
+  env=mix(env,L,larga);
+ }
+ if(sp==${SP.TV}){
+  vec3 vidro=textureLod(uEnv,boxDir(vP,reflect(-V,Ng)),.12).rgb;
+  env=mix(env,vidro*sqrt(occ),.78);
+  F0=vec3(.037,.041,.046);
  }
  vec4 r4=rough*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a4=min(r4.x*r4.x,exp2(-9.28*NV))*r4.x+r4.y;vec2 ab=vec2(-1.04,1.04)*a4+r4.zw;vec3 FE=F0*ab.x+ab.y;
  vec3 c=alb*L*(1.-metal)*(1.-FE)+env*FE;
@@ -232,10 +262,24 @@ uniform mat4 uVP;uniform vec4 uQ;uniform vec2 uC;out vec3 vP;void main(){vec2 q=
 // vidro: reflexo das duas faces por ângulo, tom esverdeado que cresce com o caminho dentro da chapa e filete claro na borda
 export const GLASS_FS = `#version 300 es
 precision highp float;in vec3 vP;out vec4 oC;uniform highp vec4 uQ;uniform vec2 uC;uniform float uK;${ENV}${OUTPUT}
+uniform sampler2D uPlano,uFundo;
+uniform vec2 uRes;
+uniform float uPeso;
+uniform int uLinear,uRefrata;
 void main(){vec3 V=normalize(uEye-vP),N=uC.y<.5?vec3(1,0,0):vec3(0,0,1);if(dot(N,V)<0.)N=-N;float c=dot(N,V),f=.04+.96*pow(1.-c,5.),F=2.*f/(1.+f),k=uK*(.6+.4/max(c,.25));
  vec3 p=clamp(vP+N*.06,uB0+.02,uB1-.02),d=boxDir(p,reflect(-V,N)),r=textureLod(uEnv,d,.8).rgb,g=textureLod(uEnv,-V,5.).rgb;
  vec2 q=uC.y<.5?vP.zy:vP.xy,e=min(q-uQ.xz,uQ.yw-q);float w=length(fwidth(q))+1e-5,b=(1.-smoothstep(.004,.004+w,min(e.x,e.y)))*min(1.,.005/w)*.55;
- vec4 o=vec4(enc(r)*F+enc(g*vec3(.3,.46,.38))*k*(1.-F),F+k*(1.-F));oC=mix(o,vec4(enc(g*vec3(.62,.95,.8)),1),b);}`;
+ if(uLinear==0){oC=vec4(enc(r)*F+enc(g*vec3(.3,.46,.38))*k*(1.-F),F+k*(1.-F));return;}
+ vec2 uv=gl_FragCoord.xy/uRes;
+ if(uPeso>0.)r=mix(r,dec(texture(uPlano,uv).rgb)/uExp,uPeso);
+ // Deslocamento subpixel na direção da normal projetada, nulo de frente e nas bordas.
+ vec2 incl=vec2(dFdx(c),dFdy(c));
+ float margem=smoothstep(0.,2.*w,min(e.x,e.y));
+ if(uRefrata==1)uv+=incl/max(length(incl),1e-6)*(.85*(1.-c)*margem)/uRes;
+ vec3 fundo=dec(texture(uFundo,uv).rgb)/uExp;
+ vec3 transmissao=exp(-k*vec3(1.5,.52,.92));
+ vec3 cor=mix(fundo*transmissao,r,F);
+ oC=vec4(enc(mix(cor,g*vec3(.62,.95,.8),b*.42)),1.);}`;
 
 // soma as camadas de luz em uma só textura; só roda quando alguma luz muda (a TV pisca, então fica à parte)
 export const SUM_FS = (layers) => `#version 300 es

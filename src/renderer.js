@@ -7,6 +7,10 @@ import { V, corByte } from './geometry.js';
 const ENV_LOD = 6, FADE = 0.7; // FADE: segundos da passagem da luz média para a detalhada quando um cômodo carrega
 const FACES = [[[0, 0, -1], [0, -1, 0], [-1, 0, 0]], [[0, 0, 1], [0, -1, 0], [1, 0, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[1, 0, 0], [0, -1, 0], [0, 0, -1]], [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]];
 
+function caixaVidro(G) {
+  return G.a.map((x, i) => G.n === 0 ? [G.c, G.y[i], x] : [x, G.y[i], G.c]);
+}
+
 const corners = ([a, b]) => Array.from({ length: 8 }, (_, i) => [i & 1 ? b[0] : a[0], i & 2 ? b[1] : a[1], i & 4 ? b[2] : a[2]]);
 // retângulo na tela (0..1) que cobre uma caixa, ou null se ela não aparece
 function screenRect(box, vp) {
@@ -26,6 +30,15 @@ export class Renderer {
   // Q: nível de qualidade (quality.js); casa: ver planta.js; piso: altura do piso acima da rua, em metros, para a paisagem
   constructor(canvas, Q, casa, piso) {
     this.Q = Q; this.casa = casa; this.piso = piso; this.sol = 0; this.zones = casa.zones; this.slots = casa.layers; const gl = this.gl = openGL(canvas);
+    this.portas = new Map();
+    for (const G of casa.glass) {
+      if (G.porta == null) continue;
+      if (!this.portas.has(G.porta)) this.portas.set(G.porta, { folhas: [], p: [0, 0, 0] });
+      this.portas.get(G.porta).folhas.push(G);
+    }
+    for (const { folhas, p } of this.portas.values()) {
+      p[folhas[0].n] = folhas.reduce((s, f) => s + f.c, 0) / folhas.length;
+    }
     if (!gl) throw new Error('Este navegador não oferece WebGL2.');
     track(gl); const float = gl.getExtension('EXT_color_buffer_float'); this.small = float ? gl.R11F_G11F_B10F : gl.RGBA16F; // sem a extensão completa só o formato maior aceita desenho
     if (!float && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('A placa de vídeo não aceita renderização HDR.');
@@ -223,7 +236,7 @@ export class Renderer {
     this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
     gl.frontFace(mirror ? gl.CW : gl.CCW); gl.bindVertexArray(this.vao);
     const sol = this.casa.sois[this.sol]; for (const z of zones) {
-      const q = this.zones[z], g = q.tv * 3, s = this.sun[sol.raio[z]]; this._probe(p, z); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, this.light[z].lm); this._bind(p, 'uSum', 6, gl.TEXTURE_2D, this.light[z].sum); gl.uniform2fv(p.u.uLMY, this.lmY[z]); this._bind(p, 'uCon', 7, gl.TEXTURE_2D, this.con[z].t); gl.uniform4fv(p.u.uConR, this.con[z].r); if (g < 0) gl.uniform3f(p.u.uTVG, 0, 0, 0); else gl.uniform3fv(p.u.uTVG, st.G.subarray(g, g + 3)); gl.uniform1i(p.u.uMirOn, !raw && !mirror && this.mirror?.zone === z ? 1 : 0);
+      const q = this.zones[z], g = q.tv * 3, s = this.sun[sol.raio[z]]; this._probe(p, z); this._bind(p, 'uLM', 0, gl.TEXTURE_2D_ARRAY, this.light[z].lm); this._bind(p, 'uSum', 6, gl.TEXTURE_2D, this.light[z].sum); gl.uniform2fv(p.u.uLMY, this.lmY[z]); this._bind(p, 'uCon', 7, gl.TEXTURE_2D, this.con[z].t); gl.uniform4fv(p.u.uConR, this.con[z].r); if (g < 0) gl.uniform3f(p.u.uTVG, 0, 0, 0); else gl.uniform3fv(p.u.uTVG, st.G.subarray(g, g + 3)); gl.uniform1i(p.u.uMirOn, !raw && !mirror && this.mirror?.porta == null && this.mirror?.zone === z ? 1 : 0);
       if (s) { gl.uniform3fv(p.u.uSunC, st.sunC); if (p.u.SD) gl.uniform3fv(p.u.SD, sol.dir); gl.uniformMatrix4fv(p.u.uSunM, false, s.M); gl.uniform2fv(p.u.uSunS, s.soft); gl.uniform1f(p.u.uSunL, sol.raio[z]); } else gl.uniform3f(p.u.uSunC, 0, 0, 0);
       this._drawZone(z, true);
     }
@@ -238,8 +251,25 @@ export class Renderer {
     }
     if (!raw) {
       const g = this.p.glass; gl.useProgram(g.id); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniformMatrix4fv(g.u.uVP, false, vp); gl.uniform3fv(g.u.uEye, eye); gl.uniform1f(g.u.uExp, this.exposure); gl.uniform1i(g.u.uRaw, 0);
-      for (const G of this.casa.glass) {
-        if (!sees(G.lo) && !sees(G.hi)) continue; const lo = [0, G.y[0], 0], hi = [0, G.y[1], 0]; lo[G.n] = hi[G.n] = G.c; lo[2 - G.n] = G.a[0]; hi[2 - G.n] = G.a[1]; if (!screenRect([lo, hi], vp)) continue;
+      gl.uniform2f(g.u.uRes, w, h);
+      this._bind(g, 'uPlano', 5, gl.TEXTURE_2D, mirror ? null : this.mir?.t ?? null);
+      this._bind(g, 'uFundo', 6, gl.TEXTURE_2D, mirror ? null : this.hdr.t);
+      // De trás para frente. Cada folha recebe a luz já transmitida pelas anteriores.
+      const distancia = G => Math.abs(eye[G.n] - G.c);
+      for (const G of [...this.casa.glass].sort((a, b) => distancia(b) - distancia(a))) {
+        if (mirror && G.porta != null && G.porta === mirror.porta) continue;
+        const r = (sees(G.lo) || sees(G.hi)) && screenRect(caixaVidro(G), vp);
+        if (!r) continue;
+        if (!mirror) {
+          const x = Math.max(0, Math.floor(r[0]*w)-2), y = Math.max(0, Math.floor(r[1]*h)-2);
+          const x1 = Math.min(w, Math.ceil(r[2]*w)+2), y1 = Math.min(h, Math.ceil(r[3]*h)+2);
+          gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.hdr.fb);
+          gl.blitFramebuffer(x,y,x1,y1,x,y,x1,y1,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+          gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.hdr.ms);
+        }
+        gl.uniform1i(g.u.uLinear, mirror ? 0 : 1);
+        gl.uniform1f(g.u.uPeso, !mirror && G.porta != null && G.porta === this.mirror?.porta ? this.mirror.peso : 0);
+        gl.uniform1i(g.u.uRefrata, G.lo === G.hi ? 1 : 0);
         this._probe(g, eye[G.n] < G.c ? G.lo : G.hi); gl.uniform4f(g.u.uQ, G.a[0], G.a[1], G.y[0], G.y[1]); gl.uniform2f(g.u.uC, G.c, G.n); gl.uniform1f(g.u.uK, G.k); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
       gl.disable(gl.BLEND);
@@ -262,6 +292,25 @@ export class Renderer {
     // só um espelho por quadro: o maior na tela
     this.mirror = null; let mr = null, best = 0.0008;
     if (this.mir) for (const m of this.casa.mirrors) { if (!zones.includes(m.zone) || V.dot(V.sub(cam.p, m.p), m.n) <= 0.01) continue; const f = screenRect(m.box, vp), r = f && cross(f, through.get(m.zone)), a = r ? (r[2] - r[0]) * (r[3] - r[1]) : 0; if (a > best) { best = a; mr = r; this.mirror = m; } }
+    // As folhas empilhadas compartilham o plano médio da porta. Espelhos têm prioridade.
+    if (this.mir && !this.mirror) {
+      for (const [porta, { folhas, p }] of this.portas) {
+        const G = folhas[0], eixo = G.n, n = [0, 0, 0];
+        const d = cam.p[eixo] - p[eixo];
+        if (Math.abs(d) < .05) continue;
+        n[eixo] = Math.sign(d);
+        const zone = d < 0 ? G.lo : G.hi;
+        if (!zones.includes(zone)) continue;
+        const retangulos = folhas.map(f => screenRect(caixaVidro(f), vp)).filter(Boolean);
+        if (!retangulos.length) continue;
+        const r = retangulos.reduce((a,b) => [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]);
+        const area = (r[2]-r[0])*(r[3]-r[1]);
+        if (area <= best) continue;
+        best = area; mr = r;
+        const peso = Math.min(1, (area-.0008)/.025, (Math.abs(d)-.05)/.15);
+        this.mirror = { porta, zone, p, n, peso };
+      }
+    }
     if (this.mirror) {
       const N = this.mirror.n, D = V.dot(this.mirror.p, N), [a, b, c] = N, refl = new Float32Array([1 - 2 * a * a, -2 * a * b, -2 * a * c, 0, -2 * a * b, 1 - 2 * b * b, -2 * b * c, 0, -2 * a * c, -2 * b * c, 1 - 2 * c * c, 0, 2 * D * a, 2 * D * b, 2 * D * c, 1]), v2 = mat4.mul(view, refl), P2 = proj.slice();
       // plano de corte oblíquo no espelho: descarta de graça o que está atrás dele

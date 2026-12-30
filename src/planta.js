@@ -112,7 +112,10 @@ export function montarCasa(planta) {
       glass.push({ n, c: p[n], a: [p[2 - n], r[2 - n]].sort((x, y) => x - y), y: [p[1], r[1]], lo: q.z, hi: q.z, k: g.k });
     }
   }
-  for (const o of aberturas) for (const g of vidrosDe(o)) { const n = o.side.eixo, near_ = o.a, far = o.ve >= 0 ? o.ve : o.a; glass.push({ n, c: o.c + o.side.s * g.d, a: g.a, y: g.y, lo: o.side.s > 0 ? near_ : far, hi: o.side.s > 0 ? far : near_, k: g.k }); }
+  for (const [i, o] of aberturas.entries()) for (const g of vidrosDe(o)) {
+    const n = o.side.eixo, near_ = o.a, far = o.ve >= 0 ? o.ve : o.a;
+    glass.push({ n, c: o.c + o.side.s * g.d, a: g.a, y: g.y, lo: o.side.s > 0 ? near_ : far, hi: o.side.s > 0 ? far : near_, k: g.k, porta: o.tipo === 'porta-vidro' ? i : null });
+  }
 
   // ---------- por onde não dá para passar
   const colliders = [];
