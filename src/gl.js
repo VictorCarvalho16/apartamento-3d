@@ -25,7 +25,7 @@ export const mat4 = {
 // Anota tudo o que é criado na placa de vídeo, para soltar de uma vez ao trocar a qualidade.
 export function track(gl) {
   if (gl.freeAll) return; const live = new Map();
-  for (const k of ['Texture', 'Framebuffer', 'Buffer', 'Renderbuffer', 'VertexArray', 'Program', 'Shader', 'Query']) {
+  for (const k of ['Texture', 'Framebuffer', 'Buffer', 'Renderbuffer', 'VertexArray', 'Program', 'Shader', 'Query', 'Sampler']) {
     const make = gl[`create${k}`].bind(gl), del = gl[`delete${k}`].bind(gl); gl[`create${k}`] = (...a) => { const o = make(...a); if (o) live.set(o, del); return o; }; gl[`delete${k}`] = (o) => { live.delete(o); del(o); };
   }
   gl.freeAll = () => { for (const [o, del] of live) del(o); live.clear(); };

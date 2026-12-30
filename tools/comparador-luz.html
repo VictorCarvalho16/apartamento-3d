@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luz e contato · Apartamento 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:3vw;background:#131614;color:#f6f4ec;font:16px/1.5 system-ui,sans-serif}
+header,nav,.grupo,figcaption,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-weight:550;font-size:clamp(24px,3vw,42px);letter-spacing:-.04em;margin:0}
+small,footer,p{color:#adb9b1;font-size:14px}
+nav{margin:24px 0 14px;border-block:1px solid #383f3b;padding:16px 0}
+button,select{border-radius:8px;background:#242a26;color:inherit;border:1px solid #404943;padding:9px 13px;font:inherit;font-size:14px;cursor:pointer}
+button[aria-pressed=true]{background:#c1e6cd;color:#132417;border-color:#c1e6cd}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+figure{min-width:0;margin:0}
+figcaption{font-size:15px;font-weight:550;padding:10px 0}
+a{color:#c1e6cd;text-decoration:none;font-size:13px}
+.quadro{position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:8px;background:#252b27;cursor:zoom-in}
+img{position:absolute;display:block;width:100%;inset:0;transform-origin:var(--x,50%) var(--y,50%);transform:scale(var(--zoom,1))}
+.ampliado .quadro{cursor:crosshair}
+footer{margin-top:22px;border-top:1px solid #383f3b;padding-top:14px}
+#dica{color:#e5dfce}
+#painel.dupla{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:850px){main,#painel.dupla{grid-template-columns:1fr}nav{margin-top:12px}figcaption{padding:5px 0}.grupo{gap:6px}}
+</style>
+<body data-estudo="base">
+<header><h1>Luz e sombras de contato</h1><small>APARTAMENTO 3D &nbsp; / &nbsp; ESTUDO 60</small></header>
+<nav>
+<div class="grupo"><select id="ambiente" aria-label="Ambiente"></select>
+<button data-hora="dia" aria-pressed="true">Dia</button><button data-hora="noite" aria-pressed="false">Noite</button></div>
+<div class="grupo">
+<select id="pares" aria-label="Versões">
+<option value="antes,A,B">Antes + A + B</option><option value="antes,A">Antes + A</option><option value="antes,B">Antes + B</option><option value="A,B">A + B</option>
+</select>
+<button id="detalhe">Ver detalhe</button>
+<select id="escala" aria-label="Zoom"><option value="1">Vista completa</option><option value="2">Zoom 2×</option><option value="4">Zoom 4×</option><option value="0">Pixels reais 1:1</option></select>
+</div></nav>
+<p id="dica"></p>
+<main id="painel"></main>
+<p>Clique para alternar entre a vista completa e os pixels reais. Mova o cursor sobre a foto para acompanhar o mesmo ponto em todas as versões.</p>
+<footer><span>3840 × 2160 · PNG sem perdas · Alta · ACES recalibrado</span><span>Mesma câmera, exposição, balanço de branco e circuitos em cada comparação.</span></footer>
+<script>
+const ambientes={
+ sala:['Sala','Observe o encontro do sofá com o tapete e a sombra da mesa de centro.',.63,.67],
+ quarto:['Quarto','Compare as dobras da roupa de cama e a borda da sombra sobre o piso.',.54,.5],
+ cozinha:['Cozinha','Observe a base dos potes sobre a pedra e as curvas da cuba.',.667,.56],
+ banheiro:['Banheiro','Compare o contato entre a louça e a bancada. A luz do banheiro fica ligada nos dois horários.',.49,.685],
+ jantar:['Jantar','Observe os pés das cadeiras e da mesa. Procure sombras soltas e halos no piso.',.566,.856],
+ varanda:['Varanda','Compare a penumbra no piso, os pés da poltrona e a base da mesinha.',.52,.75]
+};
+const cupula=document.body.dataset.estudo==='cupula';
+const dispersao=cupula||document.body.dataset.estudo==='dispersao';
+const estudoNatural=dispersao||document.body.dataset.estudo==="natural";
+if(dispersao) Object.assign(ambientes,{
+ teto:['Teto da sala','Compare a abertura do facho acima da cúpula e a transição junto à moldura.',.51,.32],
+ sala:['Sala','Observe a luz na parede e no braço direito do sofá.',.85,.34],
+ quarto:['Quarto','Compare o teto e os fachos dos abajures na parede verde.',.52,.21],
+ cozinha:['Cozinha','Observe a luz dos spots sobre a bancada e o revestimento.',.62,.45],
+ banheiro:['Banheiro','As luminárias ficam acesas nos dois horários. Compare a parede ao lado do espelho.',.28,.33],
+ jantar:['Jantar','Compare a luz dos pendentes na parede e na mesa.',.46,.36]
+});
+if(cupula){
+ for(const id of Object.keys(ambientes)) delete ambientes[id];
+ ambientes.sala=['Luminária da sala','Compare a trama e a transição da luz acima da cúpula. De dia a luminária está apagada.',.49,.45];
+ ambientes.quarto=['Abajur do quarto','Observe o tecido e a borda do facho junto à cabeceira. De dia o abajur está apagado.',.46,.49];
+}
+const nomes=cupula?{B:'Antes · Difusão',natural:'Depois · Penumbra',PT:'Path tracing · Cycles'}:dispersao?{B:'Antes · 7 rebatimentos',natural:'Depois · Difusão',PT:'Path tracing · Cycles'}:estudoNatural?{B:"B atual",natural:"B natural",PT:"Path tracing · Cycles"}:{antes:'Antes · main',A:'A · Luz direcional',B:'B · A + contato dinâmico'};
+const $=id=>document.getElementById(id);
+const painel=$('painel'), ambiente=$('ambiente'), escala=$('escala'), pares=$('pares');
+let hora='dia';
+if(estudoNatural){
+ document.title='B natural e path tracing · Apartamento 3D';
+ document.querySelector('h1').textContent='B natural e path tracing';
+ if(dispersao) document.title=document.querySelector('h1').textContent=cupula?'Cúpulas e penumbra':'Difusão das luminárias e teto';
+ pares.replaceChildren();
+ for(const [k,v] of Object.entries({'B,natural,PT':'Comparar as três','B,natural':'B atual + B natural','natural,PT':'B natural + Cycles','B,PT':'B atual + Cycles'}))pares.add(new Option(dispersao?v.replace('B atual','Antes').replace('B natural','Depois'):v,k));
+ document.querySelector('footer').innerHTML='<span>3840 × 2160 · PNG sem perdas · WebGL2 Alta e Cycles 4.5.3</span><span>Mesma câmera, exposição e balanço de branco. Materiais e pós-processamento aproximados no Cycles.</span>';
+}
+for(const [id,[nome]] of Object.entries(ambientes)) ambiente.add(new Option(nome,id));
+function ponto(x,y){
+ painel.style.setProperty('--x',100*x+'%');
+ painel.style.setProperty('--y',100*y+'%');
+}
+function zoom(){
+ const largura=painel.querySelector('.quadro').getBoundingClientRect().width;
+ const fator=Number(escala.value)||3840/(devicePixelRatio*largura);
+ painel.style.setProperty('--zoom',fator);
+ painel.classList.toggle('ampliado',fator>1);
+}
+function mostrar(){
+ const [,dica,x,y]=ambientes[ambiente.value];
+ $('dica').textContent=dica;
+ ponto(x,y);
+ painel.replaceChildren();
+ const versoes=pares.value.split(',');
+ painel.classList.toggle('dupla',versoes.length===2);
+ for(const id of versoes){
+  const src=id+'-'+ambiente.value+'-'+hora+'.png';
+  const f=document.createElement('figure');
+  f.innerHTML='<figcaption>'+nomes[id]+'<a href="'+src+'" target="_blank">PNG ↗</a></figcaption><div class="quadro"><img src="'+src+'" alt="'+nomes[id]+'"></div>';
+  painel.append(f);
+  const quadro=f.querySelector('div');
+  function mover(e){const r=quadro.getBoundingClientRect();ponto((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}
+  quadro.onpointermove=mover;
+  quadro.onclick=e=>{mover(e);escala.value=escala.value==='1'?'0':'1';zoom()};
+ }
+ zoom();
+}
+for(const b of document.querySelectorAll('[data-hora]'))b.onclick=()=>{
+ hora=b.dataset.hora;
+ for(const item of document.querySelectorAll('[data-hora]'))item.setAttribute('aria-pressed',item===b);
+ mostrar();
+};
+$('detalhe').onclick=()=>{
+ const [,,x,y]=ambientes[ambiente.value];
+ ponto(x,y);escala.value='0';zoom();
+};
+ambiente.onchange=pares.onchange=mostrar;
+escala.onchange=window.onresize=zoom;
+function abrir(){
+ const [id,periodo]=location.hash.slice(1).split('-');
+ if(Object.hasOwn(ambientes,id)) ambiente.value=id;
+ document.querySelector(periodo==='noite'?'[data-hora=noite]':'[data-hora=dia]').click();
+}
+window.onhashchange=abrir;
+abrir();
+</script>
+</html>

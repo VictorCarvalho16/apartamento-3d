@@ -26,7 +26,8 @@ export const POSES = {
 };
 export const HORAS = { dia: 0, tarde: 1, noite: 2 };
 
-const abrir = async (raiz, id, q) => { const { abrirNavegador } = await import(pathToFileURL(join(raiz, 'tools/navegador.mjs')).href); const p = await abrirNavegador(raiz, id, q); await p.js(`(()=>{const c=casa,i=c.dados.inicio;window.poseDe=(de,para)=>{if(!de)return[[i.em[0],1.62,i.em[1]],Math.PI-(i.giro??180)*Math.PI/180,(i.inclina??-6)*Math.PI/180];const d=para.map((v,k)=>v-de[k]);return[de,Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))]};
+const abrir = async (raiz, id, q) => { const { abrirNavegador } = await import(pathToFileURL(join(raiz, 'tools/navegador.mjs')).href); const p = await abrirNavegador(raiz, id, q);
+  await p.js(`(()=>{const c=casa,i=c.dados.inicio;window.poseDe=(de,para)=>{if(!de)return[[i.em[0],1.62,i.em[1]],Math.PI-(i.giro??180)*Math.PI/180,(i.inclina??-6)*Math.PI/180];const d=para.map((v,k)=>v-de[k]);return[de,Math.atan2(d[0],-d[2]),Math.atan2(d[1],Math.hypot(d[0],d[2]))]};
   window.luzesDe=(h)=>{const L=new Set((c.dados.momentos?c.dados.momentos[h].peso[2]:h===2)?[...c.dados.acesas,...c.dados.noite]:c.dados.acesas);return{time:h,...Object.fromEntries(c.dados.circuitos.map(k=>[k.id,L.has(k.id)?1:0]))}};
   window.posar=async(de,para,h,extra={})=>{const[p,y,t]=poseDe(de,para),o={...luzesDe(h),...extra};await c.shot(p,y,t,o);for(let i=0;c.loader&&i<60&&!c.loader.ready(c.R.need);i++){await new Promise(r=>setTimeout(r,80));if(c.loader.ready(c.R.need))await c.shot(p,y,t,o)}c.R.render(c.st,c.cam)};return 1})()`); return p; };
 const tela = (p, w, h) => p.pedir('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
@@ -54,7 +55,11 @@ const comLuz = (raiz) => PLANTAS.filter((id) => existsSync(join(raiz, 'assets/lu
 const indice = (raiz, id) => JSON.parse(readFileSync(join(raiz, 'assets/luz', id, 'indice.json')));
 
 meta('F1', 'Abre: todas as plantas, na Alta e na Mínima, sem erro na página', async () => {
-  const ruim = []; for (const id of ids) for (const q of ['alta', 'minima']) { let p; try { p = await abrir(RAIZ, id, q); await tela(p, 480, 300); /* só procura erros: tela pequena basta */ for (let h = await p.js('casa.dados.momentos.length'); h--;) await p.js(`posar(null,null,${h})`); if (p.falhas.length) ruim.push(`${id}/${q}: ${p.falhas[0].split('\n')[0]}`); } catch (e) { ruim.push(`${id}/${q}: ${e.message}`); } finally { await p?.fechar(); } }
+  const ruim = []; for (const id of ids) for (const q of ['alta', 'minima']) { let p; try { p = await abrir(RAIZ, id, q); await tela(p, 480, 300);
+    if (q === 'alta' && existsSync(join(RAIZ, 'assets/luz', id, 'indice.json')) && indice(RAIZ,id).niveis.alta.direcoes) {
+      if (!await p.js('!!(casa.R.momentos && casa.R.contato60 && casa.R.natural60)')) ruim.push(id + ': atlas direcional não foi ativado');
+    }
+     for (let h = await p.js('casa.dados.momentos.length'); h--;) await p.js(`posar(null,null,${h})`); if (p.falhas.length) ruim.push(`${id}/${q}: ${p.falhas[0].split('\n')[0]}`); } catch (e) { ruim.push(`${id}/${q}: ${e.message}`); } finally { await p?.fechar(); } }
   return [ruim, `${ids.length} plantas × 2 níveis × todos os horários`];
 });
 meta('F2', 'Brancos: ao sol o tecido mantém dobras e quase nada estoura', async () => {
