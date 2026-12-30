@@ -172,7 +172,7 @@ function adapt(ms) {
 let measured = 0, index = null, picked = choice(), level = '', autoLevel = '', loader = null, ready = false, entered = false, turn = 0, warm = 2, need = [], toastT = 0;
 const session = { get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* sem armazenamento */ } } };
 const toast = (t) => { $('#toast').textContent = t; clearTimeout(toastT); toastT = setTimeout(() => { $('#toast').textContent = ''; }, 5000); };
-const megabytes = (id) => index.niveis && Math.round(index.niveis[LEVELS[id].light].comodos.reduce((a, c) => a + c.bytes, 0) / 1e6);
+const megabytes = (id) => index.niveis && Math.round(index.niveis[LEVELS[id].light].comodos.reduce((a, c) => a + c.bytes, index.niveis[LEVELS[id].light].direcoes?.bytes ?? 0) / 1e6);
 function showQuality() {
   for (const r of document.querySelectorAll('#quality input')) r.checked = r.value === picked;
   if (!level || !index) return; const L = LEVELS[level], w = Math.round(Math.sqrt(L.pixels * 16 / 9));
@@ -195,6 +195,23 @@ async function apply(quality) {
     while (!R.cabe) { await new Promise((r) => setTimeout(r, 100)); if (me !== turn) return; R.resize(...dims(), scaleNow()); } // sem desenhar, a medida sairia zero e escolheria a Alta
     bench(3); const ms = measured = Math.min(bench(5), bench(5), bench(5)); if (ms <= FITS || id === ORDER.at(-1)) break; id = below(id, ms > 45 ? 2 : 1); // só depois baixa a luz, já no nível certo
   }
+  const atlas = index.niveis?.[Q.light]?.direcoes;
+  if (atlas) {
+    status.textContent = 'Carregando a luz direcional…';
+    try {
+      const url = new URL(`../assets/luz/${casa.id}/${atlas.arquivo}`, import.meta.url);
+      const resposta = await fetch(url);
+      if (!resposta.ok) throw Error('HTTP ' + resposta.status);
+      const fluxo = resposta.body.pipeThrough(new DecompressionStream('gzip'));
+      const dados = new Uint8Array(await new Response(fluxo).arrayBuffer());
+      if (me !== turn) return;
+      R.direcoes(dados);
+      R.contato60 = R.natural60 = true;
+    } catch (erro) {
+      if (me !== turn) return;
+      console.warn('Luz direcional indisponível. Mantida a iluminação difusa.', erro);
+    }
+  }
   if (picked === 'auto') autoLevel = id; loader = index.niveis ? new LightLoader(R, index.niveis[Q.light], Q.memory) : null; need = null; ready = true; showQuality();
 }
 const fail = (e) => { console.error(e); ready = false; status.textContent = e.message; };
@@ -208,10 +225,10 @@ function lost(e) {
 }
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
-function advance(dt) {
-  st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(dt);
-  if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-dt * 2.2)); }
-  const branco = R.alvoBranco(), k = 1 - Math.exp(-dt * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
+function advance(dt, tempoLuz = dt) {
+  st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
+  if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
+  const branco = R.alvoBranco(), k = 1 - Math.exp(-tempoLuz * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
 }
 function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
   if (!loader) { if (need !== 'ok') entrar('Luz provisória: rode "npm run bake" para calcular a definitiva. '); return; }
@@ -228,7 +245,9 @@ function entrar(extra = velha ? 'A luz é de antes da última mudança na planta
 function frame(t) {
   requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } R.resize(...dims(), scaleNow()); if (!R.cabe) { last = t; return; }
   const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
-  advance(dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
+  // Em quadros demorados o limite de deslocamento protege a colisão.
+  // A exposição e a transição de horário acompanham o tempo efetivamente decorrido.
+  advance(dt, R.natural60 ? Math.min(.20, ms / 1000) : dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
   acc += ms; if (++cnt && acc > 500) { $('#fps').textContent = `${Math.round(1000 * cnt / acc)} FPS`; acc = cnt = 0; }
 }
 

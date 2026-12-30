@@ -145,8 +145,20 @@ export async function split(id) {
   const done = await pool(names.flatMap((level) => ZONES.map((_, zone) => ({ job: 'write', level, zone, codes: packCodes(codes[level]) }))), { px, scene, planta });
   const index = { assinatura: head.assinatura, cena: full.hash, niveis: {} };
   for (const level of names) { const list = done.filter((d) => d.level === level).sort((a, b) => a.zone - b.zone); index.niveis[level] = { largura: LEVELS[level].width, hash: list[0].hash, medidas: packCodes(codes[level]), comodos: list.map((d) => ({ arquivo: d.name, bytes: d.bytes, media: d.avg })) }; console.log(level.padEnd(6), list.map((d) => `${ZONES[d.zone].name} ${(d.bytes / 1e6).toFixed(2)}`).join(' | '), `| total ${(list.reduce((a, d) => a + d.bytes, 0) / 1e6).toFixed(2)} MB`); }
+  // Reempacotar o mesmo mestre mantém o atlas direcional. Um cálculo novo
+  // invalida o atlas se mudar a malha ou qualquer camada de luz da Alta.
+  if (old.includes('indice.json')) {
+    const anterior = JSON.parse(readFileSync(new URL('indice.json', OUT))).niveis?.alta;
+    const atual = index.niveis.alta;
+    if (anterior?.direcoes && old.includes(anterior.direcoes.arquivo) &&
+        anterior.hash === atual.hash && anterior.medidas === atual.medidas &&
+        anterior.comodos.length === atual.comodos.length &&
+        anterior.comodos.every((c,i) => c.arquivo === atual.comodos[i].arquivo)) {
+      atual.direcoes = anterior.direcoes;
+    }
+  }
   writeFileSync(new URL('indice.json', OUT), JSON.stringify(index));
-  const keep = new Set(done.map((d) => d.name)); for (const f of old) if (/^[a-z0-9-]+\.[0-9a-f]{10}\.bin$/.test(f) && !keep.has(f)) unlinkSync(new URL(f, OUT)); // versões antigas geradas por este passo
+  const keep = new Set(done.map((d) => d.name)); if (index.niveis.alta.direcoes) keep.add(index.niveis.alta.direcoes.arquivo); for (const f of old) if (/^[a-z0-9-]+\.[0-9a-f]{10}\.bin$/.test(f) && !keep.has(f)) unlinkSync(new URL(f, OUT)); // versões antigas geradas por este passo
   console.log(`assets/luz/${id}/ pronto em ${((performance.now() - t0) / 1000).toFixed(0)}s`);
 }
 if (!isMainThread && workerData?.job) parentPort.postMessage((workerData.job === 'choose' ? choose : write)(workerData));

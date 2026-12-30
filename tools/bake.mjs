@@ -8,7 +8,13 @@ import { montarCasa, assinatura } from '../src/planta.js';
 import { MATS, G } from '../src/materials.js';
 import { split, abrirPlanta, mestre, NUCLEOS } from './luz.mjs';
 
-const ID = isMainThread ? process.argv.slice(2).find((a) => !/^[\d.]+$/.test(a)) ?? 'apartamento' : null, casa = isMainThread ? abrirPlanta(ID) : montarCasa(workerData.planta);
+// --direcional grava os momentos para o comparativo da qualidade Alta.
+// --dispersao inclui a emissão dos difusores no cálculo de sete rebatimentos.
+const penumbra = isMainThread ? process.argv.includes('--penumbra') : workerData.penumbra;
+const dispersao = isMainThread ? penumbra || process.argv.includes('--dispersao') : workerData.dispersao;
+const contatos = isMainThread && process.argv.includes('--contatos');
+const direcional = isMainThread ? process.argv.includes('--direcional') : workerData.direcional;
+const ID = isMainThread ? process.argv.slice(2).find((a) => !a.startsWith('--') && !/^[\d.]+$/.test(a)) ?? 'apartamento' : null, casa = isMainThread ? abrirPlanta(ID) : montarCasa(workerData.planta);
 const { zones: ZONES, layers: NUM_SLOTS, grupos: NUM_GROUPS, sois: SOIS } = casa, CH = NUM_GROUPS * 3, NS = SOIS.length;
 const shared = (T, n) => new T(new SharedArrayBuffer(n * T.BYTES_PER_ELEMENT));
 
@@ -118,7 +124,14 @@ function workerMain() {
         const xx = x + dx * st; if (xx < 0 || xx >= p.w) continue; const n = (p.y + yy) * W + p.x + xx; if (!valid[n]) continue;
         const nd = nrm[k * 3] * nrm[n * 3] + nrm[k * 3 + 1] * nrm[n * 3 + 1] + nrm[k * 3 + 2] * nrm[n * 3 + 2]; if (nd < 0.5) continue;
         const pd = Math.abs((pos[n * 3] - pos[k * 3]) * nrm[k * 3] + (pos[n * 3 + 1] - pos[k * 3 + 1]) * nrm[k * 3 + 1] + (pos[n * 3 + 2] - pos[k * 3 + 2]) * nrm[k * 3 + 2]);
-        const w = K[Math.abs(dx)] * K[Math.abs(dy)] * nd ** 12 * Math.exp(-pd * 120); ws += w; for (let c = 0; c < C; c++) s[c] += w * tmp[n * C + c];
+        let w = K[Math.abs(dx)] * K[Math.abs(dy)] * nd ** 12 * Math.exp(-pd * 120);
+        if (direcional) {
+          const guia = B === direct ? tmp : direct;
+          const vis = (i) => guia[i * NUM_GROUPS] + sun[i * NS];
+          const a = vis(n), b = vis(k);
+          w *= Math.exp(-pd * 130 - 2.2 * Math.abs(a-b) / (.025+a+b));
+        }
+        ws += w; for (let c = 0; c < C; c++) s[c] += w * tmp[n * C + c];
       } }
       if (ws > 0) for (let c = 0; c < C; c++) B[k * C + c] = s[c] / ws;
     }
@@ -143,7 +156,11 @@ function workerMain() {
 
   // base perpendicular à direção de cada luz, para sortear pontos na superfície dela
   const lights = casa.lights.map((L) => { const d = L.d ?? [0, -1, 0], u = Math.abs(d[1]) < 0.9 ? [-d[2], 0, d[0]] : [1, 0, 0], l = Math.hypot(...u); let U = u.map((x) => x / l); const k = U[0] * d[0] + U[1] * d[1] + U[2] * d[2]; U = U.map((x, i) => x - k * d[i]); const m = Math.hypot(...U); U = U.map((x) => x / m);
-    return { k: 1, ...L, d, U, W: [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], mask: L.zones.reduce((a, z) => a | (1 << z), 0) }; });
+    // O atlas é multiplicado pela força do circuito na exibição. Converter
+    // a radiância da peça para essa mesma unidade evita aplicar a força duas vezes.
+    const circuito = casa.circuitos.find(c => c.grupo === L.g);
+    const emissao = dispersao && circuito?.forca > 0 ? (circuito.brilho?.forca ?? 0) / circuito.forca : 0;
+    return { emissao, k: 1, ...L, d, U, W: [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], mask: L.zones.reduce((a, z) => a | (1 << z), 0) }; });
   // ponto ao ar livre: a abertura ou área aberta mais próxima, que diz para que lado fica o céu. Dentro de um cômodo devolve null
   const rooms = ZONES.filter((q) => !q.externo).map((q) => Float64Array.from([q.lo[0], -1, q.lo[2], q.hi[0], q.hi[1] + 1, q.hi[2]]));
   const away = ([p, r]) => Math.hypot(Math.max(p[0] - X, 0, X - r[0]), Math.max(p[1] - Y, 0, Y - r[1]), Math.max(p[2] - Z, 0, Z - r[2]));
@@ -151,7 +168,7 @@ function workerMain() {
   function directLight(i, out, wt) {
     const r1 = rnd(), r2 = rnd(), zone = zoneT[i], N = (n, min) => Math.max(min, n * q | 0); let acc = 0;
     const open = openAt(zone); if (open) { // do lado de fora ou no vão da janela: hemisfério inteiro
-      const nS = N(72, 8); for (let k = 0; k < nS; k++) { cosDir(fr((k + 0.5) / nS + r1), fr(radical(k) + r2)); if ((open.eixo ? dZ : dX) * open.s > 0 && !trace(X, Y, Z, dX, dY, dZ, 1e4, true)) acc += sky(dY); }
+      const nS = N(direcional ? 120 : 72, 8); for (let k = 0; k < nS; k++) { cosDir(fr((k + 0.5) / nS + r1), fr(radical(k) + r2)); if ((open.eixo ? dZ : dX) * open.s > 0 && !trace(X, Y, Z, dX, dY, dZ, 1e4, true)) acc += sky(dY); }
       acc /= nS;
     } else for (const O of casa.skylights) {
       if (!O.zones.includes(zone)) continue; let a = 0;
@@ -165,7 +182,7 @@ function workerMain() {
         }
         acc += a / nS; continue;
       }
-      const nS = N(O.zones[0] === zone ? 72 : 36, 8), A = (O.y[1] - O.y[0]) * (O.a[1] - O.a[0]);
+      const nS = N(O.zones[0] === zone ? (direcional ? 112 : 72) : 36, 8), A = (O.y[1] - O.y[0]) * (O.a[1] - O.a[0]);
       for (let k = 0; k < nS; k++) {
         const y = O.y[0] + (O.y[1] - O.y[0]) * fr((k + 0.5) / nS + r1), t = O.a[0] + (O.a[1] - O.a[0]) * fr(radical(k) + r2);
         const x = (O.eixo ? t : O.c) - X, dy = y - Y, dz = (O.eixo ? O.c : t) - Z, out = (O.eixo ? dz : x) * O.s, d2 = x * x + dy * dy + dz * dz, d = Math.sqrt(d2), c = (x * nx + dy * ny + dz * nz) / d;
@@ -178,8 +195,45 @@ function workerMain() {
     for (const L of lights) {
       if (!((L.mask >> zone) & 1)) continue; const p = L.p, d = L.d, U = L.U, W = L.W, n = N(L.zones[0] === zone ? L.n : L.n * 0.6, 4); let a = 0;
       if (L.type === 'bulb') { // lâmpada esférica e, se houver, o tecido aceso da cúpula
-        for (let k = 0; k < n; k++) { const u = 2 * fr((k + 0.5) / n + r1) - 1, f = 2 * PI * fr(radical(k) + r2), s = Math.sqrt(1 - u * u) * L.r; a += vis(p[0] + s * Math.cos(f), p[1] + u * L.r, p[2] + s * Math.sin(f), 0.003); } a /= n * PI;
-        const S = L.shade; if (S) { let e = 0; const m = N(14, 4), rm = (S.r0 + S.r1) / 2, hS = S.y1 - S.y0;
+        const dx = X - p[0], dy = Y - p[1], dz = Z - p[2], dist2 = dx*dx + dy*dy + dz*dz;
+        const refinar = penumbra && L.shade && dist2 < 6.25;
+        if (refinar && dist2 > L.r * L.r) {
+          // Amostra a área aparente da lâmpada. Uma esfera amostrada pela
+          // superfície concentra pontos na borda do disco visto pela parede.
+          const dist = Math.sqrt(dist2), x = dx/dist, y = dy/dist, z = dz/dist;
+          const inv = 1 / (1 + Math.abs(z)), sinal = z < 0 ? -1 : 1;
+          const amostras = N(dist2 < 1 ? 160 : 80, 24);
+          for (let k = 0; k < amostras; k++) {
+            const r = L.r * Math.sqrt(fr((k+.5)/amostras + r1));
+            const f = 2 * PI * fr(radical(k) + r2), u = r * Math.cos(f), v = r * Math.sin(f);
+            // Base ortonormal perpendicular ao vetor do centro até o receptor.
+            const proj = (x*u + y*v) * inv;
+            a += vis(p[0]+u-x*proj, p[1]+v-y*proj, p[2]-sinal*(x*u+y*v), .003);
+          }
+          a /= amostras * PI;
+        } else {
+          for (let k = 0; k < n; k++) { const u = 2 * fr((k + 0.5) / n + r1) - 1, f = 2 * PI * fr(radical(k) + r2), s = Math.sqrt(1 - u * u) * L.r; a += vis(p[0] + s * Math.cos(f), p[1] + u * L.r, p[2] + s * Math.sin(f), 0.003); } a /= n * PI;
+        }
+        // A superfície luminosa da esfera soma sua área projetada à fonte pontual.
+        a *= 1 + PI * L.r * L.r * L.emissao;
+        const S = L.shade;
+        if (S && dispersao) {
+          // Integra o tronco de cone. O raio local pondera a área de cada faixa.
+          // A normal inclinada cancela o fator de inclinação do elemento de área.
+          const h = S.y1 - S.y0, inclinacao = (S.r0 - S.r1) / h, m = N(refinar ? (dist2 < 1 ? 144 : 72) : 36, 8);
+          const tecido = .16 * L.emissao; // emissão do tecido na referência Cycles
+          for (let k = 0; k < m; k++) {
+            const t = fr((k + .5) / m + r1), f = 2 * PI * fr(radical(k) + r2);
+            const r = S.r0 + (S.r1 - S.r0) * t, x = Math.cos(f), z = Math.sin(f), y = S.y0 + h * t;
+            const frente = (X - p[0]) * x + (Z - p[2]) * z - r + (Y - y) * inclinacao;
+            // Na face interna a luz só alcança o ambiente se sair por uma abertura.
+            const fora = frente > 0, raio = r + (fora ? .004 : -.004);
+            const v = vis(p[0] + raio * x, y, p[2] + raio * z, .003);
+            const cos = (fora ? -1 : 1) * (dX * x + dZ * z + inclinacao * dY);
+            const radiancia = tecido + S.k * (fora ? 1 : .35);
+            a += v * Math.max(0, cos) * radiancia * 2 * r * h / m;
+          }
+        } else if (S) { let e = 0; const m = N(14, 4), rm = (S.r0 + S.r1) / 2, hS = S.y1 - S.y0;
           for (let k = 0; k < m; k++) { const t = fr((k + 0.5) / m + r1), f = 2 * PI * fr(radical(k) + r2), r = S.r0 + (S.r1 - S.r0) * t + 0.004, cx = Math.cos(f), cz = Math.sin(f); const c = vis(p[0] + r * cx, S.y0 + hS * t, p[2] + r * cz, 0.003); e += c * Math.max(0, -(dX * cx + dZ * cz)); }
           a += e / m * S.k * (2 * PI * rm * hS) / PI; }
       } else {
@@ -189,6 +243,7 @@ function workerMain() {
           const c = vis(p[0] + U[0] * g + W[0] * h, p[1] + U[1] * g + W[1] * h, p[2] + U[2] * g + W[2] * h, 0.003); a += c * Math.max(0, -(dX * d[0] + dY * d[1] + dZ * d[2]));
         }
         a *= disk ? L.r * L.r / n : L.w * L.h / n / PI; if (L.type === 'strip') a *= PI;
+        if (disk) a *= 1 + L.emissao;
       }
       out[L.g] += a * L.k * wt;
     }
@@ -202,7 +257,8 @@ function workerMain() {
     let s = 0; for (let k = 0; k < 4; k++) { const a = (rnd() - 0.5) * jit, b = (rnd() - 0.5) * jit; const x = X + tx * a + bx * b, y = Y + ty * a + by * b, z = Z + tz * a + bz * b; if (!outside(x, y, z) && !trace(x, y, z, sd[0], sd[1], sd[2], 1e4, true)) s++; } return c * s / 4 / PI;
   }
   const acc = new Float64Array(CH), out = new Float64Array(NUM_GROUPS);
-  function gather(n, r1, r2, from, wt, countOnly) {
+  // Primeiro momento da radiância incidente, separado entre céu/sol e luz elétrica.
+  function gather(n, r1, r2, from, wt, countOnly, momento = -1) {
     let back = 0;
     for (let k = 0; k < n; k++) {
       cosDir(fr((k + 0.5) / n + r1), fr(radical(k) + r2)); let ox = X, oy = Y, oz = Z;
@@ -212,25 +268,70 @@ function workerMain() {
         ox = X + dX * hT + a * g; oy = Y + dY * hT + b * g; oz = Z + dZ * hT + c * g; dX -= d * a; dY -= d * b; dZ -= d * c; if (!trace(ox, oy, oz, dX, dY, dZ, 1e4, false)) continue; }
       const m = tmat[hI]; if (hBack && !twoS[m]) { back++; continue; }
       if (countOnly) continue;
+      let natural = 0, eletrica = 0;
       const w0 = 1 - hU - hV, o = hI * 6, u = tuv[o] * w0 + tuv[o + 2] * hU + tuv[o + 4] * hV, v = tuv[o + 1] * w0 + tuv[o + 3] * hU + tuv[o + 5] * hV;
       const t = (Math.floor(v + rnd()) * W + Math.floor(u + rnd())), a = t * CH, r = talb[hI * 3] * wt, g = talb[hI * 3 + 1] * wt, b = talb[hI * 3 + 2] * wt;
-      for (let q3 = 0; q3 < CH; q3 += 3) { const j = SOL_DE[q3 / 3], e = direct[t * NUM_GROUPS + q3 / 3] + (j >= 0 ? sun[t * NS + j] : 0); acc[q3] += r * (e + from[a + q3]); acc[q3 + 1] += g * (e + from[a + q3 + 1]); acc[q3 + 2] += b * (e + from[a + q3 + 2]); }
+      for (let q3 = 0; q3 < CH; q3 += 3) { const j = SOL_DE[q3 / 3], e = direct[t * NUM_GROUPS + q3 / 3] + (j >= 0 ? sun[t * NS + j] : 0); if (momento >= 0) {
+          const energia = wt * (e + from[a + q3 + 1]);
+          if (q3 === 0 || j >= 0) natural += energia; else eletrica += energia;
+        }
+        acc[q3] += r * (e + from[a + q3]); acc[q3 + 1] += g * (e + from[a + q3 + 1]); acc[q3 + 2] += b * (e + from[a + q3 + 2]); }
+      if (momento >= 0) {
+        for (let c = 0; c <= 4; c += 4) {
+          const w = c ? eletrica : natural, o = momento + c, M = tex.momentos;
+          M[o] += w*dX; M[o+1] += w*dY; M[o+2] += w*dZ; M[o+3] += w;
+        }
+      }
     }
     return back / n;
   }
-  parentPort.on('message', ({ job, from, to, n, flip, buf, step, minSize }) => {
+  parentPort.on('message', ({ job, from, to, n, final, flip, buf, step, minSize }) => {
     if (job === 'filter') { const B = tex[buf]; for (let p = from; p < to; p++) filterPatch(patches[p], B, tmp, B.length / (W * H), step, minSize); parentPort.postMessage(0); return; }
     const A = flip ? dst : src, B = flip ? src : dst;
     for (let i = from; i < to; i++) {
       const m = matT[i]; if (m === 255) continue; seed = Math.imul(i + 1, 0x9E3779B1) ^ (n * 7919);
       const T = thin[m], sides = T ? [[1, 0.72], [-1, 0.28]] : [[1, 1]];
+      if (job === 'contatos') {
+        // Integra visibilidade no hemisfério. A queda contínua evita anéis no piso.
+        setT(i,1);
+        let curta=0, ampla=0;
+        const r1=rnd(), r2=rnd();
+        for(let j=0;j<n;j++){
+          cosDir(fr((j+.5)/n+r1), fr(radical(j)+r2));
+          if(!trace(X,Y,Z,dX,dY,dZ,.48,false)) continue;
+          const w=thin[tmat[hI]]?.32:1;
+          curta+=w*Math.max(0,1-hT/.085)**2;
+          ampla+=w*(1-hT/.48)**2;
+        }
+        tex.contato[2*i]=curta/n;
+        tex.contato[2*i+1]=ampla/n;
+        valid[i]=1;
+        continue;
+      }
       if (job === 'direct') {
         out.fill(0); sun.fill(0, i * NS, i * NS + NS); let bad = 0;
         for (const [s, w] of sides) { setT(i, s); bad = Math.max(bad, twoS[m] ? 0 : outside(X, Y, Z) ? 1 : gather(24, rnd(), rnd(), A, 0, true)); if (bad > 0.3) break; directLight(i, out, w); for (let j = 0; j < NS; j++) sun[i * NS + j] += w * sunAt(SOIS[j].dir, 0.012); }
         valid[i] = bad > 0.3 ? 0 : 1; for (let g = 0; g < NUM_GROUPS; g++) direct[i * NUM_GROUPS + g] = valid[i] ? out[g] : 0; if (!valid[i]) sun.fill(0, i * NS, i * NS + NS);
       } else {
         if (!valid[i]) continue; acc.fill(0);
-        for (const [s, w] of sides) { setT(i, s); const k = T ? n >> 1 : n; gather(k, rnd(), rnd(), A, w / k, false); }
+        let amostras = n;
+        if (final && direcional) {
+          // O passe anterior indica regiões de alto contraste. Evita gastar o
+          // mesmo número de raios nas paredes lisas e nas dobras e quinas.
+          let contraste = 0;
+          for (const j of [i-1,i+1,i-W,i+W]) {
+            if (!valid[j] || matT[j] !== m) { contraste = 1; break; }
+            for (let c = 1; c < CH; c += 3) {
+              const a = A[i*CH+c], b = A[j*CH+c];
+              contraste = Math.max(contraste, Math.abs(a-b)/(.006+a+b));
+            }
+          }
+          amostras = Math.round(n * (.8 + .9*Math.min(1,contraste*3)));
+        }
+        for (const [s, w] of sides) {
+          setT(i, s); const k = T ? amostras >> 1 : amostras;
+          gather(k, rnd(), rnd(), A, w / k, false, final && direcional ? i*8 : -1);
+        }
         for (let c = 0; c < CH; c++) B[i * CH + c] = acc[c];
       }
     }
@@ -247,7 +348,7 @@ function rgb9e5(r, g, b) {
 async function main() {
   const q = parseFloat(process.argv.slice(2).find((a) => /^[\d.]+$/.test(a)) ?? '1'), t0 = performance.now(), scene = buildScene(casa), W = scene.atlasW, H = scene.atlasH, N = W * H;
   const bvh = buildBVH(scene);
-  const tex = { pos: shared(Float32Array, N * 3), nrm: shared(Float32Array, N * 3), matT: shared(Uint8Array, N).fill(255), zoneT: shared(Uint8Array, N), tmp: shared(Float32Array, N * CH), valid: shared(Uint8Array, N), direct: shared(Float32Array, N * NUM_GROUPS), sun: shared(Float32Array, N * NS), src: shared(Float32Array, N * CH), dst: shared(Float32Array, N * CH) };
+  const tex = { contato: contatos ? shared(Float32Array, N*2) : null, momentos: direcional ? shared(Float32Array, N * 8) : null, pos: shared(Float32Array, N * 3), nrm: shared(Float32Array, N * 3), matT: shared(Uint8Array, N).fill(255), zoneT: shared(Uint8Array, N), tmp: shared(Float32Array, N * CH), valid: shared(Uint8Array, N), direct: shared(Float32Array, N * NUM_GROUPS), sun: shared(Float32Array, N * NS), src: shared(Float32Array, N * CH), dst: shared(Float32Array, N * CH) };
   let count = 0;
   for (const p of scene.patches) {
     if (MATS[p.mat].noBlock) continue; const w = p.nu + 1;
@@ -262,7 +363,7 @@ async function main() {
     }
   }
   console.log(`${scene.numTris} triângulos, atlas ${W}x${H}, ${count} texels, BVH em ${((performance.now() - t0) / 1000).toFixed(1)}s`);
-  const workers = Array.from({ length: NUCLEOS }, () => new Worker(new URL(import.meta.url), { workerData: { planta: casa.planta, bvh, tex, W, H, q, patches: scene.patches.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, two: !!MATS[p.mat].two })) } }));
+  const workers = Array.from({ length: NUCLEOS }, () => new Worker(new URL(import.meta.url), { workerData: { penumbra, dispersao, direcional, planta: casa.planta, bvh, tex, W, H, q, patches: scene.patches.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, two: !!MATS[p.mat].two })) } }));
   const run = (msg, label, total = N, chunk = 4096) => new Promise((res) => {
     let next = 0, busy = 0; const t = performance.now();
     const feed = (w) => { if (next < total) { busy++; w.postMessage({ ...msg, from: next, to: Math.min(total, next + chunk) }); next += chunk; } else if (!busy) { workers.forEach((x) => x.removeAllListeners('message')); console.log(`${label}: ${((performance.now() - t) / 1000).toFixed(1)}s`); res(); } };
@@ -287,14 +388,30 @@ async function main() {
     }
   };
   const filter = async (buf, steps, minSize = 3) => { for (const step of steps) { tex.tmp.set(tex[buf]); await run({ job: 'filter', buf, step, minSize }, `filtro ${buf} ${step}`, scene.patches.length, 24); } };
+  if(contatos){
+    await run({job:'contatos',n:96},'contatos');
+    await filter('contato',[1]);
+    workers.forEach(w=>w.terminate());
+    mkdirSync(new URL('./luz/',import.meta.url),{recursive:true});
+    writeFileSync(mestre(ID,'contatos'),new Uint8Array(tex.contato.buffer));
+    return;
+  }
   await run({ job: 'direct', n: 0 }, 'luz direta');
   let bad = 0;
   for (const p of scene.patches) { if (MATS[p.mat].noBlock) continue; let any = false; for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (!tex.valid[y * W + x]) { any = true; bad++; } if (any) inval.push(p); }
   console.log(`${bad} texels escondidos`);
   dilate([[tex.direct, NUM_GROUPS], [tex.sun, NS]]);
-  const passes = q < 0.5 ? [12, 20, Math.round(400 * q)] : [32, 48, 64, Math.round(384 * q)]; let flip = false;
-  for (const [i, n] of passes.entries()) { await run({ job: 'gather', n, flip }, `rebatida ${i + 1} (${n} raios)`); flip = !flip; dilate([[flip ? tex.dst : tex.src, CH]]); }
+  // --propagacao soma caminhos difusos mais longos antes do passe de alta precisão.
+  const propagacao = dispersao || process.argv.includes('--propagacao');
+  const passes = q < 0.5 ? [12, 20, Math.round(400 * q)] : [32, 48, 64, ...(propagacao ? [64, 80, 96] : []), Math.round(384 * q)]; let flip = false;
+  for (const [i, n] of passes.entries()) { await run({ job: 'gather', n, flip, final: i === passes.length - 1 }, `rebatida ${i + 1} (${n} raios)`); flip = !flip; dilate([[flip ? tex.dst : tex.src, CH]]); }
   const name = flip ? 'dst' : 'src', ind = tex[name];
+  if (direcional) {
+    await filter('momentos', [1,2]);
+    dilate([[tex.momentos, 8]]);
+    mkdirSync(new URL('./luz/',import.meta.url), { recursive:true });
+    writeFileSync(mestre(ID, 'direcoes'), new Uint8Array(tex.momentos.buffer));
+  }
   await filter(name, [1, 2]); await filter(name, [4], 90); await filter('direct', q < 0.5 ? [1, 2] : [1]); workers.forEach((w) => w.terminate()); dilate([[ind, CH], [tex.direct, NUM_GROUPS]]);
   // grava por zona só as luzes que importam ali (ZONES[z].slots); cada camada vira diferenças entre vizinhos, separadas em 4 planos de bytes (comprime ~40% melhor)
   const data = new Uint8Array(16 + N * 4 * NUM_SLOTS); new Uint32Array(data.buffer, 0, 4).set([W, H, NUM_SLOTS, scene.hash]);
@@ -307,7 +424,7 @@ async function main() {
     }
   }
   const gz = gzipSync(data, { level: q < 0.5 ? 1 : 6 }); mkdirSync(new URL('./luz/', import.meta.url), { recursive: true }); writeFileSync(mestre(ID, 'bin'), gz);
-  writeFileSync(mestre(ID, 'json'), JSON.stringify({ planta: ID, assinatura: assinatura(casa.planta), cena: scene.hash, largura: W, altura: H, camadas: NUM_SLOTS, qualidade: q, comodos: ZONES.map((r) => ({ id: r.id, luzes: r.slots.map((g) => ['ceu', 'sol'][g] ?? (g < 0 ? null : SOIS.find((s) => s.grupo === g)?.nome) ?? casa.circuitos.find((k) => k.grupo === g)?.id ?? null) })) }, null, 1));
+  writeFileSync(mestre(ID, 'json'), JSON.stringify({ planta: ID, assinatura: assinatura(casa.planta), cena: scene.hash, largura: W, altura: H, camadas: NUM_SLOTS, qualidade: q, rebatimentos: passes.length, comodos: ZONES.map((r) => ({ id: r.id, luzes: r.slots.map((g) => ['ceu', 'sol'][g] ?? (g < 0 ? null : SOIS.find((s) => s.grupo === g)?.nome) ?? casa.circuitos.find((k) => k.grupo === g)?.id ?? null) })) }, null, 1));
   // médias por grupo e zona, úteis para calibrar exposição
   for (const [z, zone] of ZONES.entries()) console.log(zone.name, [...Object.entries(G), ...SOIS.slice(1).map((s) => [s.nome, s.grupo]), ...casa.circuitos.map((k) => [k.id, k.grupo])].map(([n, g]) => { let s = 0, c = 0; for (let k = 0; k < N; k += 7) if (tex.matT[k] !== 255 && tex.zoneT[k] === z) { s += tex.direct[k * NUM_GROUPS + g] + ind[k * CH + g * 3 + 1]; c++; } return `${n} ${(s / c).toExponential(1)}`; }).join(' '));
   console.log(`tools/luz/${ID}.bin: ${(gz.length / 1e6).toFixed(1)} MB, total ${((performance.now() - t0) / 1000).toFixed(0)}s`);

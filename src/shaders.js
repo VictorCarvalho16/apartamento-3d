@@ -46,16 +46,114 @@ const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([comFoto(m).nrm, m.sp
 const vec4 MC[${MATS.length}]=vec4[](${MATS.map((m) => vec(m.p)).join(',')});
 const bool TH[${MATS.length}]=bool[](${MATS.map((m) => !!m.thin).join(',')}); // folha e cortina: o sol atravessa
 ${casa.sois.length > 1 ? 'uniform vec3 SD;' : `const vec3 SD=${vec(casa.sois[0].dir)};`} // para onde está o sol
+// Integra o arco visível em fatias do hemisfério (GTAO). Distâncias em metros.
+uniform highp sampler2D uProf;
+uniform highp sampler2DArray uMomentos;
+uniform highp sampler2DArray uBloqueios;
+uniform bool uCupula;
+uniform int uCamadaCupula[${casa.grupos}];
+uniform float uCargaCupula;
+uniform vec3 uPotencia[${casa.grupos}];
+uniform bool uHibrida,uDirecional,uNatural,uGravarDifusa;
+uniform highp sampler2D uDifusa;
+uniform vec4 uFontes[16];
+uniform int uTotalFontes;
+uniform mat3 uCamera;
+uniform vec3 uFonte;
+uniform float uFocal,uDia;
+uniform vec2 uLMY;
+
+float profundidade(vec2 pixel){
+ vec2 uv=pixel/uRes;
+ if(any(lessThan(uv,vec2(0)))||any(greaterThanEqual(uv,vec2(1))))return 1e3;
+ float z=texelFetch(uProf,ivec2(pixel),0).r;
+ return 2.4/(60.-z*59.96);
+}
+float arcoVisivel(float h,float a){
+ return .25*(cos(a)+2.*h*sin(a)-cos(2.*h-a));
+}
+float horizonte(vec3 P,vec3 N,out vec3 retorno){
+ retorno=vec3(0.);
+ float pesoTotal=0.;
+ vec3 V=normalize(-P);
+ float raio=uNatural?.21:.125, pixels=min(uNatural?320.:180.,uFocal*raio/-P.z);
+ float soma=0.,total=0.;
+ float giro=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+ int fatias=uNatural?6:4, passos=uNatural?9:6;
+ for(int i=0;i<fatias;i++){
+  float ang=(float(i)+giro)*3.14159265/float(fatias);
+  vec2 eixo=vec2(cos(ang),sin(ang));
+  vec3 T=normalize(vec3(eixo,0.)-V*dot(V.xy,eixo));
+  vec2 n=vec2(dot(N,V),dot(N,T));
+  float a=atan(n.y,max(n.x,.0001));
+  vec2 h=vec2(-1.);
+  for(int lado=0;lado<2;lado++){
+   vec2 dir=lado==0?-eixo:eixo;
+   for(int j=1;j<=passos;j++){
+    float t=(float(j)-.4*giro)/float(passos);
+    vec2 pixel=floor(gl_FragCoord.xy+dir*(1.+t*t*pixels))+.5;
+    float z=profundidade(pixel);
+    vec3 D=vec3((pixel-.5*uRes)*z/uFocal,-z)-P;
+    float d=length(D);
+    float c=dot(D,V)/max(d,.0001);
+    float limite=cos(min(3.14159,1.5707963+(lado==0?-a:a)));
+    float peso=(1.-smoothstep(.035,raio,d))*smoothstep(.001,.005,d);
+    h[lado]=max(h[lado],mix(limite,c,peso));
+    // A luz chega apenas de superfícies próximas, acima do plano tangente.
+    // A janela de distâncias descarta autoiluminação e descontinuidades de fundo.
+    if(uNatural&&d>.009&&d<.34&&z<60.){
+     float coseno=max(0.,dot(N,D)/d-.05);
+     float k=coseno*smoothstep(.009,.04,d)*(1.-smoothstep(.14,.34,d));
+     retorno+=texelFetch(uDifusa,ivec2(pixel),0).rgb*k;
+     pesoTotal+=k;
+    }
+   }
+  }
+  float l=max(-acos(clamp(h.x,-1.,1.)),a-1.5707963);
+  float r=min(acos(clamp(h.y,-1.,1.)),a+1.5707963);
+  soma+=length(n)*(arcoVisivel(l,a)+arcoVisivel(r,a));
+  total+=length(n)*(arcoVisivel(a-1.5707963,a)+arcoVisivel(a+1.5707963,a));
+ }
+ retorno/=max(pesoTotal,5.);
+ return clamp(1.-soma/max(total,.001),0.,1.);
+}
+// Marcha curta até a fonte. Rejeita silhuetas de objetos distantes no primeiro plano.
+float contato(vec3 P,vec3 N,vec3 D){
+ if(dot(N,D)<.05)return 0.;
+ float sombra=0.;
+ for(int i=1;i<=12;i++){
+  float t=float(i)/12.;
+  vec3 Q=P+N*.002+D*(.115*t*t);
+  if(Q.z>=-.04)break;
+  vec2 uv=.5*uRes-Q.xy*uFocal/Q.z;
+  float dz=-Q.z-profundidade(uv);
+  float peso=smoothstep(.001,.004,dz)*(1.-smoothstep(.015,.035,dz));
+  sombra=max(sombra,peso*(1.-t*t));
+ }
+ return sombra;
+}
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
 // rente à parede (rodapé, moldura) a folga do mapa deixa o sol vazar: testa um pouco mais para dentro. Com vários sóis, vale para as quatro paredes
 // rente ao teto também: sem moldura, o canto de cima ficava com um ponto de sol
 float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
- if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;float a=0.;for(int i=0;i<${q.taps};i++)a+=texture(uSun,vec4(s.xy+${q.taps > 1 ? 'PD[i]*uSunS' : 'vec2(0)'},uSunL,s.z));
+ if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;
+ // Busca bloqueadores no mapa ortográfico. O raio aparente do sol é de 0,27 grau.
+ float penumbra=1.;
+ if(uDirecional){
+  float distancia=0.,quantidade=0.;
+  for(int i=0;i<12;i++){
+   float z=textureLod(uBloqueios,vec3(s.xy+PD[i]*uSunS*2.,uSunL),0.).r;
+   float d=(s.z-z)*28.;
+   if(d>.009){distancia+=d;quantidade++;}
+  }
+  penumbra=clamp(.47*distancia/max(quantidade,1.),.38,2.8);
+ }
+ float a=0.;for(int i=0;i<${q.taps};i++)a+=texture(uSun,vec4(s.xy+penumbra*${q.taps > 1 ? 'PD[i]*uSunS' : 'vec2(0)'},uSunL,s.z));
  if(MB[vM].w>.2)c*=min(pow(c/max(SD.y,.1),.6),1.2); // tecido: o fio faz sombra em si mesmo, e a dobra que foge do sol escurece mais depressa. Deitado, recebe o mesmo de antes
  return a/${q.taps}.*c;}
 void main(){
  vec4 A=MA[vM],B=MB[vM];int sp=int(B.y+.5);vec3 V=normalize(uEye-vP),Ng=normalize(vN);
- if(sp==${SP.MIRROR}&&uMirOn==1){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
+ if(sp==${SP.MIRROR}&&uMirOn==1&&!uGravarDifusa){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
  if(dot(Ng,V)<0.&&!gl_FrontFacing)Ng=-Ng;
  vec2 sentido=vec2(1),inclina=vec2(0),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
  if(sp==${SP.FLOOR}){ // réguas de madeira: cada uma com veio, tom e desgaste próprios
@@ -197,14 +295,83 @@ void main(){
  vec3 dN=fwidth(Ng);rough=sqrt(clamp(rough*rough+min(dot(dN,dN)*.5,.18),0.,1.));
  float NV=max(dot(N,V),.02);
  vec3 L=texture(uSum,vLM).rgb;if(uTVG.x>0.)L+=texture(uLM,vec3(vLM,${casa.layers - 1}.)).rgb*uTVG;
+ // Reforça só a parcela da luminária que alcançou o receptor no cálculo.
+ // A abertura vista da lâmpada delimita o facho. A transição angular
+ // acompanha o tamanho aparente do bulbo, sem clarear o cômodo inteiro.
+ if(uCupula && abs(Ng.y)<.25 && metal<.1 && sp!=${SP.SHADE}){
+  vec3 reforco=vec3(0.);
+  ${casa.lights.filter(l=>l.shade).map(l=>`
+  if(uCamadaCupula[${l.g}]>=0 && uPotencia[${l.g}].g>0.){
+   vec3 d=vP-vec3(${l.p.map(v=>v.toFixed(7)).join(',')});
+   vec2 abertura=d.y>0.?vec2(${l.shade.r1.toFixed(7)},${(l.shade.y1-l.p[1]).toFixed(7)}):vec2(${l.shade.r0.toFixed(7)},${(l.p[1]-l.shade.y0).toFixed(7)});
+   float altura=max(abs(d.y),.001);
+   float largura=${l.r.toFixed(7)}*2.5;
+   float feixe=1.-smoothstep(abertura.x-largura,abertura.x+largura,length(d.xz)*abertura.y/altura);
+   float peso=(.13+.54*feixe)*(1.-smoothstep(.32,1.22,length(d)));
+   vec3 parcela=textureLod(uLM,vec3(vLM,float(uCamadaCupula[${l.g}])),0.).rgb*uPotencia[${l.g}];
+   reforco=max(reforco,parcela*peso);
+  }`).join('')}
+  L+=reforco*uCargaCupula*(1.-smoothstep(.08,.25,abs(Ng.y)));
+ }
  // relevo fino reage à direção da luz usando a sonda da sala
  vec2 cq=(vP.xz-uConR.xy)*uConR.zw,cx=dFdx(cq),cy=dFdy(cq);if(Ng.y>.9&&vP.y<(B.w>.3?.036:.002))L*=1.-.72*textureGrad(uCon,cq,cx,cy).r; // pés finos: a luz calculada não tem pontos para eles
  vec3 eg=textureLod(uEnv,Ng,5.).rgb;float le=lum(eg)+1e-5,occ=clamp(lum(L)/le,0.,1.);${q.bumps ? 'vec3 en=textureLod(uEnv,N,5.).rgb;L*=clamp(pow((lum(en)+1e-5)/le,1.25),.55,1.6);' : ''}
  L+=vec3(1.,1.13,1.35)*1.6e-3*(.75+.25*N.y); // resto de luz a que o olho se acostuma: com tudo apagado ainda dá para se orientar
+ float sombraLocal=0.;
+ vec2 oclusao=vec2(0.);
  float sv=uSunC.x>0.?sunVis(Ng):0.;vec3 sunL=vec3(0);float snl=max(dot(N,SD),0.);
+ if(uDirecional){
+  vec2 uvL=vec2(vLM.x,(vLM.y-uLMY.y)/uLMY.x);
+  vec4 ceu=texture(uMomentos,vec3(uvL,0.)), lampadas=texture(uMomentos,vec3(uvL,1.));
+  oclusao=vec2(ceu.a,lampadas.a);
+  vec3 momento=mix(lampadas.rgb,ceu.rgb,uDia)*2.-1.;
+  L*=clamp(1.+1.6*dot(momento,N-Ng),.72,1.28);
+ }
+ if(uHibrida){
+  vec3 P=uCamera*(vP-uEye), normal=uCamera*Ng;
+  vec3 rebatida;
+  float ao=horizonte(P,normal,rebatida);
+  vec3 direcao=sv>.001?SD:normalize(uFonte-vP);
+  if(uNatural&&sv<=.001){
+   // Estima a fonte dominante na superfície, sem depender de onde está a câmera.
+   float melhor=0.;
+   direcao=vec3(0.);
+   for(int i=0;i<uTotalFontes;i++){
+    vec3 delta=uFontes[i].xyz-vP;
+    float d2=max(dot(delta,delta),.001);
+    vec3 dir=delta*inversesqrt(d2);
+    float energia=uFontes[i].w*max(0.,dot(Ng,dir))/d2;
+    if(energia>melhor){melhor=energia;direcao=dir;}
+   }
+  }
+  float perto=contato(P,normal,uCamera*direcao);
+  if(uNatural){
+   float abertura=smoothstep(.02,.78,occ);
+   // As duas estimativas cobrem parte dos mesmos contatos. Conservar o máximo
+   // mantém o contato fora da tela sem escurecer duas vezes as quinas.
+   float curta=oclusao.x, ampla=max(0.,oclusao.y-curta);
+   float volume=.78*curta+.40*ampla;
+   float detalhe=max(max(.76*ao,.34*perto),volume);
+   sombraLocal=min(.57,detalhe)*mix(.40,1.,abertura);
+   // Compensa a oclusão com luz difusa de vizinhos. Limita o ganho por
+   // canal para não espalhar o brilho solar ou colorir uma parede inteira.
+   vec3 limite=.6*L+.025*eg;
+   vec3 vizinha=min(rebatida,limite);
+   // Uma superfície aberta recebe mais luz rebatida que uma cavidade.
+   float acesso=1.-smoothstep(.06,.60,oclusao.y);
+   float difusa=mix(.08,.16,1.-uDia)*acesso*(1.-smoothstep(.18,1.1,lum(L)*uExp));
+   L=L*(1.+difusa-sombraLocal)+vizinha*(.13+.28*ao);
+   sv*=1.-.83*perto;
+  }else{
+   float detalhe=max(.54*ao,.27*perto)*smoothstep(.08,.85,occ);
+   L*=1.-min(.42,detalhe);
+   sv*=1.-.7*perto;
+  }
+ }
  if(sv>0.&&dot(Ng,SD)<=0.){ // só material fino chega aqui: o que atravessa sai com a cor dele, e sem brilho direto
   vec3 filtro=mix(vec3(1),alb/max(max(alb.r,max(alb.g,alb.b)),1e-3),.5);L+=uSunC*sv*.39*filtro/3.14159;sv=0.;} // .39 = .28/.72, a mesma proporção do bake
  if(sv>0.){float r=clamp(snl/max(dot(Ng,SD),.08),.3,1.7);sunL=uSunC*sv*r;L+=sunL/3.14159;}
+ if(uGravarDifusa){oC=vec4(alb*L*(1.-metal),1.);return;}
  vec3 F0=mix(vec3(.04),alb,metal)+.04*dk;vec3 R=reflect(-V,N);R=mix(R,N,rough*rough*.5);
  vec3 env=textureLod(uEnv,boxDir(vP,R),rough*5.).rgb*mix(1.,occ,.85-.45*dk);
  // Inox escovado: alarga o reflexo na direção perpendicular às estrias.
@@ -238,6 +405,7 @@ void main(){
   F0=vec3(.037,.041,.046);
  }
  vec4 r4=rough*vec4(-1,-.0275,-.572,.022)+vec4(1,.0425,1.04,-.04);float a4=min(r4.x*r4.x,exp2(-9.28*NV))*r4.x+r4.y;vec2 ab=vec2(-1.04,1.04)*a4+r4.zw;vec3 FE=F0*ab.x+ab.y;
+ env*=1.-sombraLocal*rough*.56;
  vec3 c=alb*L*(1.-metal)*(1.-FE)+env*FE;
  if(sv>0.){vec3 H=normalize(V+SD);float a=rough*rough,a2=a*a,nh=max(dot(N,H),0.),d=nh*nh*(a2-1.)+1.;float D=a2/(3.14159*d*d),k=a*.5,vv=.25/((NV*(1.-k)+k)*(snl*(1.-k)+k));c+=sunL*(F0+(1.-F0)*pow(1.-max(dot(V,H),0.),5.))*min(D*vv,20.);}
  if(madeira){
@@ -248,7 +416,31 @@ void main(){
  if(lustro.x>0.)c=mix(c,textureLod(uEnv,boxDir(vP,reflect(-V,N)),lustro.y).rgb*occ,lustro.x*(.03+.5*pow(1.-NV,4.)));
  // Fibras vistas de raspão recebem parte da cor da luz, inclusive nos tecidos escuros.
  if(B.w>0.)c+=mix(alb,sqrt(alb),.42)*L*B.w*pow(1.-NV,2.5)*2.1*(1.-.58*faixa+peloToalha);
- if(sp==${SP.EMIT}||sp==${SP.SHADE}){vec3 e=uE[B.z<0.?0:vG];if(sp==${SP.SHADE})e*=.62+.6*exp(-pow((vT.a-.42)*2.4,2.));c+=e*vT.rgb*ta.rgb*2.;}
+ if(sp==${SP.EMIT}||sp==${SP.SHADE}){
+  vec3 e=uE[B.z<0.?0:vG];
+  if(sp==${SP.SHADE}){
+   // Duas cúpulas podem compartilhar o interruptor. Só a lâmpada interna
+   // ilumina o tecido por trás. A luz externa já entra pelo atlas.
+   vec3 raio=vec3(0.);
+   float d2=1e8, potencia=0.;
+   ${casa.lights.filter(l=>l.shade).map(l=>`
+   if(uCupula && vG==${l.g}){
+    vec3 d=vP-vec3(${l.p.map(v=>v.toFixed(7)).join(',')});
+    if(dot(d,d)<d2){raio=d;d2=dot(d,d);potencia=${(l.k??1).toFixed(7)};}
+   }`).join('')}
+   if(potencia>0.){
+    // Transmissão difusa de 35% e emissão do tecido conforme a referência.
+    // O cosseno e o inverso da distância ao quadrado dão o perfil vertical.
+    d2=max(d2,.001);
+    float incid=abs(dot(Ng,raio))*inversesqrt(d2);
+    vec3 transmitida=uPotencia[vG]*(.35*potencia*incid/(3.14159*d2));
+    // A trama filtra a emissão, com menos pigmento na luz transmitida.
+    c+=transmitida*sqrt(vT.rgb)*ta.rgb*2.;
+    e=.16*e;
+   }else e*=.62+.6*exp(-pow((vT.a-.42)*2.4,2.));
+  }
+  c+=e*vT.rgb*ta.rgb*2.;
+ }
  if(sp==${SP.TV}){if(uE[vG].x>0.)c+=tvPic(vUV,uTime+float(vG)*31.)*uE[vG];}
  oC=vec4(enc(c),1);}`;
 
