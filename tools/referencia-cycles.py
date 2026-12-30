@@ -5,10 +5,13 @@ import bpy
 import numpy as np
 from mathutils import Vector, Matrix
 
-raiz = Path(sys.argv[1])
+args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
+raiz = Path(args[0]).resolve()
+foto = Path(args[args.index('--foto')+1]) if '--foto' in args else None
 cupula = '--cupula' in sys.argv
 teto = '--teto' in sys.argv
 out = Path('fotos/cupula60' if cupula else 'fotos/dispersao60' if teto else 'fotos/natural60')
+if foto: out = foto.parent
 out.mkdir(parents=True,exist_ok=True)
 dados = json.loads((raiz/'cena.json').read_text())
 teste = '--teste' in sys.argv
@@ -184,6 +187,7 @@ def revelar(ref,destino):
         png.write(bloco(b'IDAT',comp.flush())+bloco(b'IEND',b''))
 
 for hora in ['dia','noite']:
+    if foto and foto.stem.split('-')[1] != hora: continue
     st=dados[hora]
     ar.links.new(textura(ar,imagem(hora),'TexEnvironment'),panorama.inputs[0])
     def cor(g,t='G'):return st[t][3*g:3*g+3]
@@ -196,11 +200,21 @@ for hora in ['dia','noite']:
         bs.inputs['Emission Color'].default_value=(*cor(g,'E'),1)
         bs.inputs['Emission Strength'].default_value=.16 if m['name']=='shade' else 1
     for nome in ['sala','quarto'] if cupula else ['teto'] if teto else ['sala','quarto','cozinha','banheiro','jantar','varanda']:
+        if foto and foto.stem.split('-')[0] != nome: continue
         if teste and nome not in ['sala','cozinha']:continue
-        id=nome+'-'+hora
+        id=foto.stem if foto else nome+'-'+hora
         destino=out/(('teste-' if teste else 'PT-')+id+'.png')
         if not teste and destino.exists():continue
-        ref=json.loads(((out if teto or cupula else Path('fotos/luz60'))/(id+'.json')).read_text())
+        arquivo = foto or (out if teto or cupula else Path('fotos/luz60'))/(id+'.json')
+        ref=json.loads(arquivo.read_text())
+        if foto:
+            w,h=ref['w'],ref['h']
+            cena.render.resolution_x=w
+            cena.render.resolution_y=h
+            # Com ajuste vertical o Blender mede ambos os deslocamentos em alturas.
+            cam.data.lens=cam.data.sensor_height/(2*math.tan(ref['fov']/2))
+            cam.data.shift_x=ref['sx']*w/h
+            cam.data.shift_y=ref['sy']
         cam.location=xyz(ref['de']);cam.rotation_euler=(xyz(ref['para'])-cam.location).to_track_quat('-Z','Y').to_euler()
         inicio=time.time()
         bpy.ops.render.render(write_still=True)

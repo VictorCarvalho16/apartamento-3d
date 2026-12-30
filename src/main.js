@@ -1,3 +1,4 @@
+import { painel } from './fotografia.js';
 import { Renderer, openGL } from './renderer.js';
 import { buildScene, countPatches, caixas, repintar } from './scene.js';
 import { montarCasa, assinatura, trocar } from './planta.js';
@@ -115,7 +116,7 @@ function setupZoom() {
   const pad = 26, at = (e) => { const r = zoomBar.getBoundingClientRect(); setZoom(ZMAX ** ((r.bottom - pad - e.clientY) / (r.height - 2 * pad))); }; let id = null;
   zoomBar.addEventListener('pointerdown', (e) => { if (id !== null) return; if (zoomBar.parentNode.classList.contains('curto')) return setZoom(zoomTo >= ZMAX - 0.01 ? 1 : Math.floor(zoomTo + 1.01)); id = e.pointerId; zoomBar.setPointerCapture(id); at(e); }); zoomBar.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); });
   for (const n of ['pointerup', 'pointercancel']) zoomBar.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; canvas.focus(); } });
-  canvas.addEventListener('wheel', (e) => { if (!playing) return; e.preventDefault(); setZoom(zoomTo * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
+  canvas.addEventListener('wheel', (e) => { if (!playing || foto.ativa) return; e.preventDefault(); setZoom(zoomTo * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
 }
 
 let aim = null;
@@ -129,22 +130,47 @@ const use = () => { if (aim) { toggle(aim.id); label(); } };
 
 // só um dos dois recebe foco e leitor de tela: o menu ou o 3D. O estilo tira o menu da página quando ele termina de sumir
 const menu = (aberto) => { $('#start').classList.toggle('off', !aberto); $('#start').inert = !aberto; canvas.inert = aberto; };
+let foto, salvas = [];
 function setupInput() {
   const pt = new Map(); // dedos na tela
+  foto = painel(cam, () => R, st, ativa => {
+    keys.clear(); zoomKey = 0; pt.clear(); stickEnd();
+    vel.fill(0);
+    if (ativa && document.pointerLockElement) document.exitPointerLock();
+    window.dispatchEvent(new CustomEvent('fotografia', { detail: ativa }));
+  }, () => !loader || (loader.ready(R.need) && R.need.every(z => R.light[z].k >= 1)));
+  const abrirFoto = () => foto.abrir(salvas.filter(v => {
+    if (!Array.isArray(v?.em) || !Number.isFinite(v.giro)) return false;
+    if (v.retrato?.em && !Array.isArray(v.retrato.em)) return false;
+    return [v.em, v.retrato?.em ?? v.em].every(([x,z]) => {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+      const p = [x,1.4,z];
+      collide(p);
+      return Math.hypot(p[0]-x,p[2]-z) < 1e-6;
+    });
+  }));
+  $('#fotografar').onclick = abrirFoto;
   const enter = () => { playing = true; menu(false); $('#hud').hidden = false; canvas.focus(); try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sem captura: arrastar para olhar */ } };
   const leave = () => { playing = false; keys.clear(); zoomKey = 0; pt.clear(); stickEnd(); $('#hud').hidden = true; $('#enter').textContent = 'Continuar'; if (need === 'ok' && !/continuar para/i.test(status.textContent)) status.textContent = convite(); menu(true); $('#enter').focus(); };
   $('#enter').onclick = enter; $('#menu').onclick = leave;
   addEventListener('keydown', (e) => {
+    if (foto.ativa) {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === 'Escape' || e.code === 'KeyF') foto.sair();
+      else if (e.code === 'KeyH') $('#ocultar').click();
+      return;
+    }
+    if (playing && e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey) return abrirFoto();
     if (e.code === 'Escape' && playing && !document.pointerLockElement) return leave(); if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.closest?.('button'))) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
     const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
     if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyH') { $('#hud').hidden = !$('#hud').hidden; if ($('#hud').hidden) canvas.focus(); else arrumar(); } const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
-  document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
+  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !foto.ativa) leave(); });
+  document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas && !foto.ativa) look(e.movementX, e.movementY); });
   // sem captura do mouse, ou no toque: arrastar olha; metade esquerda do toque anda
-  canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (document.pointerLockElement === canvas) return use(); canvas.setPointerCapture(e.pointerId);
+  canvas.addEventListener('pointerdown', (e) => { if (!playing || foto.ativa) return; if (document.pointerLockElement === canvas) return use(); canvas.setPointerCapture(e.pointerId);
     const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, walk: e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && ![...pt.values()].some((q) => q.walk) }; pt.set(e.pointerId, p); if (p.walk) stickStart(p); });
   canvas.addEventListener('pointermove', (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.mv += Math.abs(dx) + Math.abs(dy); if (p.walk) stickMove(p); else look(-dx, -dy, 0.0042); });
   const end = (e) => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.walk) stickEnd(); else if (p.mv < 6) use(); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
@@ -226,13 +252,20 @@ function lost(e) {
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 function advance(dt, tempoLuz = dt) {
-  st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
+  st.time += dt;
+  if (!foto.ativa) {
+    stepZoom(dt);
+    if (playing) move(dt);
+    else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02;
+    orient();
+  }
+  updateLights(tempoLuz);
   if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
   const branco = R.alvoBranco(), k = 1 - Math.exp(-tempoLuz * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
 }
-function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
+function lightStatus(dt, olho = cam) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
   if (!loader) { if (need !== 'ok') entrar('Luz provisória: rode "npm run bake" para calcular a definitiva. '); return; }
-  const here = casa.zoneAt(cam.p), part = (z) => (z === here ? 2 : R.share.get(z) ?? 0), seen = [here, ...R.need.filter((z) => z !== here)].sort((a, b) => part(b) - part(a)); need ??= seen.filter((z) => part(z) > 0.15);
+  const here = casa.zoneAt(olho.p), part = (z) => (z === here ? 2 : R.share.get(z) ?? 0), seen = [here, ...R.need.filter((z) => z !== here)].sort((a, b) => part(b) - part(a)); need ??= seen.filter((z) => part(z) > 0.15);
   loader.update(seen, here, dt, { all: !playing, only: need === 'ok' ? null : need }); if (loader.error) status.textContent = loader.error;
   if (need === 'ok') return; if (!loader.ready(need)) { if (!loader.error) status.textContent = `Carregando a iluminação… ${Math.round(100 * loader.progress(need))}%`; return; }
   entrar();
@@ -244,10 +277,12 @@ function entrar(extra = velha ? 'A luz é de antes da última mudança na planta
 }
 function frame(t) {
   requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } R.resize(...dims(), scaleNow()); if (!R.cabe) { last = t; return; }
-  const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
+  const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; if (!foto.ativa) adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
   // Em quadros demorados o limite de deslocamento protege a colisão.
   // A exposição e a transição de horário acompanham o tempo efetivamente decorrido.
-  advance(dt, R.natural60 ? Math.min(.20, ms / 1000) : dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
+  advance(dt, R.natural60 ? Math.min(.20, ms / 1000) : dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing && !foto.ativa) pick();
+  const olho = foto.ativa ? foto.camera(R.W/R.H) : cam;
+  R.render(st, olho); lightStatus(dt, olho);
   acc += ms; if (++cnt && acc > 500) { $('#fps').textContent = `${Math.round(1000 * cnt / acc)} FPS`; acc = cnt = 0; }
 }
 
@@ -255,6 +290,9 @@ function frame(t) {
 async function abrir(id) {
   const get = async (path) => { const r = await fetch(new URL(`../${path}`, import.meta.url)); return r.ok ? r.json() : null; };
   const [planta, luz] = await Promise.all([get(`plantas/${id}.json`), get(`assets/luz/${id}/indice.json`)]); if (!planta) throw new Error(`Não encontrei a planta "${id}" em plantas/.`);
+  const apresentacao = document.body.dataset.fotografia;
+  const lista = planta.fotografias ?? (apresentacao && (await get(apresentacao).catch(() => null))?.[id]);
+  salvas = Array.isArray(lista) ? lista : [];
   casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
   const altura = new URLSearchParams(location.search).get('altura'); piso = /^\d+(\.\d+)?$/.test(altura ?? '') ? Number(altura) : casa.piso; // ?altura=41 abre com a vista de um piso a 41 m da rua
   Object.assign(target, initial()); Object.assign(cur, off()); st.G = new Float32Array(casa.grupos * 3); st.E = new Float32Array(casa.grupos * 3);
@@ -273,7 +311,7 @@ async function boot() {
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
+  window.casa = { foto, advance, get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
     pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); R.render(st, cam); lightStatus(0.08); } },

@@ -1,0 +1,10 @@
+{
+  "apartamento": [
+    { "id":"sala", "nome":"Sala · varanda", "em":[-2.5,3.3], "giro":52, "inclina":-4, "mm":28, "sy":-0.10, "retrato":{"em":[-1.35,4],"giro":59.7,"inclina":-2,"sx":-0.04,"sy":-0.05} },
+    { "id":"quarto", "nome":"Quarto", "em":[-1.8,2.21], "giro":155, "inclina":-9.7, "mm":28, "sy":-0.21, "retrato":{"giro":154,"sy":-0.14} },
+    { "id":"banheiro", "nome":"Banheiro", "em":[-3,2], "giro":247, "inclina":-14.9, "mm":28, "sy":-0.25, "retrato":{"giro":259,"sy":-0.16} },
+    { "id":"cozinha", "nome":"Cozinha", "em":[-2.5,3.3], "giro":317.6, "inclina":-11, "mm":28, "sy":-0.15, "retrato":{"giro":314,"sy":-0.09} },
+    { "id":"jantar", "nome":"Jantar", "em":[-1.35,4], "giro":316, "inclina":-12, "mm":32, "sy":-0.18, "retrato":{"giro":320,"sy":-0.12} },
+    { "id":"varanda", "nome":"Varanda", "em":[3.1,5.4], "giro":167.9, "inclina":-6, "mm":29, "sy":-0.12, "retrato":{"giro":171,"sy":-0.07} }
+  ]
+}

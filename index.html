@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="src/style.css">
 </head>
-<body>
+<body data-fotografia="visita/fotografia.json">
 <canvas id="c" tabindex="0" role="application" aria-label="Imóvel 3D navegável"></canvas>
 <div id="hud" hidden>
   <div id="dot"></div>
@@ -18,10 +18,23 @@
   <button id="menu">Menu</button>
   <div id="toast" role="status"></div>
   <div id="bar">
+    <button id="fotografar" title="Fotografia (F)">Foto</button>
     <p id="origem" hidden></p>
     <button data-act="time"><kbd>T</kbd><span id="timeLabel">Dia</span></button>
   </div>
 </div>
+<div id="guias" hidden></div>
+<section id="foto" hidden aria-label="Fotografia">
+  <header><strong>Fotografia</strong><button id="ocultar">Ocultar</button><button id="voltar">Sair</button></header>
+  <select id="pose" aria-label="Câmera"></select>
+  <div id="ajustes"></div>
+  <label><input type="checkbox" id="nivel" checked> Dois pontos</label>
+  <label><input type="checkbox" id="grade"> Terços e verticais</label>
+  <p id="angulo"></p>
+  <select id="tamanho" aria-label="Resolução"><option value="1920">Full HD</option><option value="2048">2K</option><option value="3840">4K</option></select>
+  <button id="png">Salvar PNG</button>
+  <small role="status" id="avisoFoto"></small>
+</section>
 <div id="start">
   <h1>Imóvel 3D</h1>
   <p id="status">Carregando…</p>
@@ -44,7 +57,7 @@
   </dl>
   <dl id="keys" class="keys">
     <div><dt>W A S D</dt><dd>andar</dd></div><div><dt>Mouse</dt><dd>olhar</dd></div>
-    <div><dt>Shift</dt><dd>andar mais rápido</dd></div><div><dt>C</dt><dd>agachar</dd></div>
+    <div><dt>Shift</dt><dd>andar mais rápido</dd></div><div><dt>C</dt><dd>agachar</dd></div><div><dt>F</dt><dd>fotografia</dd></div>
     <div><dt>E ou clique</dt><dd>acender e apagar o que está na mira</dd></div><div><dt>T</dt><dd id="horas">dia, entardecer, noite</dd></div>
     <div data-ajuda="luzes" hidden><dt id="teclas"></dt><dd></dd></div><div><dt>+ e −</dt><dd>aproximar e afastar (zoom)</dd></div><div><dt>H</dt><dd>esconder a interface</dd></div><div><dt>Esc</dt><dd>soltar o mouse</dd></div>
   </dl>
@@ -55,6 +68,7 @@
 <link rel="modulepreload" href="src/conferir.js">
 <link rel="modulepreload" href="src/geometry.js">
 <link rel="modulepreload" href="src/gl.js">
+<link rel="modulepreload" href="src/fotografia.js">
 <link rel="modulepreload" href="src/loader.js">
 <link rel="modulepreload" href="src/luz.js">
 <link rel="modulepreload" href="src/materials.js">

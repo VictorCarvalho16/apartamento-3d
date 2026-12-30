@@ -1,3 +1,4 @@
+import { iluminar } from './luz-fotografia.mjs';
 // Exporta a malha da qualidade Alta, a cor sem luz e o panorama do próprio motor.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
@@ -16,8 +17,11 @@ const meta={materiais:MATS,luzes:casa.lights,vidros:casa.glass,sol:casa.sois[0].
 const p=await abrirNavegador(process.cwd(),'apartamento','alta');
 try{
  for(const hora of ['dia','noite']){
-  const {de,luzes}=JSON.parse(readFileSync('fotos/luz60/sala-'+hora+'.json'));
-  await fotografar(p.js,{de,yaw:1,pitch:-.1},luzes);
+  if(process.argv.includes('--foto')) await iluminar(p.js,hora);
+  else {
+    const {de,luzes}=JSON.parse(readFileSync('fotos/luz60/sala-'+hora+'.json'));
+    await fotografar(p.js,{de,yaw:1,pitch:-.1},luzes);
+  }
   meta[hora]=await p.js('({G:Array.from(casa.st.G),E:Array.from(casa.st.E),fov:casa.cam.fov,hash:casa.R.scene.hash})');
   if(meta[hora].hash!==cena.hash)throw Error('Malha divergente');
   for(const modo of hora==='dia'?['ceu','albedo']:['ceu']){

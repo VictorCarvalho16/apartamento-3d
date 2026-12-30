@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fotografia · Comparar câmeras</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191816;color:#efe9de;font:15px system-ui}
+header,nav{display:flex;gap:12px;align-items:center;padding:12px;flex-wrap:wrap}
+select,button{background:#37342e;color:inherit;font:inherit;padding:9px;border:0;border-radius:6px;min-height:44px}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+a{color:#ebc088}.janela{overflow:auto;height:74vh;background:#100f0d}
+.quadro{width:max-content;position:relative}
+.linhas::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff8 1px,transparent 1px) 0 0/4.1666667% 100%,linear-gradient(90deg,#ffbd49 1px,transparent 1px) 0 0/33.333333% 100%}
+img{display:block}label{display:flex;align-items:center;gap:6px}
+</style>
+<header>
+<strong>Fotografia / 54</strong>
+<select aria-label="Ambiente" id="local"><option>sala<option>quarto<option>banheiro<option>cozinha<option>jantar<option>varanda</select>
+<select aria-label="Horário" id="hora"><option>dia<option>noite</select>
+<select aria-label="Resolução" id="res"><option value="1366">1366 × 768<option value="390">390 × 844<option value="3840">3840 × 2160</select>
+<label><input id="guias" type="checkbox"> Verticais</label>
+<button id="ajustar">Ajustar</button><button id="real">100%</button>
+<label>Zoom <input type="range" id="zoom" min="10" max="400" step="5" value="100"><output></output></label>
+</header>
+<main></main>
+<script>
+const $=s=>document.querySelector(s);
+let ajuste=true;
+const lados=[0,1].map(i=>{
+  const bloco=document.createElement('section');
+  bloco.innerHTML='<nav><select aria-label="Câmera"><option>main<option>A<option>B<option value="PT-main">Cycles · main<option value="PT-A">Cycles · A<option value="PT-B">Cycles · B</select><a download>Baixar PNG</a></nav><div class="janela"><div class="quadro"><img alt="Captura indisponível"></div></div>';
+  $('main').append(bloco);
+  const seletor=bloco.querySelector('select');
+  seletor.selectedIndex=i*2;
+  seletor.onchange=abrir;
+  return {seletor,janela:bloco.lastChild,img:bloco.querySelector('img'),link:bloco.querySelector('a')};
+});
+function escala(){
+  const w=+$('#res').value,h=({390:844,1366:768,3840:2160})[w],j=lados[0].janela;
+  const k=ajuste?Math.min(j.clientWidth/w,j.clientHeight/h):$('#zoom').value/100;
+  $('output').value=Math.round(k*100)+'%';
+  for(const {img} of lados) img.style.width=w*k+'px';
+}
+function abrir(){
+  for(const {seletor,img,link} of lados){
+    const pt=seletor.value.startsWith('PT-');
+    const nome=(pt?'PT-':'')+[$('#local').value,$('#hora').value,$('#res').value,seletor.value.replace('PT-','')].join('-');
+    link.href=nome+'.png';
+    img.src=nome+(!pt && $('#guias').checked?'-guias':'')+'.png';
+    img.parentNode.classList.toggle('linhas',pt && $('#guias').checked);
+    img.alt='Falta gerar '+nome;
+  }
+  escala();
+}
+for(const {janela} of lados) janela.onscroll=()=>{
+  for(const b of lados) if(b.janela!==janela) b.janela.scrollTo(janela.scrollLeft,janela.scrollTop);
+};
+$('#zoom').oninput=()=>{ajuste=false;escala()};
+$('#real').onclick=()=>{$('#zoom').value=100;$('#zoom').oninput()};
+$('#ajustar').onclick=()=>{ajuste=true;escala()};
+for(const e of document.querySelectorAll('header select,#guias')) e.onchange=abrir;
+window.onresize=escala;
+abrir();
+</script>
+</html>

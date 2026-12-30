@@ -54,3 +54,17 @@ kbd{font:inherit;font-weight:600;opacity:.65;margin-right:7px}
 @media (max-width:560px){#bar button{padding:8px 9px;min-width:44px;min-height:44px}kbd{display:none}#quality span{padding:10px 9px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-height:480px){#start{gap:7px;padding:14px max(24px,env(safe-area-inset-right)) 14px max(24px,env(safe-area-inset-left));justify-content:flex-start;overflow-y:auto}h1{font-size:30px;margin-top:auto}#enter{padding:9px 26px}#quality span{padding:7px 12px}.keys{margin-top:2px;gap:3px 24px;font-size:13px}}
+
+/* Fotografia */
+body.fotografando :is(#hud,#start){display:none!important}
+#foto{position:fixed;bottom:12px;right:12px;width:min(342px,100% - 24px);max-height:70dvh;overflow:auto;background:#171511ee;border-radius:16px;padding:14px;font-size:14px;touch-action:pan-y}
+#foto header,#foto #ajustes label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#foto button,#foto select,#foto label{min-height:44px;margin:2px 0;font:inherit}
+#foto button,#foto select{color:inherit;background:#38352f;border:0;padding:6px 10px;border-radius:8px;cursor:pointer;max-width:100%}
+#foto label{display:inline-flex;align-items:center}
+#foto input{accent-color:#e9c98f}
+#foto input[type=range]{min-width:60px;width:40%;height:36px}
+#foto #png{background:#e9c98f;color:#171511;font-weight:600}
+#foto small{display:block;margin-top:6px}
+#angulo{margin:4px 0;color:#e9c98f}
+#guias{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,#fff7 1px,transparent 1px) 0 0/8.333333% 100%,linear-gradient(90deg,#ffc76a 1px,transparent 1px) 0 0/33.333333% 100%,linear-gradient(#ffc76a 1px,transparent 1px) 0 0/100% 33.333333%}

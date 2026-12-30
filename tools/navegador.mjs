@@ -19,7 +19,17 @@ export async function abrirNavegador(raiz, id, qualidade) {
   const fechar = async () => { servidor.kill(); const fim = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await Promise.race([fim, espera(4000)]); try { rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* o sistema limpa depois */ } };
   try {
     const [base, ws] = await Promise.all([achar(servidor.stdout, /http:\/\/localhost:\d+/, 'O servidor'), achar(chrome.stderr, /ws:\/\/\S+/, 'O Chrome')]);
-    const aba = (await (await fetch(`http://127.0.0.1:${new URL(ws).port}/json`)).json()).find((t) => t.type === 'page'), s = new WebSocket(aba.webSocketDebuggerUrl); await new Promise((ok, erro) => { s.onopen = ok; s.onerror = erro; });
+    // A porta do DevTools pode responder antes de a primeira aba ser registrada.
+    const limite = Date.now() + 20000;
+    let aba;
+    while (!aba && Date.now() < limite) {
+      const resposta = await fetch(`http://127.0.0.1:${new URL(ws).port}/json`);
+      aba = (await resposta.json()).find(t => t.type === 'page' && t.webSocketDebuggerUrl);
+      if (!aba) await espera(100);
+    }
+    if (!aba) throw new Error('O Chrome não disponibilizou uma aba para depuração.');
+    const s = new WebSocket(aba.webSocketDebuggerUrl);
+    await new Promise((ok, erro) => { s.onopen = ok; s.onerror = erro; });
     let n = 0; const pend = new Map(), falhas = [], ouvintes = []; s.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method) for (const f of ouvintes) f(m); if (m.id) { const [ok, erro] = pend.get(m.id); pend.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); } else if (m.method === 'Runtime.exceptionThrown') falhas.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
     const pedir = (method, params = {}) => new Promise((ok, erro) => { pend.set(++n, [ok, erro]); s.send(JSON.stringify({ id: n, method, params })); });
     const js = async (expression) => { const q = await pedir('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (q.exceptionDetails) throw new Error(q.exceptionDetails.exception?.description ?? q.exceptionDetails.text); return q.result.value; };
