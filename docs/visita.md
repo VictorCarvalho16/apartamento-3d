@@ -65,6 +65,7 @@ Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vê
 
 - `<id>.json`: `nome`, `endereco`, `aviso`, `planta`, `telefone` (vazio no protótipo), `resumo` (lista de `{ rotulo, valor }`), `comodos` (lista de `{ id, nome, comodo, em, giro, inclina }`, em que `comodo` é o id na planta). `retrato` é opcional: outro `{ em, giro, inclina }`, usado quando a tela está em pé.
 - `acabamentos`, em `<id>.json`, é opcional: lista de `{ id, nome, opcoes: [{ id, nome, amostra, trocas? }] }`. `amostra` é a cor do botão, em CSS. A primeira opção é a da planta e não tem `trocas`. Nas outras, `trocas` diz o que muda na planta: `{ "comodos.sala.paredes.sul.cor": [r, g, b] }`, com o caminho até o valor; em listas, use o `id` ou o `lado` do elemento. Só cores: material, medida ou peça diferente muda a luz, e a troca para com erro.
+- `pontos` em `<id>.json` é uma lista opcional de `{ nome, em: [x, y, z], material, referencia, entrega, grupo? }`. Use metros no sistema da planta e posicione cada ponto na face visível. Os valores de `entrega` são Incluído, Opcional e Ilustrativo. O campo `grupo` vincula a ficha à cor escolhida em `acabamentos`.
 - `<id>-predio.json`: `andares`, `areas` (lista de `{ id, nome, piso, texto, entrega: [], ilustrativo: [], planta?, entrada? }`; `entrada` é `{ em, giro }`).
 - `<id>-bairro.json`: gerado por `tools/bairro.mjs`. Metros a partir do endereço, `x` para o leste e `z` para o sul. `lat` e `lon` são o fim da rota, não o centro do terreno. `lugares`: `{ id, tipo, nome, lat, lon, em, metros, rota, horario?, site?, fone?, rede? }`.
 
@@ -109,3 +110,10 @@ A paisagem sobe e desce com o andar marcado em Prédio: do 1º se veem troncos e
 ### Visual
 
 Cores e medidas são variáveis em `visita.css`. A paleta vem do apartamento: verde da cozinha, terracota da poltrona, madeira do piso. Fonte do sistema, frases em caixa normal, sem emoji. `.dividido` tem um `.palco` (o que se explora) e uma `.lateral` (o que se lê); no celular um fica sobre o outro. Animação some com `prefers-reduced-motion`.
+
+
+### Acabamentos e medidas
+
+Em **Acabamentos**, abra uma ficha com toque, clique, Espaço ou Enter. Fechar devolve o foco ao marcador. Em **Medir**, marque A e B sobre superfícies do imóvel. Arrastar gira a câmera. Use **Desfazer** para corrigir um ponto e **Cancelar** ou Esc para sair. A distância em linha reta é aproximada e pode atravessar móveis.
+
+Rode `node tools/conferir-medidas.mjs` para verificar a oclusão, o céu e três segmentos da folha da porta da varanda. A referência usa os limites nominais da esquadria. O encaixe usa a geometria com os cantos arredondados e admite erro de até 2 cm por segmento.
