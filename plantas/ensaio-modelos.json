@@ -1,0 +1,42 @@
+{
+  "versao": 1,
+  "id": "ensaio-modelos",
+  "nome": "Ensaio de modelos",
+  "tipo": "ensaio",
+  "sol": [-0.7, 0.6, 0.5],
+  "inicio": {"em": [3.6, 4.4], "giro": 215, "inclina": -10},
+  "circuitos": [
+    {"id": "teto", "nome": "Teto", "alvo": "luz da sala"},
+    {"id": "luminaria", "nome": "Luminária", "alvo": "luminária"}
+  ],
+  "aberturas": [
+    {"id": "entrada", "tipo": "entrada", "comodo": "sala", "lado": "norte", "de": 6.6, "ate": 7.45, "altura": 2.1},
+    {"id": "janela", "tipo": "janela", "comodo": "sala", "lado": "oeste", "de": 1.5, "ate": 3.9, "altura": 1.7, "peitoril": 0.6},
+    {"id": "janela-sul", "tipo": "janela", "comodo": "sala", "lado": "sul", "de": 4.2, "ate": 6.6, "altura": 1.4, "peitoril": 0.9}
+  ],
+  "comodos": [
+    {
+      "id": "sala",
+      "nome": "Sala",
+      "x": [0, 7.8],
+      "z": [0, 5],
+      "altura": 2.6,
+      "piso": {"mat": "floor", "cor": "oak"},
+      "paredes": [{"lado": "norte", "cor": "sage"}, {"lado": "sul"}, {"lado": "oeste"}, {"lado": "leste"}],
+      "interruptores": [{"lado": "norte", "em": 6.4, "circuito": "teto"}],
+      "itens": [
+        {"id": "plafon", "tipo": "plafon", "em": [3.9, 2.5], "circuito": "teto"},
+        {"id": "tapete", "tipo": "tapete", "em": [1.7, 1.9], "ajustes": {"largura": 2.4, "comprimento": 2.6}},
+        {"id": "poltrona-canto", "tipo": "poltrona-couro", "em": [1.05, 0.013, 1.0], "giro": 40},
+        {"id": "luminaria", "tipo": "luminaria-piso", "em": [0.4, 0.45], "circuito": "luminaria"},
+        {"id": "mesa-centro", "tipo": "mesa-centro", "em": [1.95, 0.014, 2.0]},
+        {"id": "quadro", "tipo": "quadro", "em": [1.5, 1.65, 0], "giro": 0},
+        {"id": "giro-0", "tipo": "poltrona-couro", "em": [4.0, 1.1], "giro": 0},
+        {"id": "giro-90", "tipo": "poltrona-couro", "em": [5.4, 1.1], "giro": 90},
+        {"id": "giro-180", "tipo": "poltrona-couro", "em": [4.0, 2.8], "giro": 180, "ajustes": {"couro": [0.2, 0.075, 0.03]}},
+        {"id": "giro-270", "tipo": "poltrona-couro", "em": [5.4, 2.8], "giro": 270},
+        {"id": "por-codigo", "tipo": "poltrona", "em": [6.9, 2.8], "giro": 270}
+      ]
+    }
+  ]
+}

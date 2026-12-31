@@ -1,6 +1,6 @@
 # Biblioteca de móveis
 
-São 95 peças, todas geradas por código, com medidas e cores ajustáveis. Elas entram na planta pela lista `itens` de cada cômodo ([formato da planta](planta.md)).
+São 96 peças. Quase todas são geradas por código, com medidas e cores ajustáveis; as de [modelos importados](#importar-um-modelo-3d) têm tamanho fixo e cores ajustáveis. Elas entram na planta pela lista `itens` de cada cômodo ([formato da planta](planta.md)).
 
 ## Usar uma peça
 
@@ -22,7 +22,7 @@ Uma bancada de cozinha é montada por módulos, em ordem: `{"tipo": "gavetas", "
 
 ## Peças
 
-O [catálogo](catalogo.md) tem as 95 peças, com tamanho, limites de cada ajuste, cores e materiais. No terminal:
+O [catálogo](catalogo.md) tem as 96 peças, com tamanho, limites de cada ajuste, cores e materiais. No terminal:
 
 ```bash
 npm run catalogo                 # todas, uma por linha
@@ -55,6 +55,38 @@ Formas que poupam trabalho, em `src/geometry.js` e `src/parts.js`:
 - `soft` aceita `{ jeito, vivo }`: um amassado próprio e uma costura em volta de uma face. `tube` com `fora` desenha só o lado visível de um cordão.
 
 Para sortear variações, use só `b.rnd()`, que depende da `semente` da peça: assim ela sai sempre igual e mexer em uma não altera as outras.
+
+## Importar um modelo 3D
+
+Uma peça também pode vir de um arquivo `.glb` ou `.gltf`, feito no Blender ou baixado de uma biblioteca. O exemplo é a `poltrona-couro`, na planta `ensaio-modelos`.
+
+```bash
+node tools/importar-modelo.mjs <arquivo.glb> <nome> --partes madeira,couro
+node tools/conferir-modelos.mjs
+```
+
+O comando grava a malha e as texturas em `assets/modelos/` e as medidas em `src/moveis/modelos-indice.js`. Só a planta que usa a peça baixa o modelo.
+
+1. Confirme que a licença permite usar e redistribuir o modelo e as texturas em site público. Anote em [origem das texturas](texturas.md).
+2. Importe. `--partes` dá nome a cada material, na ordem do arquivo. `--giro 90`, `180` ou `270` vira o modelo até a frente olhar para o sul. `--escala` corrige a unidade.
+3. Registre a peça em `src/moveis/importados.js`. Cada parte vira um ajuste de cor; sem escolha, vale a cor original. `topo` é a altura em que objetos se apoiam.
+4. Coloque a peça em uma planta de ensaio, confira os quatro giros e calcule a luz.
+
+### O que o arquivo precisa ter
+
+| Item | Aceito |
+| --- | --- |
+| Formato | glTF 2.0, sem compressão Draco ou Meshopt |
+| Unidade e eixos | metros, `y` para cima e frente para `+z`, como o Blender exporta por padrão |
+| Posição | qualquer uma: o centro da caixa vira a origem, e o ponto mais baixo vira o chão |
+| Malha | só triângulos, com normais e a primeira camada de UV; até 40 mil triângulos. Posição, giro e escala dos objetos são aplicados |
+| Material | opaco, com um valor de metal por material. Cor, aspereza, metal e relevo (padrão OpenGL) em PNG ou JPEG |
+| Tangentes | ignoradas: o motor as deduz da UV |
+| Não aceito | esqueleto, animação, shape keys, transparência e transformação de textura |
+
+O arquivo recusado gera uma mensagem que diz o que corrigir. Brilho próprio e extensões opcionais são ignorados, com aviso. O aviso de **arestas abertas** pede uma olhada por trás e por baixo, porque só o lado da frente de cada face aparece.
+
+Importar de novo um modelo que mudou invalida a luz das plantas que o usam. O tamanho não é ajustável; para uma peça inteira maior ou menor, use `escala` na planta.
 
 ## Preparado para um editor
 

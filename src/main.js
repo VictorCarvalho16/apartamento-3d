@@ -7,7 +7,9 @@ import { LEVELS, ORDER, below, choice, setChoice, rememberAuto, guess } from './
 import { LightLoader } from './loader.js';
 import { unpackCodes } from './luz.js';
 import { luzProvisoria } from './provisoria.js';
-import { carregarFotos } from './textures.js';
+import { carregarFotos, carregarTexturasDosModelos } from './textures.js';
+import { carregarModelos } from './modelos.js';
+import { modelosDe } from './catalogo.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
@@ -245,6 +247,7 @@ async function apply(quality) {
   if (!(await pause('Montando os móveis…'))) return; let id = picked === 'auto' ? autoLevel || guess(openGL(canvas)) : picked;
   await carregarFotos(LEVELS[id].tex); if (me !== turn) return;
   for (;;) {
+    await carregarTexturasDosModelos(casa.camadas, LEVELS[id].mod); if (me !== turn) return;
     build(id); showQuality(); if (picked !== 'auto' || autoLevel) break; if (!(await pause('Medindo este aparelho…'))) return;
     while (!R.cabe) { await new Promise((r) => setTimeout(r, 100)); if (me !== turn) return; R.resize(...dims(), scaleNow()); } // sem desenhar, a medida sairia zero e escolheria a Alta
     bench(3); const ms = measured = Math.min(bench(5), bench(5), bench(5)); if (ms <= FITS || id === ORDER.at(-1)) break; id = below(id, ms > 45 ? 2 : 1); // só depois baixa a luz, já no nível certo
@@ -311,7 +314,7 @@ function frame(t) {
 async function abrir(id) {
   const get = async (path) => { const r = await fetch(new URL(`../${path}`, import.meta.url)); return r.ok ? r.json() : null; };
   const [planta, luz] = await Promise.all([get(`plantas/${id}.json`), get(`assets/luz/${id}/indice.json`)]); if (!planta) throw new Error(`Não encontrei a planta "${id}" em plantas/.`);
-  casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
+  await carregarModelos(modelosDe(planta)); casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
   const altura = new URLSearchParams(location.search).get('altura'); piso = /^\d+(\.\d+)?$/.test(altura ?? '') ? Number(altura) : casa.piso; // ?altura=41 abre com a vista de um piso a 41 m da rua
   Object.assign(target, initial()); Object.assign(cur, off()); st.G = new Float32Array(casa.grupos * 3); st.E = new Float32Array(casa.grupos * 3);
   const s = casa.inicio; cam.p = [s.em[0], eyeH, s.em[1]]; cam.yaw = Math.PI - (s.giro ?? 180) * Math.PI / 180; cam.pitch = (s.inclina ?? -6) * Math.PI / 180;

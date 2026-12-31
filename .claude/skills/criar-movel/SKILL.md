@@ -7,6 +7,8 @@ description: Cria ou altera uma peça da biblioteca de móveis em src/moveis/, p
 
 Antes, confirme que ele não existe: `node tools/catalogo.mjs` e, por palavra, `node tools/catalogo.mjs cama`. Muitas vezes um ajuste ou uma `caixa` resolve.
 
+Peça de forma orgânica (estofado, poltrona, objeto detalhado) pode vir de um modelo 3D: siga "Importar um modelo 3D" em `docs/moveis.md`.
+
 ## 1. Escrever
 
 Leia "Criar uma peça" em `docs/moveis.md`, uma peça parecida em `src/moveis/` e as formas prontas em `src/geometry.js` (`box`, `surface`…) e `src/parts.js`.

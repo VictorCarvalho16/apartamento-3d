@@ -10,7 +10,7 @@ export const ceus = {};
 // Abaixo de 1024 vêm as versões menores, <nome>-<cor|rel>-<lado>.webp (tools/reduzir-texturas.mjs): menos download para o mesmo desenho na tela.
 const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' };
 const fotos = new Map(), pedidos = new Map(); let pedidoCeu = null; // fotos: camada -> [cor, rel] do maior lado que chegou; pedidos: lado -> promessa
-const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+const baixar = async (n, pasta = 'texturas') => { const r = await fetch(`assets/${pasta}/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 const baixarPar = async (camada, n, lado) => {
   try {
     const par = await Promise.all(['cor', 'rel'].map((p) => baixar(`${n}-${p}${lado < 1024 ? `-${lado}` : ''}`)));
@@ -24,6 +24,21 @@ export const carregarFotos = (lado) => {
   if (!serve) pedidos.set(serve = lado, Promise.all(Object.entries(FOTOS).map(([camada, n]) => baixarPar(Number(camada), n, lado))));
   return Promise.all([pedidos.get(serve), pedidoCeu]);
 };
+// Texturas dos modelos importados que a planta usa (ver modelos.js), cada uma no tamanho do nível. Se uma falhar, a peça fica lisa, na cor média dela
+const modelos = new Map();
+export const carregarTexturasDosModelos = (camadas, lado) => Promise.all(camadas.map(async ({ chave }) => {
+  const id = `${chave}-${lado}`; if (modelos.has(id)) return; const fim = lado < 1024 ? `-${lado}` : '';
+  try { modelos.set(id, await Promise.all(['cor', 'rel'].map((p) => baixar(`${chave}-${p}${fim}`, 'modelos')))); } catch (e) { console.warn(`Sem a textura do modelo ${chave}: ${e.message}`); }
+}));
+export function makeModelos(gl, camadas, lado, aniso = 4) { // null na planta sem modelos: nada é criado e o sombreado nem tem esse trecho
+  if (!camadas.length) return null; const T = gl.TEXTURE_2D_ARRAY, an = gl.getExtension('EXT_texture_filter_anisotropic'), liso = [[188, 188, 188, 255], [128, 128, 150, 255]];
+  const [cor, rel] = [0, 1].map((i) => {
+    const t = gl.createTexture(); gl.bindTexture(T, t); gl.texStorage3D(T, Math.log2(lado) + 1, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, lado, lado, camadas.length);
+    for (const [k, { chave }] of camadas.entries()) { const im = modelos.get(`${chave}-${lado}`)?.[i]; gl.texSubImage3D(T, 0, 0, 0, k, lado, lado, 1, gl.RGBA, gl.UNSIGNED_BYTE, im ?? Uint8Array.from({ length: lado * lado * 4 }, (_, j) => liso[i][j % 4])); }
+    gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (an) gl.texParameterf(T, an.TEXTURE_MAX_ANISOTROPY_EXT, aniso); return t;
+  });
+  return { cor, rel };
+}
 export const comFoto = (m) => (m.foto && fotos.has(m.layer) ? { ...m, ...m.foto } : m);
 // A foto da madeira é um laminado: dez faixas de uns 20 cm com o mesmo desenho, lado a lado, e os nós na mesma posição. Aqui cada faixa
 // desliza, espelha e estica por conta própria. A emenda fica entre dois nós, onde o veio é reto, e a textura continua sem fim nos dois sentidos.

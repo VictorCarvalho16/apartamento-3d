@@ -34,6 +34,14 @@ Usado de dia e à tarde na vista das janelas, preparado por `tools/preparar-ceu.
 | `ceu-dia` | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), Poly Haven | Greg Zaal (original), Jarod Guest (edição do céu) |
 | `ceu-tarde` | [Evening Road 01 (Pure Sky)](https://polyhaven.com/a/evening_road_01_puresky), Poly Haven | Sergej Majboroda (original), Jarod Guest (edição do céu) |
 
+## Modelos importados
+
+Malhas e texturas de `assets/modelos/`, convertidas por `tools/importar-modelo.mjs`. Autor e licença conferidos no site em 31/12/2026.
+
+| Peça | Original | Autor | Licença | Preparo |
+| --- | --- | --- | --- | --- |
+| `poltrona-couro` | [Modern Arm Chair 01](https://polyhaven.com/a/modern_arm_chair_01), Poly Haven, glTF 2K | Vibrant Nordic | CC0 1.0 | `--partes madeira,couro` |
+
 ## Feito por código
 
 Não têm arquivo nem autor externo: tinta, reboco, inox e outros metais, azulejo da cozinha, louça, plástico, folhas, terra, cúpula de abajur, quadros, telas, cidade, serra e árvores da vista. Poros, riscos, veios marcados e fios tombados vistos de perto vêm de `src/shaders.js`, por cima das imagens.

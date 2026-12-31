@@ -5,7 +5,7 @@ import { montarComodo } from './casca.js';
 import { montar } from './pecas.js';
 
 function build(casa, comMoveis = true) {
-  const b = new Builder(80); casa.partes = [];
+  const b = new Builder(80); casa.partes = []; b.camadas = casa.camadas;
   for (const q of casa.zones) {
     b.frente = casa.frente;
     b.comodo = q;

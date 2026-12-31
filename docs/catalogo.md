@@ -476,7 +476,7 @@ Apoio: chão; posição: centro; tamanho padrão: 0.65 × 0.65 × 1.09 m.
 
 ### Sofá (`sofa`)
 
-Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.30 × 1.63 × 0.88 m; apoia objetos.
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.30 × 1.63 × 0.89 m; apoia objetos.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -493,7 +493,7 @@ Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.30 × 1.63 �
 
 ### Manta (`manta`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.63 × 0.71 × 0.42 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.63 × 0.75 × 0.42 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -577,6 +577,15 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.22 × 0.11 ×
 | `madeira1` | Madeira 1 | walnut | cor |
 | `madeira2` | Madeira 2 | lightOak | cor |
 
+### Poltrona de couro e madeira (`poltrona-couro`)
+
+Apoio: chão; posição: centro; tamanho padrão: 0.82 × 0.99 × 1.02 m; apoia objetos.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `couro` | Cor do couro | nenhum | cor |
+| `madeira` | Madeira | nenhum | cor |
+
 ## Jantar
 
 ### Mesa de jantar (`mesa-jantar`)
@@ -614,7 +623,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.31 × 0.31 ×
 
 ### Banco de entrada (`banco-entrada`)
 
-Apoio: chão; posição: meio da borda de trás; tamanho padrão: 0.90 × 0.33 × 0.51 m; apoia objetos.
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 0.90 × 0.34 × 0.50 m; apoia objetos.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -907,7 +916,7 @@ Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.60 × 0.12 
 
 ### Toalheiro (`toalheiro`)
 
-Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.64 × 0.09 × 0.61 m.
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.64 × 0.16 × 0.69 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -1149,4 +1158,4 @@ Nomes aceitos em qualquer ajuste de cor. Também vale `[r, g, b]` de 0 a 1, em e
 
 ## Materiais
 
-`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`
+`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`, `toalhaBarra`, `inoxSemipolido`, `modelo`
