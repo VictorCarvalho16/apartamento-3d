@@ -8,6 +8,17 @@ Prévia conferida
 Sala padrão ?imovel=apartamento&vista=quarto
 Sala padrão ?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=removida
 Sala padrão ?imovel=apartamento
+Dia aberta em sala 122 106 107 118 105 134 13.5 s
+Dia aberta em banheiro 122 106 107 118 105 134 13.3 s
+Dia aberta em varanda 121 106 107 118 105 134 12.8 s
+Noite aberta em sala 100 85 97 116 96 72 14.8 s
+Noite aberta em banheiro 100 84 97 116 97 72 13.7 s
+Noite aberta em varanda 100 84 97 116 96 72 14.6 s
+Leitura atrasada 122 107 107 117 106 134
+Teclado conferido
+Segundo plano conferido
+Link conferido
+Mensagem editada conferida
 Galeria conferida sem erros.
 node tools/conferir-visita.mjs
 passou  V4 Dados do bairro (224 provas)

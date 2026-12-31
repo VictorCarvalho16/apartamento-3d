@@ -4,10 +4,10 @@ const DICA = 'visita-dica', novo = (tag, classe, texto) => { const e = document.
 
 export function montar(el, ctx) {
   const { imovel, estado } = ctx, palco = novo('div', 'ap-palco'), botoes = new Map();
-  let tour = null, relogio = 0, aqui = null;
+  let tour = null, relogio = 0, aqui = null, pendente = ctx.compartilhada; // pendente: a vista do link, até ser mostrada
 
   const barra = novo('div', 'ap-comodos'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', 'Cômodos');
-  for (const c of imovel.comodos) { const b = novo('button', '', c.nome); b.type = 'button'; b.dataset.comodo = c.id; b.setAttribute('aria-label', `Ir para ${c.nome}`); b.onclick = (e) => visitar(c, e.detail > 0); botoes.set(c.id, b); barra.append(b); }
+  for (const c of imovel.comodos) { const b = novo('button', '', c.nome); b.type = 'button'; b.dataset.comodo = c.id; b.setAttribute('aria-label', `Ir para ${c.nome}`); b.onclick = (e) => { dispensar(); visitar(c, e.detail > 0); }; botoes.set(c.id, b); barra.append(b); }
 
   const resumo = novo('details', 'ap-resumo'), lista = novo('dl'), titulo = novo('summary', '', 'Resumo do imóvel'); resumo.append(titulo, lista);
   // aberto por conta própria só onde sobra espaço; depois que a pessoa mexe, vale o que ela escolheu
@@ -74,6 +74,7 @@ export function montar(el, ctx) {
   // o relógio para durante a troca: a câmera ainda está no cômodo antigo e o botão voltaria para trás
   // em pé a tela mostra menos dos lados: o cômodo pode ter outro enquadramento. Só vale ao abrir ou escolher; girar o aparelho não move a câmera
   const enquadre = (c) => (c.retrato && palco.clientHeight > palco.clientWidth ? c.retrato : c);
+  const dispensar = () => { if (pendente) { pendente = null; ctx.consumirLink(); } };
   let pedidos = 0, viajando = false;
   async function visitar(c, comFoco) {
     const n = ++pedidos;
@@ -92,11 +93,14 @@ export function montar(el, ctx) {
     abrir(alvo) {
       const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
       clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
-      if (pedido || primeira) {
-        const inicial = primeira && !pedido && ctx.compartilhada;
+      if (pedido) dispensar();
+      if (pedido || primeira || pendente) {
+        // quem troca de aba antes de o 3D abrir ainda encontra a vista do link na volta
+        const inicial = pendente;
         const destino = imovel.comodos.find(c => c.id === inicial?.vista);
         visitar(pedido ?? destino ?? imovel.comodos[0], primeira && document.activeElement === document.body).then(chegou => {
-          if (inicial && chegou) {
+          if (inicial && chegou && inicial === pendente) {
+            dispensar();
             const casa = tour.casa;
             casa.target.time = casa.dados.momentos.findIndex(m => m.nome === inicial.hora);
             if (casa.dados.momentos[casa.target.time].peso[2] === 1) {

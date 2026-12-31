@@ -38,7 +38,7 @@ export function criarGaleria(ctx) {
   foto.onload = centralizar;
   new ResizeObserver(centralizar).observe(zoom);
   function mostrar() {
-    aviso.textContent = atual.url ? '' : erro || 'Preparando foto…';
+    aviso.textContent = atual.url ? '' : atual.erro || erro || 'Preparando foto…';
     foto.hidden = zoom.disabled = !atual.url;
     if (atual.url) foto.src = atual.url;
     foto.alt = atual.nome;
@@ -120,9 +120,13 @@ export function criarGaleria(ctx) {
       }
       escolher(vistas.find(v => v.id === id) ?? vistas[0]);
       copiar.disabled = contato.disabled = false;
-      return () => atual.url ? vistas.find(v => !v.url) : atual;
+      const falta = v => !v.url && !v.erro;
+      return () => falta(atual) ? atual : vistas.find(falta);
     }, (v, blob) => {
       v.mini.src = v.url = URL.createObjectURL(blob);
+      if (atual === v) mostrar();
+    }, (v, e) => {
+      v.erro = e.message;
       if (atual === v) mostrar();
     }).catch(e => {
       if (signal.aborted) return;

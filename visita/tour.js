@@ -23,16 +23,45 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
     return false;
   })();
 
+  // Espera a vista ficar pronta para a foto: luz, lâmpadas, reflexos, e a exposição e o branco parados, como o olho que se acostuma ao cômodo.
+  async function assentar(signal) {
+    const medir = () => [casa.R.exposure, ...(casa.R.wb ?? [])];
+    let antes = performance.now(), gasto = 0, parada = 0, base = null, leitura = casa.R.sync, novas = 0;
+    const assentada = () => parada >= 400 && novas >= 3;
+    while (!assentada()) {
+      await new Promise(requestAnimationFrame);
+      signal.throwIfAborted();
+      if (!casa.foto.ativa) throw Error('As fotos foram interrompidas. Reabra a galeria.');
+      // em segundo plano não há quadros: um intervalo longo conta pouco
+      const agora = performance.now(), passo = Math.min(agora - antes, 250); antes = agora; gasto += passo;
+      const { R, loader, cur, target, dados } = casa;
+      const pronta = (!loader || loader.ready(R.need)) && cur.mode[target.time] === 1 &&
+        R.need.every((z) => R.light[z].k === 1 && R.envDirty[z] < 2) && dados.circuitos.every(({ id }) => cur[id] === target[id]);
+      const valores = medir();
+      if (R.sync !== leitura) { leitura = R.sync; novas++; }
+      // O brilho é lido com atraso, maior em placa ocupada: a primeira leitura ainda é da vista anterior.
+      // Por isso, além de 400 ms seguidos dentro de 1%, exige três leituras concluídas nesse intervalo.
+      if (!pronta || !base || base.length !== valores.length || valores.some((v, i) => Math.abs(v / base[i] - 1) > .01)) { base = valores; parada = novas = 0; } else parada += passo;
+      if (!assentada() && gasto > 20000) throw Error('A luz demorou a carregar. Reabra a galeria.');
+    }
+  }
+
   return {
     // O modo de fotografia guarda câmera, zoom, exposição e luzes até sair.
-    async fotografarGaleria(signal, iniciar, receber) {
+    async fotografarGaleria(signal, iniciar, receber, falhar) {
       if (casa.foto.ativa) throw Error('Feche o modo Foto antes de abrir a galeria.');
       const d = quadro.contentDocument;
       const lista = d.getElementById('vistaFoto'), hora = d.getElementById('horaFoto');
-      const encerrar = () => casa.foto.sair();
+      // Entrar e sair do modo Foto focam o 3D. O foco volta para a galeria, senão Esc e setas iriam para o motor.
+      const semFoco = (f) => {
+        const antes = document.activeElement, r = f();
+        if (document.activeElement === quadro && antes !== quadro) antes.focus({ preventScroll: true });
+        return r;
+      };
+      const encerrar = () => semFoco(() => casa.foto.sair());
       signal.addEventListener('abort', encerrar, { once: true });
       try {
-        await casa.foto.entrar();
+        await semFoco(() => casa.foto.entrar());
         signal.throwIfAborted();
         if (!casa.foto.ativa || lista.length < 2) throw Error('Fotos indisponíveis neste imóvel.');
         d.getElementById('quadroFoto').click();
@@ -43,19 +72,15 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
           const vista = proxima();
           lista.value = vista.id;
           lista.dispatchEvent(new Event('change'));
-          const fim = performance.now() + 12000;
-          let estavel = 0;
-          while (estavel < 4) {
-            await new Promise(requestAnimationFrame);
+          try {
+            await assentar(signal);
+            const imagem = await capturarPNG(casa.R, casa.st, casa.cam, 1600, 900);
             signal.throwIfAborted();
-            if (performance.now() > fim) throw Error('A luz demorou a carregar. Reabra a galeria.');
-            const { R, loader, cur, target } = casa;
-            estavel = (!loader || loader.ready(R.need)) && cur.mode[target.time] === 1 &&
-              R.need.every(z => R.light[z].k === 1) ? estavel + 1 : 0;
+            receber(vista, imagem);
+          } catch (erro) { // uma foto que falha não leva as outras
+            if (signal.aborted || !casa.foto.ativa) throw erro;
+            falhar(vista, erro);
           }
-          const imagem = await capturarPNG(casa.R, casa.st, casa.cam, 1600, 900);
-          signal.throwIfAborted();
-          receber(vista, imagem);
         }
       } finally {
         signal.removeEventListener('abort', encerrar);

@@ -35,14 +35,27 @@ async function iniciar() {
     if (Number.isInteger(g.andar) && g.andar >= 1 && g.andar <= doPredio.andares) estado.andar = g.andar; estado.interesses = so(g.interesses, doPredio.areas); estado.rotina = so(g.rotina, doBairro.lugares); estado.comodos = so(g.comodos, imovel.comodos);
     for (const a of imovel.acabamentos ?? []) if (a.opcoes.some((o) => o.id === g.acabamentos?.[a.id])) estado.acabamentos[a.id] = g.acabamentos[a.id];
   } catch { /* sem armazenamento: começa do zero */ }
+  // O link vale só nesta abertura: o que a pessoa guardou (meu) muda apenas quando ela mesma escolhe outra opção
+  const meu = { andar: estado.andar, acabamentos: { ...estado.acabamentos } };
   if (compartilhada) Object.assign(estado, { andar: compartilhada.andar, acabamentos: compartilhada.acabamentos });
   const contar = () => { const n = estado.interesses.length + estado.rotina.length; $('#marcados').textContent = n; $('#marcados').hidden = !n; };
-  const mudar = (parte) => { Object.assign(estado, parte); try { localStorage.setItem(GUARDA, JSON.stringify(estado)); } catch { /* sem armazenamento */ } contar(); for (const f of ouvintes) f(estado); };
+  // depois de usado, o link sai do endereço: recarregar não pode desfazer o que a pessoa escolheu
+  const consumirLink = () => {
+    const url = new URL(location.href), p = url.searchParams;
+    for (const k of [...p.keys()]) if (['vista', 'andar', 'hora'].includes(k) || k.startsWith('opcao.')) p.delete(k);
+    history.replaceState(null, '', url);
+  };
+  const mudar = (parte) => {
+    if ('andar' in parte) meu.andar = parte.andar;
+    for (const [g, o] of Object.entries(parte.acabamentos ?? {})) if (o !== estado.acabamentos[g]) meu.acabamentos[g] = o;
+    if (compartilhada && ('andar' in parte || 'acabamentos' in parte)) consumirLink();
+    Object.assign(estado, parte); try { localStorage.setItem(GUARDA, JSON.stringify({ ...estado, ...meu })); } catch { /* sem armazenamento */ } contar(); for (const f of ouvintes) f(estado);
+  };
 
   $('#titulo h1').textContent = imovel.nome; $('#titulo p').textContent = imovel.endereco; $('#aviso').textContent = imovel.aviso; document.title = imovel.nome;
   const partes = {}, janela = $('#contato'); let atual = null, conversa = null;
   const ctx = {
-    id, compartilhada, imovel, predio: doPredio, bairro: doBairro, estado, mudar, alturaDoPiso: predio.alturaDoPiso, aoMudar: (f) => ouvintes.push(f), criarTour, minutos: (m) => Math.max(1, Math.round(m / 80)),
+    id, compartilhada, consumirLink, imovel, predio: doPredio, bairro: doBairro, estado, mudar, alturaDoPiso: predio.alturaDoPiso, aoMudar: (f) => ouvintes.push(f), criarTour, minutos: (m) => Math.max(1, Math.round(m / 80)),
     ir(aba, alvo) {
       if (!Object.hasOwn(ABAS, aba)) return; const el = $(`[data-painel=${aba}]`);
       if (atual !== aba) {
