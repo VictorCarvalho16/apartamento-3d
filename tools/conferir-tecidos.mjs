@@ -105,7 +105,7 @@ if (!process.argv[2]) {
   for (const ajustes of [{}, { trilho: .8, altura: 1.2 }, { trilho: 6, altura: 3.2 }]) for (const pano of monta(decoracao.cortina, ajustes).feitas.filter((p) => p.mat === M.curtain)) {
     const [lo, hi] = caixa(pano); console.log('Cortina', JSON.stringify(ajustes), `a ${(lo[2] * 100).toFixed(1)} cm da parede e ${(lo[1] * 1000).toFixed(0)} mm do chão`); if (lo[2] < .03 || lo[1] < .005 || hi[2] > .18) falha('a cortina atravessa a parede ou o piso');
   }
-  for (const ajustes of [{}, { largura: .25, altura: .2, espessura: .08 }, { largura: .9, altura: .7, espessura: .25 }, { material: 'knit', inclina: 30 }]) for (const x of [.3, .8]) {
+  for (const ajustes of [{}, { largura: .25, altura: .2, espessura: .08 }, { largura: .9, altura: .7, espessura: .25 }, { material: 'knit', inclina: 30 }, { inclina: 0 }, { inclina: 2 }, { inclina: -2, largura: .9, altura: .7, espessura: .25 }]) for (const x of [.3, .8]) {
     const sofa = monta(sala.sofa, {}), { feitas } = monta(decoracao.almofada, ajustes, { em: [x, .46 + (ajustes.altura ?? .5) / 2, .6], giro: 180 }, sofa.c, sofa.b), apoios = sofa.b.patches.filter((p) => !p.almofada), mm = Math.max(...feitas.slice(0, 2).map((p) => penetra(p, apoios)));
     // o vão até o encosto: a face de trás precisa chegar nele
     const perto = apoiosPerto({ patches: apoios, zone: 0 }, [-2, .55, -2], [2, 2, 1], .02).perto; let encosta = 0; for (const f of feitas.slice(0, 2)) for (const p of amostras(f)) if (p[1] > .55 && perto(...p)) encosta++;

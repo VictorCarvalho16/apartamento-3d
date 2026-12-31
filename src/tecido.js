@@ -340,15 +340,16 @@ function pesos(p, [a, b, c]) {
 }
 
 // Almofada solta: desenha com desenhar(b), desce até o assento, recosta até o encosto e só então o recheio cede onde encosta.
-// Sem nada embaixo e atrás, fica como foi desenhada.
+// Vertical (menos de 3 graus), não há lado para recostar: mantém a orientação, mas desce, sai do braço e do encosto e cede igual.
+// Sem nada embaixo, ou inclinada e sem nada atrás, fica como foi desenhada.
 export function assentarAlmofada(b, desenhar, inclina) {
   const antes = b.patches.length, semente = b.seed, desenha = () => { b.patches.length = antes; b.seed = semente; desenhar(); return b.patches.slice(antes); };
   let malhas = desenha(); const [F, G] = malhas, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const { P } of [F, G]) for (let i = 0; i < P.length; i++) { const e = i % 3; lo[e] = Math.min(lo[e], P[i]); hi[e] = Math.max(hi[e], P[i]); }
-  const obj = { patches: b.patches.slice(0, antes), zone: b.zone }, folga = .3, ap = apoiosPerto(obj, lo.map((v, e) => v - (e === 1 ? .12 : folga)), hi.map(v => v + folga)); if (ap.vazio) return;
+  const obj = { patches: b.patches.slice(0, antes), zone: b.zone }, reta = Math.abs(inclina) < 3, folga = reta ? .8 : .3, ap = apoiosPerto(obj, lo.map((v, e) => v - (e === 1 ? .12 : folga)), hi.map(v => v + folga)); if (ap.vazio) return;
   for (const m of malhas) m.almofada = true;
   // para onde a parte de cima pende, na horizontal
-  const o = b.stack.reduceRight((p, f) => f(p), [0, 0, 0]), topo = b.stack.reduceRight((p, f) => f(p), [0, 1, 0]), frente = b.stack.reduceRight((p, f) => f(p), [0, 0, 1]); let d = V.sub(frente, o); d[1] = 0; if (Math.abs(inclina) < 3 || Math.abs(V.len(V.sub(topo, o)) - 1) > .5) return; d = V.mul(V.norm(d), Math.sign(inclina));
+  const o = b.stack.reduceRight((p, f) => f(p), [0, 0, 0]), topo = b.stack.reduceRight((p, f) => f(p), [0, 1, 0]), frente = b.stack.reduceRight((p, f) => f(p), [0, 0, 1]); let d = V.sub(frente, o); d[1] = 0; if (Math.abs(V.len(V.sub(topo, o)) - 1) > .5) return; d = V.mul(V.norm(d), Math.sign(inclina) || 1);
   const pontos = [F, G].flatMap(({ P }) => Array.from({ length: Math.ceil(P.length / 21) }, (_, i) => [P[i * 21], P[i * 21 + 1], P[i * 21 + 2]])), recuo = .08;
   const menor = (ps, dir, r = recuo) => ap.alcancar(ps.map(p => V.sub(p, V.mul(dir, r))), dir) - r;
   const base = Math.min(...pontos.map(p => p[1])), pe = pontos.filter(p => p[1] < base + .06), cai = menor(pe, [0, -1, 0]); if (!(cai < .1)) return;
@@ -356,18 +357,24 @@ export function assentarAlmofada(b, desenhar, inclina) {
   let braco = 0; const pose = (ang, x, y) => { const s = Math.sin(ang), c = Math.cos(ang), vira = (v) => { const h = V.dot(v, d), l = V.dot(v, lado); return V.add(V.add(V.mul(d, h * c + v[1] * s), [0, v[1] * c - h * s, 0]), V.mul(lado, l)); }, f = (p) => V.add(V.add(ponta, vira(V.sub(p, ponta))), [d[0] * x + lado[0] * braco, y, d[2] * x + lado[2] * braco]); f.n = vira; return f; };
   let ang = 0, x = 0, y = -cai;
   const afastar = (q) => { // do braço do sofá, se ela nasceu dentro dele
-    const alto = q.filter(p => p[1] > base + .06), a = menor(alto, lado, .16), c = menor(alto, V.mul(lado, -1), .16); 
+    const alto = q.filter(p => p[1] > base + .06), a = menor(alto, lado, .16), c = menor(alto, V.mul(lado, -1), .16);
     // pontos do outro lado do braço dão uma folga falsa, sempre maior; sem espaço dos dois lados, fica no meio
     if (a < 0 && !(c < 0 && c > a)) braco += c < 0 || c > -a ? a - .012 : (a - c) / 2; else if (c < 0) braco += a < 0 || a > -c ? .012 - c : (a - c) / 2;
   };
-  for (let i = 0; i < 7; i++) { // gira até o encosto; o que faltar depois do limite, desliza
+  if (reta) { // sem lado para recostar: o menor passo que a tira do encosto e do braço, e desce. Na base, tocar o assento não conta
+    const todos = [F, G].flatMap(({ P }) => Array.from({ length: P.length / 3 }, (_, i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]])), passos = []; // todos os pontos: o contato só enxerga 2 cm além da superfície
+    for (let i = -25; i <= 25; i++) for (let j = -25; j <= 25; j++) if (i * i + j * j <= 625) passos.push([i * .02, j * .02]);
+    passos.sort((p, q) => Math.hypot(...p) - Math.hypot(...q) || p[0] - q[0] || p[1] - q[1]);
+    const cabe = passos.find(([u, v]) => todos.every(([px, py, pz]) => { const c = ap.perto(px + d[0] * u + lado[0] * v, py + y, pz + d[2] * u + lado[2] * v); return !c || c[0] > -.003 || (py < base + .06 && c[1][1] > .6); }));
+    if (cabe) [x, braco] = cabe; const desce = menor(pe.map(pose(0, x, y)), [0, -1, 0]); if (Number.isFinite(desce)) y -= desce;
+  } else for (let i = 0; i < 7; i++) { // gira até o encosto; o que faltar depois do limite, desliza
     afastar(pontos.map(pose(ang, x, y)));
     const f = pose(ang, x, y), q = pontos.map(f), alto = q.filter(p => p[1] > base + .12), falta = menor(alto, d); if (!Number.isFinite(falta)) { if (!i) return; break; }
     const giro = Math.max(-ang, Math.min(limite - ang, Math.atan(falta / (hi[1] - lo[1] - .1)))); ang += giro; if (Math.abs(giro) < .002) x += falta * .9;
     const g = pose(ang, x, y), desce = menor(pe.map(g), [0, -1, 0]); if (Number.isFinite(desce)) y -= desce; if (Math.abs(giro) < .004 && Math.abs(falta) < .004) break;
   }
   // o peso afunda a base; o contato devolve o que passar do assento e do encosto
-  const pilha = b.stack; b.stack = [pose(ang, x + .01, y - .025), ...pilha]; try { malhas = desenha(); } finally { b.stack = pilha; }
+  const pilha = b.stack; b.stack = [pose(ang, reta ? x : x + .01, y - .025), ...pilha]; try { malhas = desenha(); } finally { b.stack = pilha; }
   for (const m of malhas) m.almofada = true;
 
   // as duas faces dividem os pontos da borda; por dentro, o recheio liga uma à outra
