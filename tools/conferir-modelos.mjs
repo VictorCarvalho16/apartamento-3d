@@ -1,13 +1,17 @@
-// Confere os modelos importados sem abrir a página: leitura do glTF, recusa de arquivo inválido, repetição idêntica, giros e colisão.
+// Confere os modelos importados: leitura do glTF, recusa de arquivo inválido, texturas, repetição idêntica, giros e colisão.
+// Só a prova das texturas abre um navegador, sem janela.
 // Uso: node tools/conferir-modelos.mjs   (sai com código 1 se algo falhar)
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import INDICE from '../src/moveis/modelos-indice.js';
 import { CATALOGO } from '../src/catalogo.js';
 import { montarCasa } from '../src/planta.js';
 import { buildScene, caixas } from '../src/scene.js';
 import { M } from '../src/materials.js';
-import { lerModelo, assentar, cartas, gravarMalha } from './importar-modelo.mjs';
+import { lerModelo, assentar, cartas, gravarMalha, arquivosDoModelo, arquivosVelhos, converterTexturas } from './importar-modelo.mjs';
+import { abrirNavegador } from './navegador.mjs';
 import { abrirMalha } from '../src/modelos.js';
 import './modelos.mjs';
 
@@ -40,6 +44,23 @@ prova('gravar e abrir a malha devolve as mesmas medidas, e repetir dá o mesmo a
   const faz = () => { const c = abrir(cubo()), t = assentar(c); return gravarMalha([cartas(c[0]).cartas], t); }, a = faz(); assert.ok(a.equals(faz())); const m = abrirMalha(a); assert.equal(m.length, 6); for (const c of m) for (let i = 0; i < c.P.length; i++) assert.ok([0, 0.5, 1].some((v) => Math.abs(Math.abs(c.P[i]) - v) < 1e-4));
 });
 
+for (const f of ['tools/modelos.mjs', 'src/modelos.js', 'src/catalogo.js', 'src/moveis/importados.js', 'src/planta.js']) prova(`${f} abre sozinho, sem depender da ordem dos imports`, () => { execFileSync(process.execPath, [fileURLToPath(new URL(`../${f}`, import.meta.url))], { stdio: 'pipe' }); });
+
+prova('importar de novo não apaga arquivos de outro modelo de nome parecido', () => {
+  const m = (arquivo, ...nomes) => ({ arquivo, conjuntos: nomes.map((nome) => ({ nome })) }), indice = { sofa: m('sofa.0000000001.bin', 'couro', 'pano'), 'sofa-couro': m('sofa-couro.0000000002.bin', 'madeira') }, outro = arquivosDoModelo('sofa-couro', indice['sofa-couro']);
+  assert.ok(outro.includes('sofa-couro-madeira-cor.webp')); const novo = m('sofa.0000000003.bin', 'couro'), velhos = arquivosVelhos('sofa', indice, arquivosDoModelo('sofa', novo));
+  assert.deepEqual(velhos.filter((f) => outro.includes(f)), []); assert.deepEqual(velhos.sort(), ['sofa.0000000001.bin', ...arquivosDoModelo('sofa', m('x', 'pano')).slice(1)].sort());
+  assert.throws(() => arquivosVelhos('sofa', indice, ['sofa-couro-madeira-cor.webp']), /já é do modelo "sofa-couro"/);
+});
+prova('partes espelhadas na mesma área da UV contam na cor média', async () => {
+  const nav = await abrirNavegador(fileURLToPath(new URL('..', import.meta.url)), 'modelo'); try {
+    // metade esquerda vermelha, metade direita azul; o modelo só usa a esquerda
+    const cor = await nav.js(`(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#f00';x.fillRect(0,0,32,64);x.fillStyle='#00f';x.fillRect(32,0,32,64);return c.toDataURL()})()`), ilha = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.9], [0.1, 0.9]];
+    const tinta = async (UV, I) => (await converterTexturas(nav, { I, UV, imagens: { cor }, cor: [1, 1, 1], metal: 0, aspera: 1, relevo: 1 })).tinta, uma = await tinta(ilha, [0, 1, 2, 0, 2, 3]), duas = await tinta([...ilha, ...ilha], [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]);
+    assert.deepEqual(duas, uma); assert.ok(uma[0] > 0.9 && uma[2] < 0.01, `cor média errada: ${uma}`);
+  } finally { await nav.fechar(); }
+});
+
 // ---------- as peças do catálogo
 const casa = (tipo, giro, mais = {}) => montarCasa({ versao: 1, id: 'prova', nome: '', comodos: [{ id: 'sala', nome: '', x: [0, 10], z: [0, 10], altura: 3, itens: [{ id: 'p', tipo, em: [5, 5], giro, ...mais }] }] });
 for (const [tipo, def] of Object.entries(CATALOGO).filter(([, d]) => d.modelo)) {
@@ -57,5 +78,5 @@ for (const [tipo, def] of Object.entries(CATALOGO).filter(([, d]) => d.modelo)) 
 }
 prova('planta sem modelos não reserva texturas', () => assert.equal(casa('poltrona', 0).camadas.length, 0));
 
-let ruins = 0; for (const [nome, f] of provas) { try { f(); console.log(`ok     ${nome}`); } catch (e) { ruins++; console.log(`FALHOU ${nome}: ${e.message}`); } }
-console.log(`\n${provas.length - ruins} de ${provas.length} passaram`); process.exitCode = ruins ? 1 : 0;
+let ruins = 0; for (const [nome, f] of provas) { try { await f(); console.log(`ok     ${nome}`); } catch (e) { ruins++; console.log(`FALHOU ${nome}: ${e.message}`); } }
+console.log(`\n${provas.length - ruins} de ${provas.length} passaram`); process.exit(ruins ? 1 : 0);

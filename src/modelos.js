@@ -1,7 +1,6 @@
 // Modelos 3D de fora (GLB ou glTF), convertidos por tools/importar-modelo.mjs. Cada um fica em assets/modelos/ e só é baixado pela planta que o usa.
 // O índice (moveis/modelos-indice.js) vem com o site: tem as medidas e as cores, o bastante para o catálogo e para a colisão sem baixar a malha.
 import INDICE from './moveis/modelos-indice.js';
-import { CATALOGO } from './catalogo.js';
 
 const prontos = new Map(); // nome -> cartas da malha
 let lerAgora = null; // fora do navegador a malha sai do disco quando alguém pede (ver tools/modelos.mjs)
@@ -16,17 +15,16 @@ export function abrirMalha(bytes) {
   return cartas.map(([conjunto, np, ni, lu, lv]) => ({ conjunto, lu, lv, P: volta(pega(Uint16Array, np * 3), ...caixa), N: Float32Array.from(pega(Int16Array, np * 3), (v) => v / 32767), UV: volta(pega(Uint16Array, np * 2), ...uv[conjunto]), ST: volta(pega(Uint16Array, np * 2), [0, 0], [1, 1]), I: pega(Uint16Array, ni) }));
 }
 
-const usados = (planta) => [...new Set((planta.comodos ?? []).flatMap((c) => c.itens ?? []).map((i) => CATALOGO[i.tipo]?.modelo).filter(Boolean))];
-// no navegador: baixa as malhas de uma planta antes de montar a casa
-export const carregarModelos = (planta, raiz = '') => Promise.all(usados(planta).filter((n) => !prontos.has(n)).map(async (nome) => {
+// nomes: os modelos de uma planta, dados por modelosDe em catalogo.js. Este arquivo não conhece o catálogo, porque as peças do catálogo dependem dele
+// no navegador: baixa as malhas antes de montar a casa
+export const carregarModelos = (nomes, raiz = '') => Promise.all(nomes.filter((n) => !prontos.has(n)).map(async (nome) => {
   const r = await fetch(`${raiz}${caminhoDoModelo(nome)}`); if (!r.ok) throw new Error(`Não consegui baixar o modelo "${nome}" (${r.status}). Recarregue a página.`);
   prontos.set(nome, abrirMalha(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()));
 }));
 
-// Conjuntos de textura que a planta usa, na ordem em que aparecem: a posição de cada um é a camada dele na placa de vídeo
-export const camadasDe = (planta) => usados(planta).flatMap((nome) => INDICE[nome].conjuntos.map((c, i) => ({ ...c, modelo: nome, conjunto: i, chave: `${nome}-${c.nome}` })));
+// Conjuntos de textura desses modelos, na ordem em que aparecem: a posição de cada um é a camada dele na placa de vídeo
+export const camadasDe = (nomes) => nomes.flatMap((nome) => INDICE[nome].conjuntos.map((c, i) => ({ ...c, modelo: nome, conjunto: i, chave: `${nome}-${c.nome}` })));
 
-export const medidasDoModelo = (nome) => INDICE[nome];
 // põe a malha na cena. tintas: a cor média de cada conjunto; sem ela, vale a do modelo
 export function porModelo(b, nome, material, tintas = {}) {
   if (!prontos.has(nome) && lerAgora) prontos.set(nome, abrirMalha(lerAgora(caminhoDoModelo(nome))));

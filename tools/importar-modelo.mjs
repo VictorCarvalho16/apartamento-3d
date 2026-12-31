@@ -3,7 +3,7 @@
 //   grava assets/modelos/<nome>.<código>.bin (a malha), <nome>-<conjunto>-cor.webp e -rel.webp (1024, 512 e 256) e atualiza src/moveis/modelos-indice.js
 //   --giro: vira o modelo até a frente dele olhar para o sul (+z), que é a frente do glTF · --partes: nome de cada material, na ordem em que aparecem; é por ele que a peça troca a cor
 // Depois, registre a peça em src/moveis/importados.js e anote a origem e a licença em docs/texturas.md.
-import { readFileSync, writeFileSync, readdirSync, unlinkSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { dirname, resolve, sep } from 'node:path';
@@ -107,12 +107,22 @@ export function gravarMalha(porConjunto, tam) {
   return Buffer.concat([n, Buffer.from(j), ...corpo.map((a) => Buffer.from(a.buffer))]);
 }
 
+// Arquivos de um modelo do índice, um por um. Comparar pelo começo do nome apagaria os de outro: "sofa-couro-" também começa os de "sofa-couro"
+export const arquivosDoModelo = (nome, { arquivo, conjuntos }) => [arquivo, ...conjuntos.flatMap((c) => ['cor', 'rel'].flatMap((p) => LADOS.map((l, i) => `${nome}-${c.nome}-${p}${i ? `-${l}` : ''}.webp`)))];
+// O que apagar ao gravar de novo: o que era do modelo e deixou de ser. Recusa um nome de arquivo que já é de outro modelo
+export function arquivosVelhos(nome, indice, novos) {
+  for (const [outro, m] of Object.entries(indice)) if (outro !== nome) { const f = arquivosDoModelo(outro, m).find((x) => novos.includes(x)); if (f) nega(`O arquivo ${f} já é do modelo "${outro}". Escolha outro nome ou mude --partes`); }
+  return indice[nome] ? arquivosDoModelo(nome, indice[nome]).filter((f) => !novos.includes(f)) : [];
+}
+
 // ---------- texturas, em um navegador sem janela. cor: relativa à tinta (0,5 linear = 1x). rel: relevo em x e y (v para baixo, como no motor) e aspereza em z
 const naPagina = async ({ I, UV, imagens, cor, metal, aspera, relevo, LADOS }) => {
   const S = LADOS[0], lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, srgb = (v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
   const ler = async (u) => { if (!u) return null; const b = await createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none' }), c = new OffscreenCanvas(S, S), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, S, S); return x.getImageData(0, 0, S, S).data; };
   const [d, a, n] = [await ler(imagens.cor), await ler(imagens.aspereza), await ler(imagens.normal)], m = new OffscreenCanvas(S, S).getContext('2d', { willReadFrequently: true }), N = S * S;
-  m.beginPath(); for (let i = 0; i < I.length; i += 3) for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) I.slice(i, i + 3).forEach((k, j) => { const p = [(UV[k][0] - Math.floor(UV[I[i]][0]) + dx) * S, (UV[k][1] - Math.floor(UV[I[i]][1]) + dy) * S]; j ? m.lineTo(...p) : m.moveTo(...p); }); m.fill('nonzero');
+  // todos os triângulos giram para o mesmo lado: uma parte espelhada em cima da outra, na UV, somaria zero e sumiria do preenchimento
+  const horario = ([a, b, c]) => ((UV[b][0] - UV[a][0]) * (UV[c][1] - UV[a][1]) - (UV[b][1] - UV[a][1]) * (UV[c][0] - UV[a][0]) < 0 ? [a, c, b] : [a, b, c]);
+  m.beginPath(); for (let i = 0; i < I.length; i += 3) for (const dx of [0, -1, 1]) for (const dy of [0, -1, 1]) horario(I.slice(i, i + 3)).forEach((k, j) => { const p = [(UV[k][0] - Math.floor(UV[I[i]][0]) + dx) * S, (UV[k][1] - Math.floor(UV[I[i]][1]) + dy) * S]; j ? m.lineTo(...p) : m.moveTo(...p); }); m.fill('nonzero');
   const uso = m.getImageData(0, 0, S, S).data, tinta = [0, 0, 0]; const claro = tinta.map(() => new Uint32Array(4096)); let t = 0, sm = 0, sm2 = 0; // a média conta só o pedaço da textura que o modelo usa
   for (let k = 0; k < N; k++) if (uso[k * 4 + 3] > 127) { t++; for (let c = 0; c < 3; c++) { const v = d ? lin(d[k * 4 + c]) : 1; tinta[c] += v; claro[c][Math.min(4095, v * 4096 | 0)]++; } const q = a ? a[k * 4 + 2] / 255 : 1; sm += q; sm2 += q * q; } if (!t) throw new Error('A UV do modelo está vazia');
   for (let c = 0; c < 3; c++) { let q = 0, i = 4095; for (; i > 0 && q + claro[c][i] < t * 0.004; i--) q += claro[c][i]; tinta[c] = Math.max(0.002, tinta[c] / t, (i + 1) / 8192); } // o motor vai até 2x a tinta: ela sobe quando a textura tem riscos muito claros
@@ -124,6 +134,8 @@ const naPagina = async ({ I, UV, imagens, cor, metal, aspera, relevo, LADOS }) =
   return { saida, tinta: tinta.map((v, c) => +Math.min(1, v * cor[c]).toFixed(4)), metal: +(mm * metal).toFixed(3), misto: Math.sqrt(Math.max(0, sm2 / t - mm * mm)) * metal > 0.15, corta: corta / (3 * t) };
 };
 
+export const converterTexturas = (nav, c) => nav.js(`(${naPagina})(${JSON.stringify({ I: c.I, UV: c.UV, imagens: c.imagens, cor: c.cor, metal: c.metal, aspera: c.aspera, relevo: c.relevo, LADOS })})`);
+
 async function main() {
   const livres = [], opt = {}; for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) opt[a.slice(2)] = process.argv[++i]; else livres.push(a); }
   const [arquivo, nome] = livres; if (!arquivo || !/^[a-z][a-z0-9-]*$/.test(nome ?? '') || Object.keys(opt).some((k) => !['giro', 'escala', 'partes'].includes(k))) nega('Uso: node tools/importar-modelo.mjs <arquivo.glb|gltf> <nome-em-minusculas> [--giro 0|90|180|270] [--escala n] [--partes nome,nome]');
@@ -133,9 +145,10 @@ async function main() {
   if (tris > MAX_TRIS) nega(`O modelo tem ${tris} triângulos, e o limite é ${MAX_TRIS}. Reduza com o modificador Decimate`);
   for (const [i, f] of feitas.entries()) if (f.abertas) avisos.push(`${conjuntos[i].nome}: ${f.abertas} arestas abertas. O motor só mostra o lado da frente das faces; confira se não falta um verso`);
   const malha = gravarMalha(feitas.map((f) => f.cartas), tam), codigo = createHash('sha256').update(malha).digest('hex'), gz = gzipSync(malha, { level: 9 }), { abrirNavegador } = await import('./navegador.mjs'), nav = await abrirNavegador(RAIZ, 'modelo'), partes = [], texturas = [];
-  try { for (const c of conjuntos) { const r = await nav.js(`(${naPagina})(${JSON.stringify({ I: c.I, UV: c.UV, imagens: c.imagens, cor: c.cor, metal: c.metal, aspera: c.aspera, relevo: c.relevo, LADOS })})`); if (r.misto) avisos.push(`${c.nome}: mistura metal e não metal. O motor usa um valor por material; separe em dois no Blender`); if (r.corta > 0.02) avisos.push(`${c.nome}: ${(100 * r.corta).toFixed(1)}% da textura é mais de duas vezes mais clara que a média e perde detalhe`); partes.push({ nome: c.nome, tinta: r.tinta, metal: r.metal }); for (const [k, v] of Object.entries(r.saida)) texturas.push([`${nome}-${c.nome}-${k}.webp`, Buffer.from(v, 'base64')]); } } finally { await nav.fechar(); }
+  try { for (const c of conjuntos) { const r = await converterTexturas(nav, c); if (r.misto) avisos.push(`${c.nome}: mistura metal e não metal. O motor usa um valor por material; separe em dois no Blender`); if (r.corta > 0.02) avisos.push(`${c.nome}: ${(100 * r.corta).toFixed(1)}% da textura é mais de duas vezes mais clara que a média e perde detalhe`); partes.push({ nome: c.nome, tinta: r.tinta, metal: r.metal }); for (const [k, v] of Object.entries(r.saida)) texturas.push([`${nome}-${c.nome}-${k}.webp`, Buffer.from(v, 'base64')]); } } finally { await nav.fechar(); }
   // só mexe no disco quando tudo deu certo
-  const indiceAntigo = (await import(pathToFileURL(INDICE))).default; mkdirSync(PASTA, { recursive: true }); const bin = `${nome}.${codigo.slice(0, 10)}.bin`; for (const f of readdirSync(PASTA)) if (new RegExp(`^${nome}\\.[0-9a-f]{10}\\.bin$`).test(f) && f !== bin || (indiceAntigo[nome]?.conjuntos ?? []).some((c) => f.startsWith(`${nome}-${c.nome}-`))) unlinkSync(PASTA + f);
+  const indiceAntigo = (await import(pathToFileURL(INDICE))).default; mkdirSync(PASTA, { recursive: true }); const bin = `${nome}.${codigo.slice(0, 10)}.bin`;
+  for (const f of arquivosVelhos(nome, indiceAntigo, [bin, ...texturas.map(([t]) => t)])) rmSync(PASTA + f, { force: true });
   writeFileSync(PASTA + bin, gz); for (const [f, b] of texturas) writeFileSync(PASTA + f, b);
   const indice = { ...indiceAntigo, [nome]: { arquivo: bin, marca: parseInt(codigo.slice(0, 7), 16), largura: +tam[0].toFixed(4), fundo: +tam[2].toFixed(4), altura: +tam[1].toFixed(4), triangulos: tris, conjuntos: partes } };
   writeFileSync(INDICE, `// Gerado por tools/importar-modelo.mjs; não edite à mão. Origem e licença de cada modelo em docs/texturas.md.\nexport default {\n${Object.keys(indice).sort().map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(indice[k])},`).join('\n')}\n};\n`);

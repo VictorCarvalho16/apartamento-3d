@@ -9,6 +9,7 @@ import { unpackCodes } from './luz.js';
 import { luzProvisoria } from './provisoria.js';
 import { carregarFotos, carregarTexturasDosModelos } from './textures.js';
 import { carregarModelos } from './modelos.js';
+import { modelosDe } from './catalogo.js';
 
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
@@ -310,7 +311,7 @@ function frame(t) {
 async function abrir(id) {
   const get = async (path) => { const r = await fetch(new URL(`../${path}`, import.meta.url)); return r.ok ? r.json() : null; };
   const [planta, luz] = await Promise.all([get(`plantas/${id}.json`), get(`assets/luz/${id}/indice.json`)]); if (!planta) throw new Error(`Não encontrei a planta "${id}" em plantas/.`);
-  await carregarModelos(planta); casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
+  await carregarModelos(modelosDe(planta)); casa = montarCasa(planta); index = luz ?? {}; velha = !!luz && luz.assinatura !== assinatura(planta);
   const altura = new URLSearchParams(location.search).get('altura'); piso = /^\d+(\.\d+)?$/.test(altura ?? '') ? Number(altura) : casa.piso; // ?altura=41 abre com a vista de um piso a 41 m da rua
   Object.assign(target, initial()); Object.assign(cur, off()); st.G = new Float32Array(casa.grupos * 3); st.E = new Float32Array(casa.grupos * 3);
   const s = casa.inicio; cam.p = [s.em[0], eyeH, s.em[1]]; cam.yaw = Math.PI - (s.giro ?? 180) * Math.PI / 180; cam.pitch = (s.inclina ?? -6) * Math.PI / 180;
