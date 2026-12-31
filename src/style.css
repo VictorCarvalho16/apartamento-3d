@@ -54,3 +54,17 @@ kbd{font:inherit;font-weight:600;opacity:.65;margin-right:7px}
 @media (max-width:560px){#bar button{padding:8px 9px;min-width:44px;min-height:44px}kbd{display:none}#quality span{padding:10px 9px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (max-height:480px){#start{gap:7px;padding:14px max(24px,env(safe-area-inset-right)) 14px max(24px,env(safe-area-inset-left));justify-content:flex-start;overflow-y:auto}h1{font-size:30px;margin-top:auto}#enter{padding:9px 26px}#quality span{padding:7px 12px}.keys{margin-top:2px;gap:3px 24px;font-size:13px}}
+
+/* A fotografia usa somente o canvas na exportação. A grade é uma camada da interface. */
+#painelFoto{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(480px,96vw);max-height:70dvh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:5px;background:#191712eb;padding:7px;border-radius:14px;color:#fff;font-size:13px;box-shadow:0 6px 24px #0004}
+#foto :is(button,select){color:inherit;background:#39362f;border:0;border-radius:8px;min-height:44px;padding:0 9px;font:inherit;cursor:pointer;max-width:100%}
+#foto #salvarFoto{background:#e9c98f;color:#231b10;font-weight:600}
+#foto button:disabled{opacity:.55}
+#ajustes,#avisoFoto{grid-column:1/-1}
+#avisoFoto:empty{display:none}
+#ajustes{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px;padding:7px}
+#ajustes label{min-width:0;min-height:40px;align-content:center}
+#ajustes :is(select,input[type=range]){display:block;width:100%;margin:4px 0;accent-color:#e9c98f}
+#ajustes output{color:#e9c98f}
+#guias{position:fixed;inset:0;pointer-events:none;background:linear-gradient(to right,#fff9 1px,transparent 1px) 0 0/33.33333% 100%,linear-gradient(to bottom,#fff9 1px,transparent 1px) 0 0/100% 33.33333%;border:1px solid #fff6}
+body.quadro #c,body.quadro #guias{width:min(100vw,177.77778dvh);height:min(56.25vw,100dvh);margin:auto}

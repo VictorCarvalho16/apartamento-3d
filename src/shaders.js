@@ -61,6 +61,7 @@ uniform int uTotalFontes;
 uniform mat3 uCamera;
 uniform vec3 uFonte;
 uniform float uFocal,uDia;
+uniform vec2 uCentro;
 uniform vec2 uLMY;
 
 float profundidade(vec2 pixel){
@@ -93,7 +94,7 @@ float horizonte(vec3 P,vec3 N,out vec3 retorno){
     float t=(float(j)-.4*giro)/float(passos);
     vec2 pixel=floor(gl_FragCoord.xy+dir*(1.+t*t*pixels))+.5;
     float z=profundidade(pixel);
-    vec3 D=vec3((pixel-.5*uRes)*z/uFocal,-z)-P;
+    vec3 D=vec3((pixel-uCentro)*z/uFocal,-z)-P;
     float d=length(D);
     float c=dot(D,V)/max(d,.0001);
     float limite=cos(min(3.14159,1.5707963+(lado==0?-a:a)));
@@ -125,7 +126,7 @@ float contato(vec3 P,vec3 N,vec3 D){
   float t=float(i)/12.;
   vec3 Q=P+N*.002+D*(.115*t*t);
   if(Q.z>=-.04)break;
-  vec2 uv=.5*uRes-Q.xy*uFocal/Q.z;
+  vec2 uv=uCentro-Q.xy*uFocal/Q.z;
   float dz=-Q.z-profundidade(uv);
   float peso=smoothstep(.001,.004,dz)*(1.-smoothstep(.015,.035,dz));
   sombra=max(sombra,peso*(1.-t*t));
