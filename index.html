@@ -19,9 +19,32 @@
   <div id="toast" role="status"></div>
   <div id="bar">
     <p id="origem" hidden></p>
+    <button id="fotografar" title="Fotografia (F)"><kbd>F</kbd>Foto</button>
     <button data-act="time"><kbd>T</kbd><span id="timeLabel">Dia</span></button>
   </div>
 </div>
+<section id="foto" hidden aria-label="Fotografia">
+  <div id="guias" hidden></div>
+  <div id="painelFoto">
+    <select id="vistaFoto" aria-label="Enquadramento"></select>
+    <button id="ajustesFoto" aria-expanded="false" aria-controls="ajustes">Ajustes</button>
+    <button id="salvarFoto">PNG 4K</button>
+    <button id="sairFoto">Sair</button>
+    <div id="ajustes" hidden>
+      <label>Lente<select id="mm"><option value="24">24 mm</option><option value="28">28 mm</option><option value="32">32 mm</option><option value="35">35 mm</option></select></label>
+      <label>Horário<select id="horaFoto"></select></label>
+      <label>Altura <output></output><input id="altura" type="range" min="1.3" max="1.5" step=".01"></label>
+      <label>Vertical <output></output><input id="dy" type="range" min="-10" max="10" step=".1"></label>
+      <label>Horizontal <output></output><input id="dx" type="range" min="-8" max="8" step=".1"></label>
+      <label><input type="checkbox" id="nivel" checked> Corrigir verticais</label>
+      <label><input type="checkbox" id="gradeFoto"> Guias</label>
+      <label><input type="checkbox" id="travarFoto"> Fixar exposição</label>
+      <label><input type="checkbox" id="quadroFoto"> Prévia 16∶9</label>
+      <button id="limpaFoto">Ocultar controles</button>
+    </div>
+    <small id="avisoFoto" role="status"></small>
+  </div>
+</section>
 <div id="start">
   <h1>Imóvel 3D</h1>
   <p id="status">Carregando…</p>
@@ -50,6 +73,7 @@
   </dl>
 </div>
 <!-- baixa os módulos todos de uma vez, em vez de um chamar o outro -->
+<link rel="modulepreload" href="src/fotografia.js">
 <link rel="modulepreload" href="src/casca.js">
 <link rel="modulepreload" href="src/catalogo.js">
 <link rel="modulepreload" href="src/conferir.js">

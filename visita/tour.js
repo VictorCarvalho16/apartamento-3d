@@ -14,7 +14,7 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
         // sem prender o mouse: quem compra arrasta para olhar e alcança os botões da visita quando quiser
         const tela = d.querySelector('#c'); tela.requestPointerLock = null;
         const estilo = d.createElement('style'); estilo.textContent = '#start.off,#menu,#info{display:none!important}#bar button{min-height:44px;min-width:44px}'; d.head.append(estilo);
-        w.addEventListener('keydown', (e) => { if (e.code === 'Escape') { e.stopImmediatePropagation(); parent.focus(); aoSair?.(); } }, true);
+        w.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !w.casa.foto.ativa) { e.stopImmediatePropagation(); parent.focus(); aoSair?.(); } }, true);
         casa = w.casa; quadro.title = `${casa.dados.nome} em 3D`; d.querySelector('#enter').click(); casa.paused = parado; casa.vista(altura); casa.pintar(cores); casa.reservar(...alto); veu.classList.add('fora'); return true;
       }
       await espera(120);
@@ -24,7 +24,7 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
 
   return {
     pronto, get casa() { return casa; },
-    async irPara(vista) { const n = ++vez; if (!await pronto) return; veu.textContent = ''; veu.classList.remove('fora'); await espera(200); if (n === vez && !fechado) { mirar(vista); await espera(120); } if (n === vez) veu.classList.add('fora'); },
+    async irPara(vista) { const n = ++vez; if (!await pronto) return; veu.textContent = ''; veu.classList.remove('fora'); await espera(200); if (n === vez && !fechado) { casa.foto.sair(); mirar(vista); await espera(120); } if (n === vez) veu.classList.add('fora'); },
     focar() { quadro.contentWindow?.focus(); quadro.contentDocument?.querySelector('#c')?.focus(); }, // W A S D só chegam ao 3D com o foco nele
     reservar(esquerda, direita) { alto = [esquerda, direita]; casa?.reservar(...alto); }, // altura coberta por quem põe botões sobre o 3D: o analógico e o zoom ficam abaixo dela
     vista(metros) { altura = metros; casa?.vista(altura); },

@@ -9,6 +9,9 @@ raiz = Path(sys.argv[1])
 cupula = '--cupula' in sys.argv
 teto = '--teto' in sys.argv
 out = Path('fotos/cupula60' if cupula else 'fotos/dispersao60' if teto else 'fotos/natural60')
+fotografia = '--fotografia' in sys.argv
+if fotografia:
+    out = Path(sys.argv[sys.argv.index('--fotografia') + 1])
 out.mkdir(parents=True,exist_ok=True)
 dados = json.loads((raiz/'cena.json').read_text())
 teste = '--teste' in sys.argv
@@ -199,8 +202,18 @@ for hora in ['dia','noite']:
         if teste and nome not in ['sala','cozinha']:continue
         id=nome+'-'+hora
         destino=out/(('teste-' if teste else 'PT-')+id+'.png')
-        if not teste and destino.exists():continue
-        ref=json.loads(((out if teto or cupula else Path('fotos/luz60'))/(id+'.json')).read_text())
+        if not teste and not fotografia and destino.exists():continue
+        ref=json.loads(((out if fotografia or teto or cupula else Path('fotos/luz60'))/(id+'.json')).read_text())
+        if fotografia:
+            w,h=ref['largura'],ref['altura']
+            cena.render.resolution_x=w
+            cena.render.resolution_y=h
+            # O Blender expressa os dois deslocamentos em frações do eixo de ajuste.
+            altura=min(24,36*h/w) if w>=h else min(36,24*h/w)
+            cam.data.sensor_height=altura
+            cam.data.lens=ref['mm']
+            cam.data.shift_x=ref['dx']/altura
+            cam.data.shift_y=ref['dy']/altura
         cam.location=xyz(ref['de']);cam.rotation_euler=(xyz(ref['para'])-cam.location).to_track_quat('-Z','Y').to_euler()
         inicio=time.time()
         bpy.ops.render.render(write_still=True)

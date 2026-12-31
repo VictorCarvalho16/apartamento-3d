@@ -36,4 +36,4 @@ export async function abrirNavegador(raiz, id, qualidade) {
 }
 
 // enquadra e espera a luz do que está à vista; a imagem fica em #c
-export const fotografar = (js, { de, yaw, pitch }, luzes) => js(`(async()=>{const foto=()=>casa.shot(${JSON.stringify(de)},${yaw},${pitch},${JSON.stringify(luzes)});await foto();for(let i=0;casa.loader&&i<40&&!casa.loader.ready(casa.R.need);i++){await new Promise(r=>setTimeout(r,80));if(casa.loader.ready(casa.R.need))await foto();}casa.R.render(casa.st,casa.cam)})()`);
+export const fotografar = (js, { de, yaw, pitch, optica = null }, luzes) => js(`(async()=>{const foto=()=>casa.shot(${JSON.stringify(de)},${yaw},${pitch},${JSON.stringify(luzes)},${JSON.stringify(optica)});await foto();for(let i=0;casa.loader&&i<40&&!casa.loader.ready(casa.R.need);i++){await new Promise(r=>setTimeout(r,80));if(casa.loader.ready(casa.R.need))await foto();}casa.R.render(casa.st,casa.cam)})()`);
