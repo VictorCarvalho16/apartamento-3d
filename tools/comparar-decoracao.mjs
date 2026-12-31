@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const [, , raiz = '.', pasta = 'fotos/decoracao59', largura = '1366', filtro = ''] = process.argv;
 const video = filtro === 'video';
 const vistas = [
+  ['vaso-verde', [3.62, .79, 6.62], [3.42, .25, 6.98]],
   ['contraluz', [2.82, 1.25, 3.34], [3.42, 1.26, 2.98]],
   ['xicara', [3.15, .72, 5.6], [3.36, .5, 5.96]],
   ['estante-frontal', [-.825, 1.38, 4.45], [-.825, 1.38, 2.68]],

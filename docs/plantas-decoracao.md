@@ -22,6 +22,7 @@ node tools/testar-decoracao.mjs
 node tools/conferir-imagem.mjs --so F1,F2,F3,F7,F8,F9
 node tools/conferir-imagem.mjs --fotos fotos/revisao
 git worktree add --detach ../base59 6c7e57c
+node tools/conferir-imagem.mjs --base ../base59 --so F4,F5
 node tools/comparar-decoracao.mjs ../base59 fotos/base59
 node tools/comparar-decoracao.mjs . fotos/final59
 node tools/comparar-decoracao.mjs . fotos/reabertura59 1366 contraluz-dia
@@ -37,7 +38,21 @@ node tools/comparar-decoracao.mjs . fotos/detalhe59 3840 contraluz-dia
 
 As duas revisões usam as mesmas câmeras, qualidade Alta, escala 1, tempo de animação fixo nos PNGs, circuitos da planta e exposição manual de comparação igual entre versões (4 de dia e 12 à noite). O balanço de branco segue a luz do ambiente. O vídeo usa 48 quadros renderizados com passo de 1/12 s. A taxa do arquivo não mede o desempenho interativo.
 
-## Revisão no Codex Cloud
+## Ajustes após a revisão do PR #85
+
+A [revisão de 9a1cb9b](https://github.com/VictorCarvalho16/apartamento-3d/pull/85#issuecomment-8255822623) registrou aprovação de F1, F2, F3, F6, F7, F8 e F9. No Apple M1, o pior quadro medido foi de 24,33 ms em Média, janela de 1920 × 1080 e renderização de 1600 × 900. Essa medição antecede os ajustes abaixo.
+
+- **F4** — A colher fica mais próxima do descanso e a alça gira de forma independente. O conjunto varia até 2,84 cm em relação à base. A folga junto às paredes passou para 15 mm, mantendo 25 mm nos vidros. A maior mudança no vaso verde é de 11,25 cm.
+- **F5** — Folhas menores que 18 cm usam as linhas do molde. As maiores recebem 50% mais linhas, arredondando para cima. Os vasos têm 8 ou 16 torrões conforme o raio.
+
+| Imóvel | Triângulos na base | Antes do ajuste | Após o ajuste | Variação sobre a base |
+| --- | ---: | ---: | ---: | ---: |
+| Apartamento | 353.160 | 416.534 | 372.534 | +5,5% |
+| Lazer | 174.124 | 214.536 | 190.240 | +9,3% |
+
+O teste de decoração agora inclui as 394 folhas do apartamento e as 222 do lazer. A ferramenta de comparação ganhou a vista `vaso-verde` para inspecionar a folga junto à parede e ao guarda-corpo.
+
+## Revisão inicial no Codex Cloud (9a1cb9b)
 
 Base `6c7e57c`, branch `plantas-decoracao-59`. Linux x86-64, AMD EPYC 9V74, limite de quatro CPUs, Chromium 156.0.8078.79, WebGL2 via ANGLE e Mesa llvmpipe (LLVM 19.1.7).
 
@@ -47,7 +62,7 @@ Base `6c7e57c`, branch `plantas-decoracao-59`. Linux x86-64, AMD EPYC 9V74, limi
 - Movimento reduzido emulado pelo Chromium desativou a brisa. Medição isolada com `casa.bench(5, 1)` na câmera inicial em Média, 1920 × 1080, resultou em 1.158,55 ms por quadro. O teste em software não comprova a meta de 30 FPS no Apple M1.
 - A execução conjunta F1/F2/F3/F7/F8/F9 foi interrompida em F1 após cinco minutos. A geração geral de poses fixas atingiu o limite de três minutos. Só F7 foi concluído à parte. As imagens deste comparativo foram produzidas pela ferramenta específica da issue.
 
-## Comparativos
+## Comparativos iniciais (6c7e57c e 9a1cb9b)
 
 A coluna esquerda mostra a base e a direita mostra a opção B na mesma pose e horário.
 

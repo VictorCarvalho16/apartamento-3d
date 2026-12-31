@@ -137,6 +137,9 @@ export function leaf(b, p, az, el, len, wid, tint, seg = 8, droop = 1.1, subida 
   const mundo = (q) => b.stack.reduceRight((r, f) => f(r), q), raiz = mundo(p);
   const lateral = V.sub(mundo(V.add(p, [-Math.sin(az), 0, Math.cos(az)])), raiz);
   const luz = b.frente ? lateral[0] * b.frente[0] + lateral[2] * b.frente[1] : 0;
+  // A nervura central coincide com uma coluna. Só as lâminas longas
+  // precisam de mais linhas para acompanhar a curvatura até a ponta.
+  const linhas = len < .18 ? seg : Math.ceil(seg * 1.5);
   b.surface((u, v) => {
     const s = 2 * u - 1, lado = Math.abs(s), onda = Math.sin(fase + 13 * v + 2 * s);
     const perfil = Math.sin(Math.PI * v ** (fina ? .57 : lira ? 1.18 : .82));
@@ -148,15 +151,17 @@ export function leaf(b, p, az, el, len, wid, tint, seg = 8, droop = 1.1, subida 
     const y = w * lado * (.24 + .14 * onda - .31 * idade) + x * Math.sin(dobra);
     const d = r * Math.cos(elev) - y * Math.sin(elev), l = x * Math.cos(dobra);
     return V.add(p, [Math.cos(a) * d - Math.sin(a) * l, r * Math.sin(elev) + y * Math.cos(elev) + subida * smooth(0, .32, v), Math.sin(a) * d + Math.cos(a) * l]);
-  }, fina ? 4 : 8, seg * 2, M.leaf, tom, { uv01: true, eps: .01, molde });
+  }, fina ? 4 : 6, linhas, M.leaf, tom, { uv01: true, eps: .01, molde });
   const folha = b.patches.at(-1);
   // Encurta o conjunto em torno da inserção, sem achatar a ponta no vidro.
   if (b.comodo) {
     const { lo, hi } = b.comodo, { P } = folha;
+    // A brisa desloca menos de 5 mm. No vidro mantemos 25 mm de folga.
+    const folgaParede = .015;
     let k = 1;
     for (let i = 0; i < P.length; i += 3) for (const e of [0, 2]) {
       const d = P[i + e] - raiz[e], margem = d > 0 ? hi[e] - raiz[e] : raiz[e] - lo[e];
-      if (margem > .025 && d) k = Math.min(k, (margem - .025) / Math.abs(d));
+      if (margem > folgaParede && d) k = Math.min(k, (margem - folgaParede) / Math.abs(d));
     }
     for (const vidro of b.vidros ?? []) {
       const e = vidro.n, lado = 2 - e, delta = vidro.c - raiz[e];
@@ -185,7 +190,8 @@ const vasoDe = (b, r, h, forma, tint, mat, segs) => {
   b.lathe([[0.0005, 0.001], ...f.map(([x, y]) => [x * r, Math.max(0.001, y * h)])], segs, mat, tint, { crease: forma === 3 ? 0.9 : 1.1 });
   b.lathe([[f.at(-1)[0] * r + 0.002, h * 0.86], [0.0005, h * 0.88]], 16, M.soil, [0.05, 0.032, 0.02]);
   b.detalhe(d => {
-    for (let i = 0; i < 26; i++) {
+    const torroes = r < .1 ? 8 : 16;
+    for (let i = 0; i < torroes; i++) {
       const a = i * 2.4, raio = r * (.13 + .58 * d.rnd());
       const cor = i % 7 ? [.135, .071, .036] : [.39, .32, .23];
       d.sphere([raio * Math.cos(a), h * (.88 - .024 * raio / r), raio * Math.sin(a)], r * (.018 + .047 * d.rnd()), M.soil, cor, 6);
