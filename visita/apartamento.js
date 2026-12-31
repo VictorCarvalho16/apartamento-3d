@@ -1,3 +1,4 @@
+import { criarGaleria } from './galeria.js';
 // Aba do apartamento: o 3D ocupa tudo e a visita põe por cima só os cômodos, o resumo, a dica e o convite para o bairro.
 const DICA = 'visita-dica', novo = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto !== undefined) e.textContent = texto; return e; };
 
@@ -36,7 +37,11 @@ export function montar(el, ctx) {
   const dizer = novo('p'); convite.append(dizer, volta);
   const altura = () => (estado.andar === null ? null : ctx.alturaDoPiso(estado.andar)); // a paisagem acompanha o andar escolhido na aba do prédio
 
-  const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, cores, resumo, avisos); el.append(palco, topo);
+  const fotos = novo('button', 'ap-fotos', 'Galeria');
+  fotos.disabled = true;
+  const galeria = criarGaleria(ctx);
+  fotos.onclick = () => galeria.abrir(tour, aqui?.id);
+  const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, fotos, cores, resumo, avisos); el.append(palco, topo);
 
   // o 3D põe o zoom e o analógico abaixo do que a visita cobre em cada lado; o resumo aberto em tela estreita já desvia do zoom
   function medir() {
@@ -63,22 +68,47 @@ export function montar(el, ctx) {
   }
   // onde a pessoa está agora; sala e cozinha dividem o mesmo cômodo da planta, então vale a vista mais próxima
   function acompanhar() {
-    const casa = tour?.casa; if (!casa || casa.foto.ativa) return; const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.min(...[c, c.retrato].filter(Boolean).map(({ em }) => Math.hypot(em[0] - p[0], em[1] - p[2])));
+    const casa = tour?.casa; if (!casa || galeria.aberta || casa.foto.ativa) return; const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.min(...[c, c.retrato].filter(Boolean).map(({ em }) => Math.hypot(em[0] - p[0], em[1] - p[2])));
     const perto = imovel.comodos.filter((c) => c.comodo === zona).sort((a, b) => longe(a) - longe(b))[0]; if (perto) marcar(perto);
   }
   // o relógio para durante a troca: a câmera ainda está no cômodo antigo e o botão voltaria para trás
   // em pé a tela mostra menos dos lados: o cômodo pode ter outro enquadramento. Só vale ao abrir ou escolher; girar o aparelho não move a câmera
   const enquadre = (c) => (c.retrato && palco.clientHeight > palco.clientWidth ? c.retrato : c);
-  let pedidos = 0, viajando = false; async function visitar(c, comFoco) { const n = ++pedidos; viajando = true; await tour.irPara(enquadre(c)); if (n !== pedidos) return; viajando = false; if (!relogio) return; acompanhar(); if (comFoco) focar(); }
+  let pedidos = 0, viajando = false;
+  async function visitar(c, comFoco) {
+    const n = ++pedidos;
+    fotos.disabled = viajando = true;
+    await tour.irPara(enquadre(c));
+    if (n !== pedidos) return false;
+    fotos.disabled = viajando = false;
+    if (!relogio) return false;
+    acompanhar();
+    if (comFoco) focar();
+    return true;
+  }
 
   recados();
   return {
     abrir(alvo) {
       const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
       clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
-      if (pedido || primeira) visitar(pedido ?? imovel.comodos[0], primeira && document.activeElement === document.body);
+      if (pedido || primeira) {
+        const inicial = primeira && !pedido && ctx.compartilhada;
+        const destino = imovel.comodos.find(c => c.id === inicial?.vista);
+        visitar(pedido ?? destino ?? imovel.comodos[0], primeira && document.activeElement === document.body).then(chegou => {
+          if (inicial && chegou) {
+            const casa = tour.casa;
+            casa.target.time = casa.dados.momentos.findIndex(m => m.nome === inicial.hora);
+            if (casa.dados.momentos[casa.target.time].peso[2] === 1) {
+              for (const id of casa.dados.noite) casa.target[id] = 1;
+            }
+            casa.syncUI();
+            galeria.abrir(tour, inicial.vista);
+          }
+        });
+      }
       else if (document.activeElement?.matches('[data-aba]:not(:focus-visible)')) focar(); // voltou pela aba com o mouse: W A S D já valem
     },
-    fechar() { clearInterval(relogio); relogio = 0; tour?.pausar(true); },
+    fechar() { galeria.fechar(); clearInterval(relogio); relogio = 0; tour?.pausar(true); },
   };
 }

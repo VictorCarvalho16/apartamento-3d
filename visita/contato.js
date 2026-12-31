@@ -6,9 +6,10 @@ const minuscula = (t) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slic
 
 const chamar = (l) => (l.tipo === 'metro' && !/metr[ôo]|esta[çc][ãa]o/i.test(l.nome) ? `metrô ${l.nome}` : l.nome).replace(/\s+/g, ' '); // a estação costuma ter o nome do bairro
 
-export function redigir({ imovel, predio, bairro, estado, minutos }) {
+export function redigir({ imovel, predio, bairro, estado, minutos, foto }) {
   const achar = (lista, ids) => ids.map((id) => lista.find((x) => x.id === id)).filter(Boolean), areas = achar(predio.areas, estado.interesses), lugares = achar(bairro.lugares, estado.rotina);
   const t = [`Olá! Fiz a visita online do ${imovel.nome} (${imovel.endereco}) e gostaria de saber mais sobre o apartamento.`];
+  if (foto) t.push(`Quero saber mais sobre esta vista ilustrativa de ${foto.nome} (${foto.hora}).\n${foto.link}`);
   if (estado.andar !== null) t.push(`Prefiro um andar por volta do ${estado.andar}º.`);
   if (areas.length) t.push(`No prédio, o que mais me interessou foi: ${juntar(areas.map((a) => minuscula(a.nome)))}.`);
   if (lugares.length) t.push(`Pensando na minha rotina, olhei estas distâncias a pé: ${juntar(lugares.map((l) => `${chamar(l)} (cerca de ${minutos(l.metros)} min)`))}.`);

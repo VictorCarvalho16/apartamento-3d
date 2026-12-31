@@ -1,3 +1,4 @@
+import { capturarPNG } from '../src/fotografia.js';
 // Põe um imóvel 3D dentro da visita. É a página da raiz em um iframe da mesma origem: src/ não conhece a visita.
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,6 +24,44 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
   })();
 
   return {
+    // O modo de fotografia guarda câmera, zoom, exposição e luzes até sair.
+    async fotografarGaleria(signal, iniciar, receber) {
+      if (casa.foto.ativa) throw Error('Feche o modo Foto antes de abrir a galeria.');
+      const d = quadro.contentDocument;
+      const lista = d.getElementById('vistaFoto'), hora = d.getElementById('horaFoto');
+      const encerrar = () => casa.foto.sair();
+      signal.addEventListener('abort', encerrar, { once: true });
+      try {
+        await casa.foto.entrar();
+        signal.throwIfAborted();
+        if (!casa.foto.ativa || lista.length < 2) throw Error('Fotos indisponíveis neste imóvel.');
+        d.getElementById('quadroFoto').click();
+        hora.dispatchEvent(new Event('change'));
+        const vistas = Array.from(lista.options).slice(1).map(o => ({ id: o.value, nome: o.text }));
+        const proxima = iniciar(vistas, casa.dados.momentos[casa.target.time].nome);
+        for (let i = 0; i < vistas.length; i++) {
+          const vista = proxima();
+          lista.value = vista.id;
+          lista.dispatchEvent(new Event('change'));
+          const fim = performance.now() + 12000;
+          let estavel = 0;
+          while (estavel < 4) {
+            await new Promise(requestAnimationFrame);
+            signal.throwIfAborted();
+            if (performance.now() > fim) throw Error('A luz demorou a carregar. Reabra a galeria.');
+            const { R, loader, cur, target } = casa;
+            estavel = (!loader || loader.ready(R.need)) && cur.mode[target.time] === 1 &&
+              R.need.every(z => R.light[z].k === 1) ? estavel + 1 : 0;
+          }
+          const imagem = await capturarPNG(casa.R, casa.st, casa.cam, 1600, 900);
+          signal.throwIfAborted();
+          receber(vista, imagem);
+        }
+      } finally {
+        signal.removeEventListener('abort', encerrar);
+        if (!signal.aborted) { encerrar(); this.pausar(true); }
+      }
+    },
     pronto, get casa() { return casa; },
     async irPara(vista) { const n = ++vez; if (!await pronto) return; veu.textContent = ''; veu.classList.remove('fora'); await espera(200); if (n === vez && !fechado) { casa.foto.sair(); mirar(vista); await espera(120); } if (n === vez) veu.classList.add('fora'); },
     focar() { quadro.contentWindow?.focus(); quadro.contentDocument?.querySelector('#c')?.focus(); }, // W A S D só chegam ao 3D com o foco nele

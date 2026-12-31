@@ -1,0 +1,26 @@
+node tools/testar-links.mjs
+Links válidos, incompletos e antigos conferidos em todas as vistas e horários.
+node tools/conferir-galeria.mjs
+Apple M1 Chrome/159.0.8154.113 Baixa, 1280×800 e 375×812
+?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=nogueira
+Câmera restaurada
+Prévia conferida
+Sala padrão ?imovel=apartamento&vista=quarto
+Sala padrão ?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=removida
+Sala padrão ?imovel=apartamento
+Galeria conferida sem erros.
+node tools/conferir-visita.mjs
+passou  V4 Dados do bairro (224 provas)
+passou  V10 Sem regressão (9 provas)
+passou  V2 Apartamento (11 provas)
+passou  V8 Desempenho (5 provas)
+passou  V5 Bairro (275 provas)
+passou  V3 Prédio (70 provas)
+passou  V6 Contato (25 provas)
+passou  V14 Cores (35 provas)
+passou  V9 Honestidade (3 provas)
+passou  V7 Celular (24 provas)
+passou  V13 Chegada (20 provas)
+passou  V1 Abre (7 provas)
+
+12 de 12 metas automáticas passaram. V11 e V12 dependem de olhar e usar.

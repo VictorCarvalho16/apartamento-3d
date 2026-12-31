@@ -109,3 +109,15 @@ A paisagem sobe e desce com o andar marcado em Prédio: do 1º se veem troncos e
 ### Visual
 
 Cores e medidas são variáveis em `visita.css`. A paleta vem do apartamento: verde da cozinha, terracota da poltrona, madeira do piso. Fonte do sistema, frases em caixa normal, sem emoji. `.dividido` tem um `.palco` (o que se explora) e uma `.lateral` (o que se lê); no celular um fica sobre o outro. Animação some com `prefers-reduced-motion`.
+
+### Galeria e links de vista
+
+O botão Galeria usa as vistas de `plantas/fotografias/vistas.json`. O tour renderiza primeiro a foto escolhida, depois as demais. A proporção fica em 16:9 para conservar a composição entre telas. Em retrato, amplie e arraste para ver as laterais. Voltar ao 3D restaura a câmera anterior, mesmo que a geração ainda esteja em andamento.
+
+O link contém `imovel`, `vista`, `andar` (número ou `padrao`), `hora` (nome do momento da planta) e, para cada escolha, `opcao.<grupo>`. Opções ausentes usam o acabamento original. A visita ignora o conjunto inteiro se algum identificador obrigatório faltar, estiver repetido ou não existir mais. Links antigos sem vista mantêm a navegação por aba. O texto editável, os interesses no prédio e a rotina no bairro ficam fora do link.
+
+- [Quarto no sétimo andar, ao entardecer, com piso nogueira](../visita/?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=nogueira#apartamento)
+- [Opção removida](../visita/?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=removida#apartamento)
+- [Link incompleto](../visita/?imovel=apartamento&vista=quarto)
+
+Para verificar, execute `node tools/testar-links.mjs`, `node tools/conferir-galeria.mjs` e `node tools/conferir-visita.mjs` na raiz. A prova da galeria usa Chrome em qualidade Baixa, simula a cópia, limpa o armazenamento do perfil temporário e grava capturas em `evidencias-71/`. Nenhuma mensagem é enviada.
