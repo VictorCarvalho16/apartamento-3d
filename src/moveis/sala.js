@@ -122,6 +122,14 @@ const rack = peca('Rack suspenso', 'Sala', {
     for (const [q0, q1] of [[a0 + 0.022, -v - 0.022], [v + 0.022, a1 - 0.022]]) {
       const n = p.portas === 'ripadas' ? Math.round((q1 - q0) / 0.0391) : 1, s = (q1 - q0) / n; // uma ripa a cada 4 cm, mais ou menos
       for (let i = 0; i < n; i++) b.box([q0 + i * s + 0.002, ya + 0.004, z - 0.02], [q0 + (i + 1) * s - 0.002, yb - 0.004, z - 0.002], M.wood, V.mul(W, 1.05 + 0.25 * b.rnd()), { r: 0.005, k: 1, grain: n > 1 ? 1 : 0, dens: 40, skip: '-z' });
+      b.detalhe(d => {
+        // Contraface de 12 mm atrás das ripas, sem fechar as juntas do perímetro.
+        if (n > 1) d.box([q0 + .004, ya + .005, z - .032], [q1 - .004, yb - .005, z - .020], M.wood, V.mul(W, .36), { grain: 1 });
+        // Pega dobrada sobre a borda superior, junto ao nicho central.
+        const x = q0 < 0 ? q1 - .124 : q0 + .024;
+        d.box([x, yb - .004, z - .016], [x + .1, yb - .002, z + .004], M.escovado, C.brass, { r: .0008, k: 1 });
+        d.box([x, yb - .013, z + .002], [x + .1, yb - .003, z + .004], M.escovado, C.brass, { r: .0008, k: 1 });
+      });
     }
   },
 });
@@ -145,7 +153,15 @@ const esferas = peca('Esferas de madeira', 'Sala', {
   apoio: 'mesa', campos: { raio: medida('Raio da maior', 0.045, 0.03, 0.07), quantidade: numero('Quantidade', 3, 1, 4, true), madeira1: cor('Madeira 1', 'walnut'), madeira2: cor('Madeira 2', 'lightOak') },
   monta(b, p) {
     const k = p.raio / 0.045, m = (p.quantidade - 1) / 2;
-    for (let i = 0; i < p.quantidade; i++) { const r = (0.045 - i * 0.008) * k; b.sphere([(i - m) * 0.075 * k, r, (i - m) * 0.02 * k], r, M.wood, i % 2 ? p.madeira2 : p.madeira1, 18); }
+    // Pequenos anéis de apoio impedem que as esferas rolem. A distância
+    // entre centros considera os dois raios, inclusive no par maior.
+    for (let i = 0; i < p.quantidade; i++) {
+      const r = (.045 - i * .008) * k, x = (i - m) * .078 * k, z = [0, .038, -.019, .014][i] * k;
+      b.sphere([x, r, z], r, M.wood, i % 2 ? p.madeira2 : p.madeira1, 18);
+      b.detalhe(d => d.with(T.move(x, 0, z), () => {
+        d.lathe([[r * .38, 0], [r * .38, r * .06], [r * .33, r * .06], [r * .33, 0]], 20, M.metal, C.brass);
+      }));
+    }
   },
 });
 

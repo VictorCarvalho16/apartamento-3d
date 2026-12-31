@@ -63,11 +63,30 @@ export const temVeio = (mat) => MATS[mat]?.layer === LAYER.GRAIN;
 
 export const corByte = (v) => Math.round(Math.sqrt(Math.min(1, v)) * 255); // como a cor vai no vértice
 
+function medidas(P, nu, nv, dens) {
+  const d = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+  const w = nu + 1, midV = nv >> 1, midU = nu >> 1;
+  // usa a linha/coluna mais longa entre 3 amostras para lidar com polos
+  let su, lu = -1, sv, lv = -1;
+  for (const j of [0, midV, nv]) { const [s, l] = cumulative(nu, (a, b) => d(j * w + a, j * w + b)); if (l > lu) { su = s; lu = l; } }
+  for (const i of [0, midU, nu]) { const [s, l] = cumulative(nv, (a, b) => d(a * w + i, b * w + i)); if (l > lv) { sv = s; lv = l; } }
+  const q = (l) => Math.max(2, Math.ceil(Math.round(l * dens * 100) / 100) + 1);
+  return { su, sv, lu, lv, w: q(lu), h: q(lv) };
+}
+
 export class Builder {
   constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; this.group = 0; this.part = -1; this.camadas = []; }
   rnd() { return hash(this.seed++); }
   marca(k = 0) { return hash(Math.imul(this.seed, 7919) ^ Math.imul(this.patches.length, 104729) ^ k); } // sorteio de textura: não mexe na sequência de rnd()
   with(fns, body) { const k = Array.isArray(fns) ? fns : [fns]; this.stack.push(...k); body(); this.stack.length -= k.length; }
+
+  // Relevos menores que a malha de iluminação compartilham a amostra do apoio.
+  // O construtor separado também isola a sequência de sorteios das peças.
+  detalhe(montar, apoio = this.patches.at(-1)) {
+    const d = Object.assign(new Builder(this.density), { stack: this.stack.slice(), part: this.part, zone: this.zone, group: this.group, seed: this.seed });
+    montar(d);
+    (apoio.detalhes ??= []).push(...d.patches);
+  }
 
   // P/N/UV: grade (nu+1)x(nv+1) em emit. fns da pilha: a última empilhada é aplicada primeiro.
   _mover(P, N) { // leva pontos e normais para onde a pilha manda
@@ -100,14 +119,8 @@ export class Builder {
 
   emit(nu, nv, P, N, UV, mat, tint, dens = this.density) {
     this._mover(P, N);
-    const d = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
-    const w = nu + 1, midV = nv >> 1, midU = nu >> 1;
-    // usa a linha/coluna mais longa entre 3 amostras para lidar com polos
-    let su, lu = -1, sv, lv = -1;
-    for (const j of [0, midV, nv]) { const [s, l] = cumulative(nu, (a, b) => d(j * w + a, j * w + b)); if (l > lu) { su = s; lu = l; } }
-    for (const i of [0, midU, nu]) { const [s, l] = cumulative(nv, (a, b) => d(a * w + i, b * w + i)); if (l > lv) { sv = s; lv = l; } }
-    const q = (l) => Math.max(2, Math.ceil(Math.round(l * dens * 100) / 100) + 1);
-    this.patches.push({ nu, nv, P, N, UV, su, sv, w: q(lu), h: q(lv), lu, lv, mat, tint, zone: this.zone, group: this.group, part: this.part });
+    const { su, sv, lu, lv, w, h } = medidas(P, nu, nv, dens);
+    this.patches.push({ nu, nv, P, N, UV, su, sv, w, h, lu, lv, mat, tint, zone: this.zone, group: this.group, part: this.part });
   }
 
   quad(o, eu, ev, mat, tint, { nu = 1, nv = 1, uv01 = false, uv0 = [0, 0], dens } = {}) {
@@ -156,8 +169,18 @@ export class Builder {
     }
   }
 
+  // Mede a grade de referência do atlas antes das dobras e subdivisões.
+  molde(fn, nu, nv, dens = this.density) {
+    const P = new Float32Array((nu + 1) * (nv + 1) * 3);
+    for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) {
+      const ponto = Array.from(Float32Array.from(fn(i / nu, j / nv)));
+      P.set(this.stack.reduceRight((p, f) => f(p), ponto), k * 3);
+    }
+    return medidas(P, nu, nv, dens);
+  }
+
   // Superfície paramétrica fn(u,v)->[x,y,z], u,v em [0,1].
-  surface(fn, nu, nv, mat, tint, { uv, uv01 = false, dens, flip = false, eps = 1e-3 } = {}) {
+  surface(fn, nu, nv, mat, tint, { uv, uv01 = false, dens, molde, flip = false, eps = 1e-3 } = {}) {
     const n = (nu + 1) * (nv + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2);
     for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) {
       const s = i / nu, t = j / nv, cl = (x) => Math.min(1, Math.max(0, x));
@@ -176,6 +199,7 @@ export class Builder {
       UV.set(uv ? uv(s, t) : uv01 ? [s, t] : [s * lu, t * lv], k * 2);
     }
     this.emit(nu, nv, P, N, UV, mat, tint, dens);
+    if (molde) Object.assign(this.patches.at(-1), { w: molde.w, h: molde.h });
   }
 
   // Sólido de revolução em torno de Y. profile: [[raio, y], ...] de baixo para cima (lado externo).
@@ -268,14 +292,18 @@ export class Builder {
     }
     while (zone < zones) close();
     const atlasH = Math.ceil(bands[zones - 1] / 16) * 16;
+    const desenho = patches.slice();
+    for (const p of patches) if (p.detalhes) {
+      for (const d of p.detalhes) desenho.push({ ...d, x: p.x + (p.w - 1) / 2, y: p.y + (p.h - 1) / 2, w: 1, h: 1, compartilhado: true });
+    }
     let nv = 0, ni = 0;
-    for (const p of patches) { p.n = p.P.length / 3; nv += p.n; ni += p.tri ? p.tri.length : p.nu * p.nv * 6; }
+    for (const p of desenho) { p.n = p.P.length / 3; nv += p.n; ni += p.tri ? p.tri.length : p.nu * p.nv * 6; }
     const STRIDE = 40, buf = new ArrayBuffer(nv * STRIDE), f = new Float32Array(buf), b = new Uint8Array(buf), idx = new Uint32Array(ni);
     let v0 = 0, k = 0, hashv = 2166136261;
     // passes[zona] = [faces simples, tecidos e folhas], cada um [início, quantidade]
     const passes = Array.from({ length: zones }, (_, z) => [0, 1].map((two) => {
       const start = k;
-      for (const p of patches) {
+      for (const p of desenho) {
         if (p.zone !== z || !!matList[p.mat].two !== !!two) continue;
         p.v0 = v0; p.i0 = k;
         const w = p.nu + 1; let base = 1e9; for (let q = 1; q < p.P.length; q += 3) base = Math.min(base, p.P[q]);
@@ -309,7 +337,8 @@ export class Builder {
         }
         }
         v0 += p.n;
-        for (const n of [p.x, p.y, p.w, p.h, matList[p.mat].baseLuz ?? p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
+        // A assinatura descreve somente os retângulos alocados no atlas.
+        if (!p.compartilhado) for (const n of [p.x, p.y, p.w, p.h, matList[p.mat].baseLuz ?? p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
       }
       return [start, k - start];
     }));

@@ -11,8 +11,15 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.1;
 // ---------------------------------------------------------------- programa principal
 export const MAIN_VS = `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec2 aLM;layout(location=3) in vec3 aN;layout(location=4) in uvec2 aM;layout(location=5) in vec4 aT; // aM: material e circuito de luz; aT: cor e altura relativa
-uniform mat4 uVP;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
-void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=vec4(aT.rgb*aT.rgb,aT.a);vM=int(aM.x);vG=int(aM.y);gl_Position=uVP*vec4(aP,1);}`;
+uniform mat4 uVP;uniform float uBrisa;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
+void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=vec4(aT.rgb*aT.rgb,aT.a);vM=int(aM.x);vG=int(aM.y);gl_Position=uVP*vec4(aP,1);
+ if(vM==${M.leaf} && uBrisa>0.){
+  float fase=dot(aP,vec3(3.,4.,2.))+aT.g*9.;
+  float onda=sin(uBrisa*1.72+fase)+.32*sin(3.9*uBrisa+fase*1.7);
+  vP+=vec3(.003,.001,.002)*onda*aUV.y*aUV.y;
+  gl_Position=uVP*vec4(vP,1);
+ }
+}`;
 
 const ENV = `
 uniform samplerCube uEnv;uniform vec3 uEye,uB0,uB1,uPR; // caixa e sonda do cômodo
@@ -180,6 +187,17 @@ void main(){
  vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);
  ${casa.camadas.length ? `bool modelo=sp==${SP.MODELO};vec3 rel=vec3(.5);if(modelo){vec3 k=vec3(vUV,float(vG));rel=textureGrad(uModRel,k,dx,dy).xyz;ta=vec4(textureGrad(uModCor,k,dx,dy).rgb,rel.z);}` : ''}
  vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
+ float transmissao=.39;
+ if(vM==${M.leaf}){
+  float idade=fract(dot(tint,vec3(31.,27.,17.)));
+  float x=abs(vUV.x*2.-1.);
+  float pinta=vn(vUV*vec2(17.,37.)+idade*83.);
+  float seca=smoothstep(.71,.98,idade)*smoothstep(.82,1.,vUV.y+.09*pinta);
+  seca+=smoothstep(.86,.98,pinta)*smoothstep(.62,1.,x)*idade;
+  alb=mix(alb,vec3(.27,.119,.029),clamp(seca,0.,1.));
+  rough=clamp(rough+.12+.12*idade+.1*seca,.42,.83);
+  transmissao*=mix(1.24,.76,idade)*(1.-.4*(1.-smoothstep(0.,.06,x)));
+ }
  if(sp==${SP.TILE}){alb=mix(alb,mix(vec3(.42,.41,.39),tint,.35)*.8,gap);rough=mix(max(rough,min(max(abs(gN.x),abs(gN.y))*2.2,.5)),.9,gap);}
  // A bainha é tecida rente, com um pesponto e duas nervuras antes da felpa.
  // Todas as larguras estão em metros. Filtrar os pontos quando ficam subpixel.
@@ -373,7 +391,7 @@ void main(){
   }
  }
  if(sv>0.&&dot(Ng,SD)<=0.){ // só material fino chega aqui: o que atravessa sai com a cor dele, e sem brilho direto
-  vec3 filtro=mix(vec3(1),alb/max(max(alb.r,max(alb.g,alb.b)),1e-3),.5);L+=uSunC*sv*.39*filtro/3.14159;sv=0.;} // .39 = .28/.72, a mesma proporção do bake
+  vec3 filtro=mix(vec3(1),alb/max(max(alb.r,max(alb.g,alb.b)),1e-3),.5);L+=uSunC*sv*transmissao*filtro/3.14159;sv=0.;} // .39 = .28/.72, a mesma proporção do bake
  if(sv>0.){float r=clamp(snl/max(dot(Ng,SD),.08),.3,1.7);sunL=uSunC*sv*r;L+=sunL/3.14159;}
  if(uGravarDifusa){oC=vec4(alb*L*(1.-metal),1.);return;}
  vec3 F0=mix(vec3(.04),alb,metal)+.04*dk;vec3 R=reflect(-V,N);R=mix(R,N,rough*rough*.5);
@@ -386,7 +404,7 @@ void main(){
  }
  // A sonda distante não capta a iluminação de perto sob os armários.
  // A luz local entra na parcela larga do reflexo, tingida pelo metal em FE.
- if(inox||vM==${M.metal}||vM==${M.cromo}){
+ if(inox||vM==${M.metal}||vM==${M.escovado}||vM==${M.cromo}){
   // A projeção na caixa do cômodo comprime o reflexo junto à parede.
   // Recupera parte da variação angular da sonda, em especial nas curvas.
   vec3 angular=textureLod(uEnv,R,rough*4.).rgb*sqrt(occ);

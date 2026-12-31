@@ -1,5 +1,6 @@
 // Cozinha: geladeira, bancada em módulos com armários, lava e seca e objetos de bancada.
 import { T, V, lerp } from '../geometry.js';
+import { arejador, baseTorneira, basesPuxador, fitaBorda, parafuso } from '../ferragens.js';
 import { M } from '../materials.js';
 import { C } from '../parts.js';
 import { peca, medida, numero, cor, liga, opcao, material, lista, interno } from './campos.js';
@@ -63,7 +64,10 @@ function trechos(p, { mods, z0, z1 }) {
   return { list, soltos: [p.painelInicio && mods[0]?.tipo === 'vao' ? z0 : null, p.painelFim && mods.at(-1)?.tipo === 'vao' ? z1 - SOBRA : null].filter((v) => v !== null) };
 }
 function puxador(b, x, y, z0, z1, tint) {
-  b.box([x + 0.018, y - 0.005, z0], [x + 0.028, y + 0.005, z1], M.metal, tint, { r: 0.004, k: 2 }); for (const z of [z0 + 0.015, z1 - 0.015]) b.box([x - 0.001, y - 0.004, z - 0.004], [x + 0.02, y + 0.004, z + 0.004], M.metal, tint);
+  b.box([x + 0.018, y - 0.005, z0], [x + 0.028, y + 0.005, z1], M.escovado, tint, { r: 0.004, k: 2 });
+  const apoios = [z0 + .015, z1 - .015];
+  b.detalhe(d => basesPuxador(d, x, y, apoios, tint), b.patches.at(-5));
+  for (const z of apoios) b.box([x - 0.001, y - 0.004, z - 0.004], [x + 0.02, y + 0.004, z + 0.004], M.metal, tint);
 }
 function forno(b, a, c, xf, xd, y1) {
   const m = (a + c) / 2, q = a + 0.0015, r = c - 0.0015, yb = y1 - 0.173;
@@ -120,10 +124,27 @@ function cuba(b, s, ty, metais) {
     disco([[.045, 0], [.043, .002], [.034, .002], [.031, -.003], [.0001, -.003]], M.metal, INOX);
     disco([[.032, -.001], [.0001, -.001]], M.matte, C.black);
     disco([[.026, -.0008], [.026, .0005], [.023, .001], [.0001, .001]], M.inoxSemipolido, INOX);
+    // Cesto com nervuras radiais assentadas no disco da válvula.
+    b.detalhe(d => {
+      for (let i = 0; i < 16; i++) d.with(T.rotY(i * Math.PI / 8), () =>
+        d.box([.008 * escala, 0, -.0013 * escala], [.027 * escala, .002, .0013 * escala], M.escovado, INOX, { r: .0006, k: 1 }));
+      parafuso(d, [0, .001, 0], .005 * escala);
+    });
   });
   b.with(T.move(0.08, ty, zc), () => {
     b.lathe([[0.026, 0], [0.024, 0.02], [0.014, 0.024], [0.013, 0.2]], 20, M.metal, metais);
+    b.detalhe(d => {
+      baseTorneira(d, M.escovado, metais);
+      d.lathe([[.014, .056], [.016, .059], [.016, .109], [.014, .112]], 24, M.escovado, metais);
+      d.lathe([[.0133, .18], [.015, .181], [.015, .194], [.013, .196]], 24, M.escovado, metais);
+      d.lathe([[.0151, .19], [.0151, .192]], 24, M.borracha, C.black);
+      d.with([T.move(0, .092, .012), T.rotX(Math.PI / 2)], () => {
+        d.lathe([[.013, -.004], [.013, .01], [.011, .013], [.006, .014]], 20, M.escovado, metais);
+        d.lathe([[.0131, .007], [.0131, .008]], 20, M.borracha, C.black);
+      });
+    });
     b.tube([...arco(16, (t) => { const a = Math.PI * (1 - t * 1.06); return [0.095 + 0.095 * Math.cos(a), 0.2 + 0.13 * Math.sin(a), 0]; }), [0.19, 0.15, 0]], 0.012, 12, M.metal, metais, { caps: true });
+    b.detalhe(d => arejador(d, [.19, .147, 0], M.escovado, metais));
     b.tube([[0, 0.09, 0], [0.005, 0.1, 0.05], [0.01, 0.125, 0.075]], 0.0065, 8, M.metal, metais, { caps: true });
   });
 }
@@ -166,7 +187,11 @@ const bancada = peca('Bancada da cozinha', 'Cozinha', {
     }
     soltos.forEach(painel);
     // frentes e puxadores
-    const front = (a, c, ya, yb) => b.box([xf, ya + 0.0015, a + 0.0015], [xd, yb - 0.0015, c - 0.0015], M.paint, p.armario, { ...PLACA, dens: 70 });
+    const front = (a, c, ya, yb) => {
+      const y0 = ya + .0015, y1 = yb - .0015, z0 = a + .0015, z1 = c - .0015;
+      b.box([xf, y0, z0], [xd, y1, z1], M.paint, p.armario, { ...PLACA, dens: 70 });
+      b.detalhe(d => fitaBorda(d, xd, y0, y1, z0, z1, M.paint, p.armario), b.patches.at(-5));
+    };
     for (const m of mods) if (m.tipo === 'gavetas') {
       const n = Math.min(5, Math.max(1, Math.round(m.gavetas ?? 3))), h = cm((y1 - y0 + (n > 2 ? 0.08 : 0)) / n), zc = (m.a + m.c) / 2, e = 0.15 * m.largura; // com três ou mais, a de cima é a mais baixa (talheres)
       for (let i = 0; i < n; i++) { const yb = i === n - 1 ? y1 : y0 + h * (i + 1); front(m.a, m.c, y0 + h * i, yb); puxador(b, xd, yb - 0.035, zc - e, zc + e, p.puxador); }
@@ -182,7 +207,27 @@ const bancada = peca('Bancada da cozinha', 'Cozinha', {
     const top = (xa, xb, za, zb) => b.quad([xa, ty, za], [0, 0, zb - za], [xb - xa, 0, 0], p.pedra, p.tampo, { uv0: [za + p.veio[0], xa + p.veio[1]], dens: 90 });
     for (let i = 0; i <= pias.length; i++) top(0, tx, i ? pias[i - 1].z1 : z0, pias[i]?.z0 ?? z1);
     for (const s of pias) { top(0, s.x0, s.z0, s.z1); top(s.x1, tx, s.z0, s.z1); }
-    b.quad([tx, y1, z1], [0, 0, z0 - z1], [0, ty - y1, 0], p.pedra, p.tampo, { uv0: [0, 0.7] }); b.quad([xd - 0.03, y1, z0], [0.055, 0, 0], [0, 0, z1 - z0], p.pedra, p.tampo);
+    // Testeira polida com dois chanfros de 2 mm. As duas bordas
+    // encontram os planos do tampo e a UV segue a altura da pedra.
+    const perfil = [[0, y1], [.002, y1 + .002], [.002, y1 + .0022],
+      [.002, ty - .0022], [.002, ty - .002], [0, ty]];
+    const ponto = (u, v) => [tx, lerp(y1, ty, v), lerp(z1, z0, u)];
+    const faixa = v => {
+      const t = (perfil.length - 1) * v, i = Math.min(perfil.length - 2, Math.floor(t));
+      return perfil[i].map((a, j) => lerp(a, perfil[i + 1][j], t - i));
+    };
+    b.surface((u, v) => {
+      const [dx, y] = faixa(v);
+      return [tx + dx, y, lerp(z1, z0, u)];
+    }, 1, perfil.length - 1, p.pedra, p.tampo, { molde: b.molde(ponto, 1, 1), uv: (u, v) => [u * (z1 - z0), .7 + faixa(v)[1] - y1] });
+    // Fecha as duas extremidades do ressalto com trapézios.
+    b.detalhe(d => {
+      for (const z of [z0, z1]) d.surface((u, v) => {
+        const dx = .002 * u;
+        return [tx + dx, lerp(y1 + dx, ty - dx, v), z];
+      }, 1, 1, p.pedra, p.tampo, { flip: z === z0 });
+    });
+    b.quad([xd - 0.03, y1, z0], [0.055, 0, 0], [0, 0, z1 - z0], p.pedra, p.tampo);
     if (p.painelInicio) b.quad([tx, y1, z0], [-tx, 0, 0], [0, ty - y1, 0], p.pedra, p.tampo, { uv0: [0, 0.7] }); if (p.painelFim) b.quad([0, y1, z1], [tx, 0, 0], [0, ty - y1, 0], p.pedra, p.tampo, { uv0: [0, 0.7] });
     for (const m of mods) if (m.tipo === 'vao' && m.aberto) b.quad([0, y1, m.a], [xd - 0.03, 0, 0], [0, 0, m.largura], p.pedra, p.tampo); // sem máquina, o fundo do tampo aparece
     for (const s of pias) cuba(b, s, ty, p.metais);
@@ -194,7 +239,18 @@ const bancada = peca('Bancada da cozinha', 'Cozinha', {
       const portasCima = []; let z = z0; // sobre a coifa vai uma porta só; o resto é dividido em portas iguais e a última fica com a sobra
       const divide = (c) => { if (c - z < 0.02) return; const n = Math.max(1, Math.round((c - z) / p.portaCima)); for (let i = 1; i <= n; i++) { const q = i === n ? c : z + p.portaCima; portasCima.push([z, q, yb - 0.015]); z = q; } };
       for (const m of coifas) { divide(m.a); portasCima.push([m.a, m.c, yb + 0.12]); z = m.c; } divide(z1);
-      for (const [a, c, y] of portasCima) b.box([ux, y, a + 0.0015], [ud, yt - 0.002, c - 0.0015], p.acabamentoCima, V.mul(p.madeira, 0.94 + 0.12 * b.rnd()), { ...PLACA, grain: 1, dens: 60 });
+      for (const [a, c, y] of portasCima) {
+        const cor = V.mul(p.madeira, .94 + .12 * b.rnd());
+        b.box([ux, y, a + .0015], [ud, yt - .002, c - .0015], p.acabamentoCima, cor, { ...PLACA, grain: 1, dens: 60 });
+        b.detalhe(d => {
+          fitaBorda(d, ud, y, yt - .002, a + .0015, c - .0015, p.acabamentoCima, cor);
+          // Perfil de pega sob a aba inferior, com retorno para os dedos.
+          if (y < yb) {
+            d.box([ux - .002, y - .001, a + .005], [ud - .003, y + .001, c - .005], M.escovado, p.puxador, { r: .0008, k: 1 });
+            d.box([ux - .002, y, a + .005], [ux, y + .012, c - .005], M.escovado, p.puxador, { r: .0008, k: 1 });
+          }
+        }, b.patches.at(-5));
+      }
     }
     for (const m of coifas) {
       if (p.cima) { b.box([ux - 0.01, yb - 0.015, m.a + 0.003], [ud + 0.015, yb + 0.117, m.c - 0.003], M.inox, INOX, PLACA); b.box([0.1, yb - 0.006, m.a + 0.04], [ud - 0.07, yb, m.c - 0.04], M.matte, [0.12, 0.12, 0.12], { skip: '+y' }); continue; }

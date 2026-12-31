@@ -70,6 +70,11 @@ vec2 cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float d=9.,id=0.;for(int y
 vec3 mat(vec2 u,out float h,out float r){
  h=0.;r=1.;vec3 c=vec3(1);
  if(uL==${LAYER.PLAIN}){h=.25*fb(u,vec2(48),4);r=1.+.12*fb(u,vec2(6),4);c*=1.+.02*fb(u,vec2(8),4);}
+ // Grava os sulcos no mapa de normais uma vez, junto com a rugosidade.
+ else if(uL==${LAYER.ESCOVADO}){
+  float riscos=fb(u,vec2(5.,128.),3), manchas=fb(u,vec2(9.,12.),3);
+  h=.62*riscos+.08*manchas;r=1.+.24*riscos+.15*manchas;c*=1.+.055*riscos;
+ }
  else if(uL==${LAYER.PLASTER}||uL==${LAYER.COURO})h=.9*smoothstep(-.35,.5,fb(u,vec2(70),3)); // rolo de pintura: só grão fino, porque variação larga parece sujeira
  else if(uL==${LAYER.GRAIN}){
   float w=fb(u,vec2(1,4),2),w2=fb(u,vec2(3,14),3);
@@ -90,8 +95,15 @@ vec3 mat(vec2 u,out float h,out float r){
  else if(uL==${LAYER.UPHOL}){float n=84.;vec2 p=u*n+.35*vec2(pn(u*vec2(12,60),vec2(12,60)),pn(u*vec2(60,12),vec2(60,12)));vec2 i=mod(floor(p),n),f=fract(p)-.5;float ch=mod(i.x+i.y,2.);
   float t=mix(cos(f.x*PI)*(.55+.45*cos(f.y*PI)),cos(f.y*PI)*(.55+.45*cos(f.x*PI)),ch);float id=mix(hs(vec2(i.x,floor(i.y/3.))),hs(vec2(floor(i.x/3.)+300.,i.y)),ch);
   h=1.6*t+.4*fb(u,vec2(140),2);c*=(.62+.42*t)*(.78+.44*id);}
- else if(uL==${LAYER.LEAF}){float x=abs(u.x-.5)*2.;float mid=1.-smoothstep(0.,.06,x);float v=fract(u.y*9.-x*1.7);float ve=smoothstep(.09,0.,min(v,1.-v))*(1.-x);
-  float n=fb(u,vec2(6),4);h=9.*mid*-1.-3.*ve+2.*n;c=mix(vec3(1.),vec3(1.9,1.7,1.5),clamp(mid*.8+ve*.35,0.,1.));c*=1.+.35*n;c*=mix(1.,.8,x*x);r=1.+.3*n;}
+ else if(uL==${LAYER.LEAF}){
+  float x=abs(u.x-.5)*2., n=fb(u,vec2(5.,11.),4);
+  float mid=1.-smoothstep(.0,.036*(1.-.68*u.y),x);
+  float linha=u.y*8.6-1.18*x-.54*x*x+.15*n+.18*step(.5,u.x);
+  float veia=(1.-smoothstep(.0,.064,abs(fract(linha+.5)-.5)))*(1.-x*x);
+  float rede=fb(u,vec2(41.,73.),3);
+  h=-5.*mid-1.6*veia+1.5*n+.42*rede;
+  c=vec3(.91,.97,.83)+vec3(.78,.54,.29)*(mid+.42*veia);
+  c*=(1.+.46*n+.18*rede)*(1.-.18*x*x);r=1.+.27*n+.14*rede-.11*mid;}
  else if(uL==${LAYER.STONE}){ // mármore: veios diagonais que afinam e somem
   float w1=fb(u,vec2(2),5),w2=fb(u+.43,vec2(4),5),cl=fb(u+.2,vec2(3),4);
   float a=abs(sin(PI*(u.x+2.*u.y+1.15*w1+.3*w2))),b2=abs(sin(PI*(3.*u.x+2.*u.y+1.5*w2+.7*w1)));
