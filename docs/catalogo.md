@@ -92,7 +92,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.18 × 0.25 ×
 
 ### Fileira de livros (`fileira-livros`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.40 × 0.21 × 0.25 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.40 × 0.21 × 0.26 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -228,7 +228,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.20 × 0.15 ×
 
 ### Folhagem (`folhagem`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.39 × 0.37 × 0.20 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.38 × 0.34 × 0.19 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -240,7 +240,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.39 × 0.37 ×
 
 ### Vaso com planta (`vaso-planta`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.28 × 0.28 × 0.17 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.28 × 0.29 × 0.19 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -256,7 +256,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.28 × 0.28 ×
 
 ### Jiboia (`jiboia`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.27 × 0.30 × 0.51 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.25 × 0.29 × 0.50 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -265,7 +265,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.27 × 0.30 ×
 
 ### Planta alta (`planta-alta`)
 
-Apoio: chão; posição: centro; tamanho padrão: 0.49 × 0.49 × 1.58 m.
+Apoio: chão; posição: centro; tamanho padrão: 0.50 × 0.50 × 1.58 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -568,7 +568,7 @@ Apoio: chão; posição: meio da borda de trás; tamanho padrão: 0.76 × 0.31 �
 
 ### Esferas de madeira (`esferas`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.22 × 0.11 × 0.09 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.23 × 0.12 × 0.09 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -967,7 +967,7 @@ Apoio: chão; posição: centro; tamanho padrão: 0.40 × 0.40 × 0.45 m; apoia 
 
 ### Xícara (`xicara`)
 
-Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.07 × 0.07 × 0.07 m.
+Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.13 × 0.12 × 0.08 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -1158,4 +1158,4 @@ Nomes aceitos em qualquer ajuste de cor. Também vale `[r, g, b]` de 0 a 1, em e
 
 ## Materiais
 
-`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`, `toalhaBarra`, `inoxSemipolido`, `modelo`
+`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`, `toalhaBarra`, `inoxSemipolido`, `modelo`, `escovado`
