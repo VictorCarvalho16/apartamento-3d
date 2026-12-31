@@ -47,7 +47,7 @@ perto(fita(.4)[0] - fita(0)[1], .0023);
 for (const portas of ['lisas', 'ripadas']) {
   const { p, itens } = detalhes(sala['rack-suspenso'], { portas, largura: 1.2, vao: 1 });
   const pega = itens.filter(q => q.mat === M.escovado);
-  perto(faixa(pega, 2)[1], p.profundidade + .016);
+  perto(faixa(pega, 2)[1], p.profundidade + .004);
   perto(faixa(pega, 1)[1], p.piso + p.altura - .024);
   for (const q of itens) assert.ok([...q.P].every((n, i) => i % 3 || Math.abs(n) > .32));
 }

@@ -127,8 +127,8 @@ const rack = peca('Rack suspenso', 'Sala', {
         if (n > 1) d.box([q0 + .004, ya + .005, z - .032], [q1 - .004, yb - .005, z - .020], M.wood, V.mul(W, .36), { grain: 1 });
         // Pega dobrada sobre a borda superior, junto ao nicho central.
         const x = q0 < 0 ? q1 - .124 : q0 + .024;
-        d.box([x, yb - .004, z - .016], [x + .1, yb - .002, z + .016], M.escovado, C.brass, { r: .0008, k: 1 });
-        d.box([x, yb - .013, z + .014], [x + .1, yb - .003, z + .016], M.escovado, C.brass, { r: .0008, k: 1 });
+        d.box([x, yb - .004, z - .016], [x + .1, yb - .002, z + .004], M.escovado, C.brass, { r: .0008, k: 1 });
+        d.box([x, yb - .013, z + .002], [x + .1, yb - .003, z + .004], M.escovado, C.brass, { r: .0008, k: 1 });
       });
     }
   },

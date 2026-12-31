@@ -7,7 +7,7 @@ A opção B combina perfis modelados em metros com mapas de normais e rugosidade
 | Gabinete e cuba | Frentes de 18 mm com 4 mm entre gavetas e puxadores com 240 mm entre eixos. Filete de silicone na base da cuba, flange e vedação sob a tampa da válvula. |
 | Torneiras | Canopla de 56 mm sobre junta de 58 mm. Saída com luva de aproximadamente 26 mm de diâmetro e tela recuada. A trama tem passo de 1,65 mm. |
 | Box | Vidro de 8 mm entre vedações laterais, presilhas de 56 × 36 mm com parafusos sextavados e uma luva no encontro da barra superior. Mantém a abertura definida pela peça. |
-| Rack | Contraface de 12 mm atrás das ripas. A pega de 100 mm avança 16 mm sobre a frente do móvel, dentro dos 20 mm reservados na ocupação. A versão lisa usa só a pega. |
+| Rack | Contraface de 12 mm atrás das ripas. A pega de 100 mm avança 4 mm sobre a frente do móvel, dentro dos 20 mm reservados na ocupação. Rente às ripas, projeta uma sombra de contato curta. A versão lisa usa só a pega. |
 | Cozinha | Chanfros de 2 mm no bordo de 42 mm da pedra. Fita aparente de 0,35 mm por lado deixa 2,3 mm livres nas juntas verticais de 3 mm. Rosetas de 21 mm nos puxadores, perfil sob as portas superiores e nervuras na válvula da pia. |
 
 ## Luz e materiais
