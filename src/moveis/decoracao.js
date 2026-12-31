@@ -2,6 +2,7 @@
 import { T, V, lerp } from '../geometry.js';
 import { M } from '../materials.js';
 import { C, BOOKC, pillow, book, bookRow, frame, pot, bush, leaf, plant, curtainPanel, curtainRod } from '../parts.js';
+import { assentarAlmofada } from '../tecido.js';
 import { peca, medida, numero, cor, liga, opcao, material, lista, interno } from './campos.js';
 
 const caixa = peca('Caixa', 'Objetos', {
@@ -114,7 +115,8 @@ const plantaAlta = peca('Planta alta', 'Plantas', { // o canto das paredes fica 
 // ---------- tecidos
 const almofada = peca('Almofada', 'Tecidos', {
   apoio: 'mesa', campos: { largura: medida('Largura', 0.5, 0.25, 0.9), altura: medida('Altura', 0.5, 0.2, 0.7), espessura: medida('Espessura', 0.17, 0.08, 0.25), material: material('Tecido', 'cotton', ['cotton', 'knit', 'uphol']), cor: cor('Cor', 'terracotta'), inclina: numero('Inclinação (graus)', 17, -90, 90), tomba: numero('Tombamento (graus)', 0, -45, 45) },
-  monta: (b, p) => pillow(b, p.largura, p.altura, p.espessura, p.material, p.cor, b.seed, [T.rotX(p.inclina * Math.PI / 180), T.rotZ(p.tomba * Math.PI / 180)]),
+  // perto de um assento e de um encosto, ela desce e recosta neles; "em" e "inclina" dão o ponto de partida
+  monta: (b, p) => assentarAlmofada(b, () => pillow(b, p.largura, p.altura, p.espessura, p.material, p.cor, b.seed, [T.rotX(p.inclina * Math.PI / 180), T.rotZ(p.tomba * Math.PI / 180)]), p.inclina),
 });
 const cortina = peca('Cortina', 'Tecidos', {
   frente: 'oeste', campos: { trilho: medida('Largura do varão', 2.88, 0.8, 6), altura: medida('Altura do varão', 2.44, 1.2, 3.2), cor: cor('Tecido', 'linen'), paineis: lista('Folhas', null, 'começo e fim em metros a partir do centro, número de pregas e semente'), pontos: interno('Pontos de luz por metro', 65) },
