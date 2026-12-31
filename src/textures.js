@@ -70,6 +70,11 @@ vec2 cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float d=9.,id=0.;for(int y
 vec3 mat(vec2 u,out float h,out float r){
  h=0.;r=1.;vec3 c=vec3(1);
  if(uL==${LAYER.PLAIN}){h=.25*fb(u,vec2(48),4);r=1.+.12*fb(u,vec2(6),4);c*=1.+.02*fb(u,vec2(8),4);}
+ // Grava os sulcos no mapa de normais uma vez, junto com a rugosidade.
+ else if(uL==${LAYER.ESCOVADO}){
+  float riscos=fb(u,vec2(5.,128.),3), manchas=fb(u,vec2(9.,12.),3);
+  h=.62*riscos+.08*manchas;r=1.+.24*riscos+.15*manchas;c*=1.+.055*riscos;
+ }
  else if(uL==${LAYER.PLASTER}||uL==${LAYER.COURO})h=.9*smoothstep(-.35,.5,fb(u,vec2(70),3)); // rolo de pintura: só grão fino, porque variação larga parece sujeira
  else if(uL==${LAYER.GRAIN}){
   float w=fb(u,vec2(1,4),2),w2=fb(u,vec2(3,14),3);

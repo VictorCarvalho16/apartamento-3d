@@ -122,6 +122,14 @@ const rack = peca('Rack suspenso', 'Sala', {
     for (const [q0, q1] of [[a0 + 0.022, -v - 0.022], [v + 0.022, a1 - 0.022]]) {
       const n = p.portas === 'ripadas' ? Math.round((q1 - q0) / 0.0391) : 1, s = (q1 - q0) / n; // uma ripa a cada 4 cm, mais ou menos
       for (let i = 0; i < n; i++) b.box([q0 + i * s + 0.002, ya + 0.004, z - 0.02], [q0 + (i + 1) * s - 0.002, yb - 0.004, z - 0.002], M.wood, V.mul(W, 1.05 + 0.25 * b.rnd()), { r: 0.005, k: 1, grain: n > 1 ? 1 : 0, dens: 40, skip: '-z' });
+      b.detalhe(d => {
+        // Contraface de 12 mm atrás das ripas, sem fechar as juntas do perímetro.
+        if (n > 1) d.box([q0 + .004, ya + .005, z - .032], [q1 - .004, yb - .005, z - .020], M.wood, V.mul(W, .36), { grain: 1 });
+        // Pega dobrada sobre a borda superior, junto ao nicho central.
+        const x = q0 < 0 ? q1 - .124 : q0 + .024;
+        d.box([x, yb - .004, z - .016], [x + .1, yb - .002, z + .004], M.escovado, C.brass, { r: .0008, k: 1 });
+        d.box([x, yb - .013, z + .002], [x + .1, yb - .003, z + .004], M.escovado, C.brass, { r: .0008, k: 1 });
+      });
     }
   },
 });
