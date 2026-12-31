@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import os from 'node:os';
 import { buildScene } from '../src/scene.js';
+import './modelos.mjs';
 import { montarCasa } from '../src/planta.js';
 import { M } from '../src/materials.js';
 import { SCALES, shrink, packCodes, unpackCodes, encodeLayer, zoneRects } from '../src/luz.js';

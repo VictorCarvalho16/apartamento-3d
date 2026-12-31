@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { abrirNavegador, fotografar } from './navegador.mjs';
 import { CATALOGO } from '../src/catalogo.js';
 import { montarCasa } from '../src/planta.js';
+import './modelos.mjs';
 import { caixas } from '../src/scene.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), LOTE = 10, QUALIDADE = 0.12, TAN = Math.tan(1.15 / 2), PROPORCAO = 4 / 3, OCUPA = 0.8, W = 640, H = 480;
@@ -43,7 +44,7 @@ function sala(tipo, n, x0) { // a caixa da peça é medida sozinha; dela saem a 
 
 const pasta = mkdtempSync(join(tmpdir(), 'pecas-')), destino = join(RAIZ, 'docs/pecas'); mkdirSync(destino, { recursive: true }); let codigo = 0;
 try {
-  for (const n of ['src', 'server.mjs', 'assets/texturas', 'index.html', 'package.json', 'tools/bake.mjs', 'tools/luz.mjs']) cpSync(join(RAIZ, n), join(pasta, n), { recursive: true }); mkdirSync(join(pasta, 'plantas')); mkdirSync(join(pasta, 'tools/luz'), { recursive: true });
+  for (const n of ['src', 'server.mjs', 'assets/texturas', 'assets/modelos', 'index.html', 'package.json', 'tools/bake.mjs', 'tools/luz.mjs', 'tools/modelos.mjs']) cpSync(join(RAIZ, n), join(pasta, n), { recursive: true }); mkdirSync(join(pasta, 'plantas')); mkdirSync(join(pasta, 'tools/luz'), { recursive: true });
   for (let i = 0; i < tipos.length; i += LOTE) {
     const lote = tipos.slice(i, i + LOTE), id = `lote-${i}`; let x = 0; const salas = lote.map((t, n) => { const s = sala(t, n, x); x = s.fim + 0.15; return s; });
     writeFileSync(join(pasta, `plantas/${id}.json`), JSON.stringify({ versao: 1, id, nome: 'Peças', sol: [0.2, 0.7, -0.7], comodos: salas.map((s) => s.comodo), aberturas: salas.map((s) => s.janela) }));

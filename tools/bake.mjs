@@ -75,6 +75,33 @@ function buildBVH(scene) {
   return { nodeB, nodeI, tri, tuv, tmat, talb };
 }
 
+// Malha importada: cada ponto do retângulo pega o lugar mais próximo dentro dos triângulos da carta. Os que ficam fora de todos
+// repetem a borda, então nenhum fica preto e a interpolação não puxa sombra de fora
+function pintarMalha(p, tex, W) {
+  const melhor = new Float32Array(p.w * p.h).fill(Infinity), pos = (t) => [p.st[t * 2] * (p.w - 1), p.st[t * 2 + 1] * (p.h - 1)];
+  const noLado = (x, y, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); return [t, Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y)]; };
+  for (let t = 0; t < p.tri.length; t += 3) {
+    const v = [p.tri[t], p.tri[t + 1], p.tri[t + 2]], [a, b, c] = v.map(pos), det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+      const i = y * p.w + x; if (!melhor[i]) continue; const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / det, s = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / det; let m = [1 - u - s, u, s], d = 0;
+      if (Math.abs(det) < 1e-9 || m.some((q) => q < 0)) { d = Infinity; for (const [e, f, g, h] of [[a, b, 0, 1], [b, c, 1, 2], [c, a, 2, 0]]) { const [k, l] = noLado(x, y, e, f); if (l < d) { d = l; m = [0, 0, 0]; m[g] = 1 - k; m[h] = k; } } }
+      if (d >= melhor[i]) continue; melhor[i] = d;
+      const k = (p.y + y) * W + p.x + x, pesos = m.map((q) => q * 0.96 + 0.04 / 3), mix = (A, e) => pesos.reduce((r, q, j) => r + q * A[v[j] * 3 + e], 0), n = [mix(p.N, 0), mix(p.N, 1), mix(p.N, 2)], l = Math.hypot(...n) || 1; // um pouco para dentro: o raio não sai da quina
+      for (let e = 0; e < 3; e++) { tex.nrm[k * 3 + e] = n[e] / l; tex.pos[k * 3 + e] = mix(p.P, e); } tex.matT[k] = p.mat; tex.zoneT[k] = p.zone;
+    }
+  }
+  return p.w * p.h;
+}
+
+// Uma carta enfiada em uma costura pode não ter nenhum ponto válido e sairia preta: cada um pega a luz do ponto válido
+// mais próximo, virado para o mesmo lado, de outra carta da mesma peça. Devolve pares [ponto, de onde vem a luz]
+function emprestar(patches, tex, W) {
+  const saida = [], pecas = new Map(); for (const p of patches) if (p.tri) { const l = []; for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) l.push(y * W + x); if (!pecas.has(p.part)) pecas.set(p.part, []); pecas.get(p.part).push(l); }
+  for (const cartas of pecas.values()) { const fontes = cartas.flat().filter((k) => tex.valid[k]); for (const carta of cartas) if (!carta.some((k) => tex.valid[k])) for (const k of carta) {
+    let melhor = -1, d = Infinity; for (const o of fontes) { let dist = 0, lado = 0; for (let e = 0; e < 3; e++) { dist += (tex.pos[o * 3 + e] - tex.pos[k * 3 + e]) ** 2; lado += tex.nrm[o * 3 + e] * tex.nrm[k * 3 + e]; } if (lado > 0.3 && dist < d) { d = dist; melhor = o; } } if (melhor >= 0) saida.push([k, melhor]); } }
+  return saida;
+}
+
 // ------------------------------------------------------------------ worker
 function workerMain() {
   const { bvh, tex, W, H, q } = workerData, { nodeB, nodeI, tri, tuv, tmat, talb } = bvh;
@@ -351,7 +378,7 @@ async function main() {
   const tex = { contato: contatos ? shared(Float32Array, N*2) : null, momentos: direcional ? shared(Float32Array, N * 8) : null, pos: shared(Float32Array, N * 3), nrm: shared(Float32Array, N * 3), matT: shared(Uint8Array, N).fill(255), zoneT: shared(Uint8Array, N), tmp: shared(Float32Array, N * CH), valid: shared(Uint8Array, N), direct: shared(Float32Array, N * NUM_GROUPS), sun: shared(Float32Array, N * NS), src: shared(Float32Array, N * CH), dst: shared(Float32Array, N * CH) };
   let count = 0;
   for (const p of scene.patches) {
-    if (MATS[p.mat].noBlock) continue; const w = p.nu + 1;
+    if (MATS[p.mat].noBlock) continue; if (p.tri) { count += pintarMalha(p, tex, W); continue; } const w = p.nu + 1;
     const locate = (arr, n, x) => { let i = 0; while (i < n - 1 && arr[i + 1] < x) i++; return [i, (x - arr[i]) / Math.max(1e-9, arr[i + 1] - arr[i])]; };
     const du = Math.min(0.2, 0.003 / p.lu), dv = Math.min(0.2, 0.003 / p.lv);
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
@@ -370,9 +397,9 @@ async function main() {
     for (const w of workers) { w.on('message', () => { busy--; feed(w); }); feed(w); }
   });
   // preenche texels dentro de objetos com a média dos vizinhos válidos
-  const inval = [];
+  const inval = []; let emprestados = [];
   const dilate = (bufs) => {
-    const ok = Uint8Array.from(tex.valid);
+    const ok = Uint8Array.from(tex.valid); for (const [k, o] of emprestados) { for (const [B, c] of bufs) for (let i = 0; i < c; i++) B[k * c + i] = B[o * c + i]; ok[k] = 1; }
     for (const p of inval) {
       for (let it = 0; it < 64; it++) {
         const fill = [];
@@ -399,7 +426,7 @@ async function main() {
   await run({ job: 'direct', n: 0 }, 'luz direta');
   let bad = 0;
   for (const p of scene.patches) { if (MATS[p.mat].noBlock) continue; let any = false; for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (!tex.valid[y * W + x]) { any = true; bad++; } if (any) inval.push(p); }
-  console.log(`${bad} texels escondidos`);
+  console.log(`${bad} texels escondidos`); emprestados = emprestar(scene.patches, tex, W);
   dilate([[tex.direct, NUM_GROUPS], [tex.sun, NS]]);
   // --propagacao soma caminhos difusos mais longos antes do passe de alta precisão.
   const propagacao = dispersao || process.argv.includes('--propagacao');

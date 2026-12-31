@@ -9,6 +9,7 @@ import { C } from '../src/parts.js';
 import { MATS } from '../src/materials.js';
 import { montarCasa } from '../src/planta.js';
 import { caixas } from '../src/scene.js';
+import './modelos.mjs';
 
 const APOIO = { chao: 'chão', mesa: 'em cima de um móvel', parede: 'parede', teto: 'teto' };
 const jeito = (d) => `apoio: ${APOIO[d.apoio]}; posição: ${d.posicao}; tamanho padrão: ${d.tamanho.map((v) => v.toFixed(2)).join(' × ')} m`;

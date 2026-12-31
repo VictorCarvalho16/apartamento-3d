@@ -40,6 +40,7 @@ precision highp float;precision highp int;precision highp sampler2DArray;precisi
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir,uCon;uniform vec4 uConR;uniform mat4 uSunM;uniform vec2 uRes;
 uniform vec3 uSunC,uTVG;uniform vec2 uSunS;uniform float uSunL;uniform vec3 uE[${casa.grupos}];uniform float uTime;uniform int uMirOn;
+${casa.camadas.length ? `uniform sampler2DArray uModCor,uModRel;const float MO[${casa.camadas.length}]=float[](${casa.camadas.map((c) => f(c.metal)).join(',')});` : ''}
 ${ENV}${OUTPUT}${NOISE}${TV_GLSL}
 const vec4 MA[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.layer, 1 / comFoto(m).tile, m.rough, m.metal])).join(',')});
 const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([comFoto(m).nrm, m.special, m.emit, m.sheen])).join(',')});
@@ -175,7 +176,9 @@ void main(){
   vec2 desvio=vec2(vn(localFelpa*18.),vn(localFelpa*21.+11.))-.5;
   uv+=A.y*.009*desvio;
  }
- vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
+ vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);
+ ${casa.camadas.length ? `bool modelo=sp==${SP.MODELO};vec3 rel=vec3(.5);if(modelo){vec3 k=vec3(vUV,float(vG));rel=textureGrad(uModRel,k,dx,dy).xyz;ta=vec4(textureGrad(uModCor,k,dx,dy).rgb,rel.z);}` : ''}
+ vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
  if(sp==${SP.TILE}){alb=mix(alb,mix(vec3(.42,.41,.39),tint,.35)*.8,gap);rough=mix(max(rough,min(max(abs(gN.x),abs(gN.y))*2.2,.5)),.9,gap);}
  // A bainha é tecida rente, com um pesponto e duas nervuras antes da felpa.
  // Todas as larguras estão em metros. Filtrar os pontos quando ficam subpixel.
@@ -220,7 +223,7 @@ void main(){
  if(madeira)rough=mix(clamp(A.z+(ta.a-.5)*.52,.27,.64),.78,gap);
  vec3 N=Ng,escova=vec3(0);vec2 lustro=vec2(0); // lustro: força e desfoque da camada polida da pedra e do cimento
  ${q.bumps ? `if(B.x>0.){vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);vec3 a=cross(py,Ng),b=cross(Ng,px);vec3 T=a*ux.x+b*uy.x,Bt=a*ux.y+b*uy.y;float m=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-20));
-  vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6*sentido;
+  vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6*sentido;${casa.camadas.length ? 'if(modelo)n=rel.xy*2.-1.;' : ''}
   // A trama desaparece antes de ficar menor que dois pixels. UV em metros.
   vec2 largura=abs(ux)+abs(uy);
   if(vM==${M.toalhaBarra}){
@@ -287,8 +290,8 @@ void main(){
   n+=inclina;
   if(madeira)n*=.76*(1.-gap);
   if(sp==${SP.FLOOR}){N=normalize(Ng+vec3(n.x-gN.x,0.,n.y-gN.y));}else if(sp==${SP.TILE})N=normalize(Ng+(T*(n.x-gN.x)+Bt*(n.y-gN.y))*m);else N=normalize(Ng+(T*n.x+Bt*n.y)*m);}` : `if(sp==${SP.FLOOR})N=normalize(Ng-vec3(gN.x,0.,gN.y));`}
- float metal=A.w;if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
- float dk=A.z>.3&&A.z<.78&&B.w==0.?smoothstep(.075,.02,lum(alb)):0.;rough=mix(rough,min(rough,.5),dk);alb+=.014*dk; // tinta preta tem um brilho largo e fraco: sem ele torneira e perfis viram silhueta
+ float metal=A.w;${casa.camadas.length ? 'if(modelo)metal=MO[vG];' : ''}if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
+ float dk=A.z>.3&&A.z<.78&&B.w==0.${casa.camadas.length ? '&&!modelo' : ''}?smoothstep(.075,.02,lum(alb)):0.;rough=mix(rough,min(rough,.5),dk);alb+=.014*dk; // tinta preta tem um brilho largo e fraco: sem ele torneira e perfis viram silhueta
  // O polarizador escurece o painel, mas o vidro continua refletindo com a TV ligada.
  if(sp==${SP.TV}){rough=.072;alb*=.22;}
  if(vM==${M.metal})rough=clamp(rough*.68,.135,.32);

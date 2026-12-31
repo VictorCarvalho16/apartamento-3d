@@ -8,6 +8,7 @@ import { abrir, listar, livre, revisar } from './conferir.mjs';
 import { conferir } from '../src/conferir.js';
 import { montarCasa, trocar } from '../src/planta.js';
 import { buildScene, repintar } from '../src/scene.js';
+import './modelos.mjs';
 import { abrirNavegador } from './navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), fotos = args.includes('--fotos'), id = args.find((a) => !a.startsWith('--')) ?? 'apartamento';

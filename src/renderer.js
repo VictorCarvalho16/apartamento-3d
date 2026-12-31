@@ -1,7 +1,7 @@
 import { program, mat4, FULL_VS, track } from './gl.js';
 import * as S from './shaders.js';
 import { PANO_FS, SKY_FS, sementeDe, alturaDoOlho } from './paisagem.js';
-import { makeTextures, ceus } from './textures.js';
+import { makeTextures, makeModelos, ceus } from './textures.js';
 import { V, corByte } from './geometry.js';
 
 const ENV_LOD = 6, FADE = 0.7; // FADE: segundos da passagem da luz média para a detalhada quando um cômodo carrega
@@ -67,13 +67,13 @@ export class Renderer {
     this.light = ZONES.map((_, z) => this._lightRoom(z, 1, 1)); this.coming = [];
     for (const [z, L] of this.light.entries()) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, L.lm); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 1, 1, NUM_SLOTS, gl.RGB, gl.FLOAT, new Float32Array(averages[z])); }
     this.flat = this.light.slice(); this.sumKeys = [];
-    this.tex = makeTextures(gl, this.Q.tex, this.Q.aniso); this._sun(); this._contato(); this._ceu(); this._pano(); this._env();
+    this.tex = makeTextures(gl, this.Q.tex, this.Q.aniso); this.mod = makeModelos(gl, this.casa.camadas, this.Q.mod, this.Q.aniso); this._sun(); this._contato(); this._ceu(); this._pano(); this._env();
   }
 
   // cores novas nas superfícies de índice i, sem mexer no resto (ver repintar em scene.js)
   repintar(indices, cores) {
     const gl = this.gl, { vertices, stride, patches } = this.scene, b = new Uint8Array(vertices); gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
-    for (const i of indices) { const { v0, nu, nv } = patches[i], a = v0 * stride, n = (nu + 1) * (nv + 1) * stride, cor = cores[i].tint.map(corByte); for (let o = a + 36; o < a + n; o += stride) b.set(cor, o); gl.bufferSubData(gl.ARRAY_BUFFER, a, b, a, n); }
+    for (const i of indices) { const { v0 } = patches[i], a = v0 * stride, n = patches[i].n * stride, cor = cores[i].tint.map(corByte); for (let o = a + 36; o < a + n; o += stride) b.set(cor, o); gl.bufferSubData(gl.ARRAY_BUFFER, a, b, a, n); }
     this.envDirty.fill(2); // os reflexos também mudam de cor
   }
 
@@ -283,6 +283,7 @@ export class Renderer {
     const gl = this.gl, p = this.p.main; gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(p.id); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uEye, eye); gl.uniform1f(p.u.uExp, this.exposure); gl.uniform1i(p.u.uRaw, raw); gl.uniform2f(p.u.uRes, w, h); gl.uniform3fv(p.u.uE, st.E); gl.uniform1f(p.u.uTime, st.time);
     this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
+    if (this.mod) { this._bind(p, 'uModCor', 12, gl.TEXTURE_2D_ARRAY, this.mod.cor); this._bind(p, 'uModRel', 13, gl.TEXTURE_2D_ARRAY, this.mod.rel); }
     const hibrida = !!(this.contato60 && !mirror && !raw && !difusa);
     const natural = hibrida && !!this.natural60;
     if (p.u.uCupula) gl.uniform1i(p.u.uCupula, +(!!this.natural60 && this.cupula60 !== false));

@@ -5,6 +5,7 @@ import { FIRST, G } from './materials.js';
 import { colocar, obstaculos } from './pecas.js';
 import { conferir } from './conferir.js';
 import { CATALOGO } from './catalogo.js';
+import { camadasDe } from './modelos.js';
 import { momentosDe, soisDe } from './sol.js';
 
 export const LADOS = { norte: { eixo: 2, s: -1 }, sul: { eixo: 2, s: 1 }, oeste: { eixo: 0, s: -1 }, leste: { eixo: 0, s: 1 } };
@@ -139,7 +140,7 @@ export function montarCasa(planta) {
   const grupos = FIRST + circuitos.length + extras.length, inicio = planta.inicio ?? { em: [(zones[0].lo[0] + zones[0].hi[0]) / 2, (zones[0].lo[2] + zones[0].hi[2]) / 2], giro: 180, inclina: -6 };
   const away = (p, q) => Math.hypot(Math.max(q.lo[0] - p[0], 0, p[0] - q.hi[0]), Math.max(q.lo[2] - p[2], 0, p[2] - q.hi[2]));
   return {
-    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sois, momentos: momentosDe(planta), frente: fachada ? [fachada.eixo ? 0 : fachada.s, fachada.eixo ? fachada.s : 0] : [0, -1], solReal: planta.solReal ?? null, zones, aberturas, portals, near, circuitos, grupos, layers, lights, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
+    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sois, momentos: momentosDe(planta), frente: fachada ? [fachada.eixo ? 0 : fachada.s, fachada.eixo ? fachada.s : 0] : [0, -1], solReal: planta.solReal ?? null, zones, aberturas, portals, near, circuitos, grupos, camadas: camadasDe(planta), layers, lights, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
     noite: planta.noite ?? circuitos.filter((k) => !k.tv && k.brilho?.cor?.[2] < 0.5).map((k) => k.id), acesas: planta.acesas ?? [],
     // cômodo de um ponto; no meio de uma parede vale o mais próximo
     zoneAt(p) { let best = 0, d = Infinity; for (const q of zones) { const e = away(p, q); if (e < d) { d = e; best = q.z; } } return best; },

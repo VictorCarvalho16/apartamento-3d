@@ -3,7 +3,7 @@ export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 
 export const NUM_LAYERS = 20;
 // Grupos de luz: o céu, o sol e, a partir de FIRST, um por circuito da planta. Cada um é calculado em separado, então liga e desliga em tempo real.
 export const G = { SKY: 0, SUN: 1 }, FIRST = 2;
-export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE: 6 };
+export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE: 6, MODELO: 7 };
 
 // p: [largura, altura, desencontro, rejunte] da cerâmica
 // quem brilha usa a cor do circuito da peça; emit: -1 usa a do monitor do computador
@@ -60,5 +60,7 @@ const def = [
 // O semipolimento só muda o reflexo no shader. A luz difusa usa o mesmo inox.
 const inox = def.findIndex(([nome]) => nome === 'inox');
 def.push(['inoxSemipolido', { ...def[inox][1], baseLuz: inox }]);
+// Modelo importado: cor, relevo e aspereza vêm das texturas dele (modelos.js), na UV original. O número do circuito diz qual conjunto usar.
+def.push(['modelo', { layer: LAYER.PLAIN, tile: 1, rough: 0.5, nrm: 0.5, special: SP.MODELO }]);
 export const MATS = def.map(([name, m]) => ({ name, metal: 0, sheen: 0, special: 0, emit: 0, p: [1, 1, 0, 0], ...m }));
 export const M = Object.fromEntries(def.map(([n], i) => [n, i]));

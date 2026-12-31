@@ -43,7 +43,7 @@ Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node
 - **No mínimo 30 FPS** (33,3 ms por quadro) em um Apple M1, na qualidade Média, em janela de 1920×1080. Mudou `src/renderer.js` ou `src/shaders.js`? Meça.
 - **Nada de um imóvel específico em `src/`.** O que é do imóvel fica na planta.
 - **Não mude `plantas/apartamento.json`, a ordem dos seus itens nem as peças que ele usa sem avisar:** a luz dele, já calculada, depende da ordem e do tamanho de cada superfície.
-- Não edite à mão o que é gerado: `assets/luz/`, `tools/luz/`, `docs/catalogo.json`, `docs/catalogo.md`, `docs/pecas/` e `fotos/`.
+- Não edite à mão o que é gerado: `assets/luz/`, `tools/luz/`, `docs/catalogo.json`, `docs/catalogo.md`, `docs/pecas/`, `assets/modelos/`, `src/moveis/modelos-indice.js` e `fotos/`.
 - Arquivo novo em `src/` também entra na lista de `modulepreload` do `index.html`.
 - Commit, publicação e apagar um imóvel, só quando a pessoa pedir. O site publicado sai da `main`.
 
@@ -54,6 +54,7 @@ Mudou algo em `visita/`? As metas e o contrato estão em `docs/visita.md`; `node
 | `plantas/` | os imóveis; `modelo.json` é o ponto de partida |
 | `src/planta.js`, `src/conferir.js` | leem e validam a planta |
 | `src/moveis/`, `src/catalogo.js` | biblioteca de peças |
+| `src/modelos.js`, `assets/modelos/` | modelos 3D importados, baixados só por quem usa |
 | `src/casca.js`, `src/pecas.js`, `src/scene.js` | constroem paredes e colocam as peças |
 | `src/renderer.js`, `src/shaders.js` | desenham |
 | `src/paisagem.js` | vista das janelas |
