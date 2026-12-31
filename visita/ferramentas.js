@@ -92,7 +92,7 @@ export function ferramentas(palco, avisos, pontos, cor) {
       if (r.width && r.height && el.checkVisibility({visibilityProperty:true,opacityProperty:true}))
         caixas.push([r.left-dx,r.top-dy,r.right-dx,r.bottom-dy]);
     }
-    for (const e of avisos.parentNode.querySelectorAll('.ap-comodos,summary,dl,.ap-painel,.ap-ferramentas')) reservar(e,origem.x,origem.y);
+    for (const e of avisos.parentNode.querySelectorAll('.ap-comodos,summary,dl,.ap-painel,.ap-mini,.ap-ferramentas')) reservar(e,origem.x,origem.y);
     for (const e of janela.document.querySelectorAll('#bar button,#zoombox,#stick,#prompt,#toast')) reservar(e,0,0);
     const assinatura = chave+'|'+caixas.join();
     if (assinatura === anterior) return;

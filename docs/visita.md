@@ -11,7 +11,7 @@ Uma meta só está cumprida com a prova ao lado. `node tools/conferir-visita.mjs
 | Meta | Cumprida quando | Prova |
 | --- | --- | --- |
 | V1 Abre | as três abas abrem sem erro na página e nada é pedido a outro site | conferidor |
-| V2 Apartamento | cada botão de cômodo leva a câmera para dentro daquele cômodo, em chão livre, também no enquadramento para tela em pé | conferidor |
+| V2 Apartamento | cada destino tem caminho livre desde a entrada, inclusive em retrato. A planta leva ao mesmo destino dos atalhos, com orientação prevista e troca imediata ao reduzir movimento | conferidor |
 | V3 Prédio | cada área tem ficha dizendo o que será entregue e o que é ilustrativo; toda área com 3D abre navegável e amplia; + e − andam um passo a partir do valor mostrado; o andar escolhido muda a vista da varanda nos três horários, e a página diz que ela é ilustrativa | conferidor |
 | V4 Dados do bairro | toda rota sai do endereço, chega ao lugar, segue ruas (90% do trajeto a até 25 m de uma), bate com a distância mostrada (até 3% ou 15 m) e termina no ponto que vai para o Google (até 3 m) | conferidor |
 | V5 Bairro | filtrar e escolher qualquer lugar mostra distância, minutos e links do Google Maps com as coordenadas certas | conferidor |
@@ -47,7 +47,7 @@ Cada aba é um módulo que exporta `montar(el, ctx)` e devolve `{ abrir(alvo), f
 - `ir(aba, alvo)`: troca de aba. `contato()`: abre a mensagem.
 - `alturaDoPiso(andar)`: metros da rua ao piso, estimados (8 m no 1º andar e 3 m por andar).
 - `minutos(metros)`: tempo a pé a 80 m por minuto, no mínimo 1.
-- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura, cores }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem, e `cores`, as trocas de cor. Devolve `{ pronto, pintar(trocas), irPara({ em, giro, inclina }), focar(), vista(metros), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
+- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura, cores, passeio }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem, e `cores`, as trocas de cor. Devolve `{ pronto, pintar(trocas), irPara({ em, giro, inclina }), focar(), vista(metros), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
 
 Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vêm de fora.
 
@@ -117,3 +117,12 @@ Cores e medidas são variáveis em `visita.css`. A paleta vem do apartamento: ve
 Em **Acabamentos**, abra uma ficha com toque, clique, Espaço ou Enter. Fechar devolve o foco ao marcador. Em **Medir**, marque A e B sobre superfícies do imóvel. Arrastar gira a câmera. Use **Desfazer** para corrigir um ponto e **Cancelar** ou Esc para sair. A distância em linha reta é aproximada e pode atravessar móveis.
 
 Rode `node tools/conferir-medidas.mjs` para verificar a oclusão, o céu e três segmentos da folha da porta da varanda. A referência usa os limites nominais da esquadria. O encaixe usa a geometria com os cantos arredondados e admite erro de até 2 cm por segmento.
+
+
+### Orientação durante o passeio
+
+A aba do apartamento ativa `passeio` em `criarTour`. A câmera fica a 1,60 m. Na planta ampliada, o controle de campo de visão vertical vai de 50° a 85° e inicia em 66°. Alterar esse valor volta o zoom a 1×.
+
+`visita/mapa.js` desenha as zonas e caixas de colisão do imóvel com o norte para cima. A seta indica a posição e a direção do olhar. Os números identificam os ambientes e correspondem à lista de destinos. Escolher um número ou nome usa o mesmo enquadramento dos atalhos de cômodo. A câmera troca de lugar com a cena coberta. Com redução de movimento, a troca é imediata e a câmera não oscila a cada passo.
+
+Para revisar o percurso, comece na entrada da planta, abra o mapa, escolha o banheiro e volte à sala. Repita em retrato e paisagem, com teclado e por toque. Interrompa o arraste abrindo o mapa, girando o aparelho e saindo da aba. Depois de cada interrupção, confira se a câmera parou. A V2 confere conectividade em grade de 5 cm, chão livre e enquadramentos.

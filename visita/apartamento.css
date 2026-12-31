@@ -70,3 +70,67 @@
 @media(max-height:660px){
   .ap-recados:has(.ap-recado:last-child:not([hidden])):not(.usando) .ap-ferramentas{display:none}
 }
+
+/* Planta com norte fixo e seta na posição dos olhos. */
+.ap-mini,.ap-mapa{pointer-events:auto;color:var(--verde);background:white;border:0;box-shadow:0 2px 14px #151e1940}
+button.ap-mini{position:absolute;left:12px;top:74px;padding:6px;width:128px;display:block;border-radius:14px;font-size:14px}
+.ap-mini canvas,.ap-desenho canvas{display:block;width:100%}
+.ap-mini span{display:block;margin-top:3px}
+.ap-cores[open]~.ap-mini{display:none}
+.ap-posicao{position:absolute;display:block;width:24px;height:24px;border-radius:50%;background:var(--barro);box-shadow:0 0 0 2px white,0 2px 8px #0006;pointer-events:none}
+.ap-posicao::after{content:"";position:absolute;inset:14% 20% 21%;background:white;clip-path:polygon(50% 0,100% 100%,50% 77%,0 100%)}
+.ap-mini .ap-posicao{width:15px;height:15px;box-shadow:0 0 0 1px white}
+.ap-mapa{border-radius:22px;padding:24px;max-height:94dvh;max-width:94vw;width:740px;margin:auto}
+.ap-mapa[open]{display:grid;grid-template-columns:minmax(0,1fr) 236px;align-items:center;gap:22px}
+.ap-mapa::backdrop{background:#12241ecc}
+.ap-desenho{position:relative}
+.ap-desenho .ap-alvo{position:absolute;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;padding:0;width:40px;min-height:40px;color:white;background:var(--verde);box-shadow:0 2px 5px #0003}
+.ap-desenho .ap-alvo:hover,.ap-desenho .ap-alvo:focus-visible{background:var(--barro)}
+.ap-destinos h2{font-size:21px}
+.ap-local{font-size:14px;margin:6px 0 12px;color:var(--barro)}
+.ap-lista{display:grid;gap:4px}
+.ap-lista button{justify-content:flex-start;font-size:15px;padding:0 10px}
+.ap-lista button[aria-current]{background:var(--verde-claro);border-color:var(--verde-2)}
+.ap-lista span{color:white;background:var(--verde);border-radius:50%;width:23px;line-height:23px;font-size:12px}
+.ap-angulo{display:block;font-size:14px;margin-top:14px}
+.ap-angulo span{float:right;font-weight:650}
+.ap-angulo input{display:block;accent-color:var(--verde);height:36px;width:100%;margin:0}
+button.ap-fechar{background:var(--verde);color:white;width:100%}
+@media(min-width:1000px){
+  button.ap-mini{padding:0;width:124px;border:6px solid white}
+}
+@media(max-width:999px){
+  button.ap-mini{left:8px;top:4px;width:78px;height:44px;padding:0 4px;display:flex;gap:2px;font-size:12px}
+  .ap-mini canvas{width:34px;height:37px}
+  .ap-mini span{margin:0}
+  .ap-mini .ap-posicao{width:10px;height:10px}
+  .ap-resumo summary{padding:0 9px;gap:7px}
+}
+@media(max-width:359px){
+  .ap-resumo summary{padding:0 7px;font-size:13px}
+}
+@media(max-width:999px) and (max-height:480px){
+  button.ap-mini{top:64px}
+  .ap-recados{max-width:calc(100% - 164px)}
+  .ap-resumo[open]~.ap-mini{display:none}
+}
+@media(max-width:619px) and (orientation:portrait){
+  .ap-mapa[open]{display:flex;flex-direction:column;gap:10px;padding:14px}
+  .ap-desenho{width:min(100%,36dvh);flex:none}
+  .ap-destinos{width:100%}
+  .ap-lista{grid-template-columns:1fr 1fr}
+  .ap-lista button{font-size:14px;padding:0 6px;gap:5px}
+  .ap-local{margin:3px 0 7px}
+  .ap-angulo{margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .ap-mapa[open]{padding:12px;grid-template-columns:minmax(0,1fr) minmax(260px,1fr);gap:14px}
+  .ap-desenho{width:min(100%,76dvh);justify-self:center}
+  .ap-lista{grid-template-columns:1fr 1fr}
+  .ap-lista button{font-size:14px;padding:0 5px;gap:4px}
+  .ap-local,.ap-angulo{margin:3px 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .tour .veu{transition:none}
+}
+.ap-moldura{position:relative;flex:none}
