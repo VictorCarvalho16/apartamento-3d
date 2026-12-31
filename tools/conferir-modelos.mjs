@@ -46,6 +46,9 @@ prova('gravar e abrir a malha devolve as mesmas medidas, e repetir dá o mesmo a
 
 for (const f of ['tools/modelos.mjs', 'src/modelos.js', 'src/catalogo.js', 'src/moveis/importados.js', 'src/planta.js']) prova(`${f} abre sozinho, sem depender da ordem dos imports`, () => { execFileSync(process.execPath, [fileURLToPath(new URL(`../${f}`, import.meta.url))], { stdio: 'pipe' }); });
 
+prova('dois materiais com a mesma palavra final ganham nomes diferentes', () => {
+  const nomes = abrir(cubo((g) => { g.materials = [{ name: 'dark wood' }, { name: 'light wood' }]; g.meshes[0].primitives.push({ ...g.meshes[0].primitives[0], material: 1 }); })).map((c) => c.nome); assert.equal(nomes.length, 2); assert.notEqual(nomes[0], nomes[1]);
+});
 prova('importar de novo não apaga arquivos de outro modelo de nome parecido', () => {
   const m = (arquivo, ...nomes) => ({ arquivo, conjuntos: nomes.map((nome) => ({ nome })) }), indice = { sofa: m('sofa.0000000001.bin', 'couro', 'pano'), 'sofa-couro': m('sofa-couro.0000000002.bin', 'madeira') }, outro = arquivosDoModelo('sofa-couro', indice['sofa-couro']);
   assert.ok(outro.includes('sofa-couro-madeira-cor.webp')); const novo = m('sofa.0000000003.bin', 'couro'), velhos = arquivosVelhos('sofa', indice, arquivosDoModelo('sofa', novo));
