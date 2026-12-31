@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR" data-serie="original">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fotografia · Apartamento 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,2vw,36px);background:#101512;color:#f4f1e8;font:14px/1.5 system-ui,sans-serif}
+header,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header,footer{justify-content:space-between}
+h1{font-weight:500;font-size:clamp(24px,3vw,40px);letter-spacing:-.04em;margin:0}
+nav{margin:14px 0;padding:14px 0;border-block:1px solid #41473e}
+select,button{padding:10px;border-radius:6px;border:1px solid #465146;background:#242c25;color:inherit;font:inherit}
+label,small,footer{color:#b9c6b8}input{accent-color:#e9c98f;vertical-align:middle}a{color:#e9c98f}
+main{display:flex;gap:8px;position:relative;height:65vh;overflow:hidden;touch-action:none;cursor:grab;background:#0b0e0c}
+section{flex:1;position:relative;overflow:hidden}img{position:absolute;max-width:none;user-select:none;pointer-events:none}
+main.divisor section+section{position:absolute;inset:0;clip-path:inset(0 0 0 var(--corte))}
+main.divisor:after{content:'';position:absolute;inset:0 auto 0 var(--corte);width:2px;background:#fff}
+.grade section:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#f8dfa88c calc(10% - 1px) 10%);background-position-x:var(--guia)}
+footer{margin-top:10px}#erro{color:#ffbc97}
+</style>
+<header><h1>Fotografia arquitetônica</h1><small>Apartamento 3D · Estudo de perspectiva</small></header>
+<nav>
+<select id="ambiente" aria-label="Ambiente"></select>
+<select id="hora" aria-label="Horário"><option value="dia">Dia</option><option value="noite">Noite</option></select>
+<select id="res" aria-label="Resolução"><option>3840x2160</option><option>1366x768</option><option>390x844</option></select>
+<select id="esq" aria-label="Esquerda"></select>×<select id="dir" aria-label="Direita"></select>
+<select id="zoom" aria-label="Zoom"><option value="0">Ajustar</option><option value="1">100%</option><option value="2">200%</option></select>
+<label><input type="checkbox" id="divisor">Sobrepor</label>
+<input type="range" id="corte" aria-label="Posição do divisor" hidden>
+<label><input type="checkbox" id="grade">Verticais</label>
+<input type="range" id="guia" min="-100" max="100" value="0" aria-label="Posição das guias" hidden>
+</nav>
+<main><section><img alt="Esquerda"></section><section><img alt="Direita"></section></main>
+<footer><a download></a><span>Arraste para comparar o mesmo detalhe nas duas fotos.</span><a download></a></footer>
+<p id="erro" role="status"></p>
+<small>A referência Cycles usa a câmera B e materiais aproximados. O controle inclinado mantém a posição e a lente de B. As lentes avulsas usam a altura e o deslocamento de B.</small>
+<script type="module">
+const $=id=>document.getElementById(id), palco=document.querySelector('main');
+const fotos=[...document.images], links=document.querySelectorAll('footer a');
+const segunda=document.documentElement.dataset.serie==='recomposicao';
+if(segunda) document.querySelector('body > small').textContent='B1 e B2 usam a mesma exposição. A vista inclinada e o Cycles acompanham a nova composição B2.';
+const versoes=segunda ? {B1:'B1 · Anterior',B:'B2 · Recomposição',inclinada:'B2 · Sem correção',PT:'Cycles · B2'} : {main:'Main',A:'A · 28 mm',B:'B · Composta',inclinada:'B · Sem correção',PT:'Cycles',...Object.fromEntries([24,28,32,35].map(n=>[n+'mm',n+' mm']))};
+for(const [id,nome] of Object.entries({sala:'Sala',quarto:'Quarto',cozinha:'Cozinha',banheiro:'Banheiro',jantar:'Sala de jantar',varanda:'Varanda'})) $('ambiente').add(new Option(nome,id));
+for(const lado of ['esq','dir']) for(const [id,nome] of Object.entries(versoes)) $(lado).add(new Option(nome,id));
+$('dir').value='B';
+let x=0,y=0,arraste;
+function ajustar(){
+  palco.classList.toggle('divisor',$('divisor').checked);
+  palco.classList.toggle('grade',$('grade').checked);
+  $('corte').hidden=!$('divisor').checked;
+  $('guia').hidden=!$('grade').checked;
+  palco.style.setProperty('--corte',$('corte').value+'%');
+  palco.style.setProperty('--guia',$('guia').value+'px');
+  const [w,h]=$('res').value.split('x').map(Number);
+  const {width:a,height:b}=fotos[0].parentElement.getBoundingClientRect();
+  const k=Number($('zoom').value)/devicePixelRatio||Math.min(a/w,b/h);
+  const limitar=(t,d)=>Math.sign(t)*Math.min(Math.abs(t),Math.max(0,d/2));
+  x=limitar(x,w*k-a); y=limitar(y,h*k-b);
+  for(const f of fotos)Object.assign(f.style,{width:w*k+'px',height:h*k+'px',left:Math.round((a-w*k)/2+x)+'px',top:Math.round((b-h*k)/2+y)+'px'});
+}
+function mostrar(){
+  $('erro').textContent='';
+  for(const [i,lado] of ['esq','dir'].entries()){
+    const id=$(lado).value,src=$('res').value+'/'+id+'-'+$('ambiente').value+'-'+$('hora').value+'.png';
+    fotos[i].onerror=()=>{$('erro').textContent='Original indisponível · '+src};
+    fotos[i].src=links[i].href=src;
+    links[i].textContent=versoes[id]+' ↓ PNG';
+  }
+  x=y=0;ajustar();
+}
+for(const el of document.querySelectorAll('select,input'))el.oninput=el.matches('input,#zoom')?ajustar:mostrar;
+palco.onpointerdown=e=>{palco.setPointerCapture(e.pointerId);arraste=[e.clientX-x,e.clientY-y]};
+palco.onpointermove=e=>{if(arraste){x=e.clientX-arraste[0];y=e.clientY-arraste[1];ajustar()}};
+palco.onlostpointercapture=()=>arraste=null;
+addEventListener('resize',ajustar);
+mostrar();
+</script>
+</html>

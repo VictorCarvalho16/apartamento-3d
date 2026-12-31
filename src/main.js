@@ -1,3 +1,4 @@
+import { montarFotografia, capturarPNG } from './fotografia.js';
 import { Renderer, openGL } from './renderer.js';
 import { buildScene, countPatches, caixas, repintar } from './scene.js';
 import { montarCasa, assinatura, trocar } from './planta.js';
@@ -12,7 +13,7 @@ import { carregarModelos } from './modelos.js';
 const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#status');
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
 let casa = null, velha = false, piso = null; /* altura do piso acima da rua */ const target = { time: 0 }, cur = { mode: [1, 0, 0] };
-const cam = { p: [0, 1.62, 0], yaw: 0, pitch: 0, fov: 1.15, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+let foto, cam = { p: [0, 1.62, 0], yaw: 0, pitch: 0, fov: 1.15, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 const st = { G: null, E: null, sunC: null, mode: cur.mode, skyK: 1, time: 0, key: '' };
 const off = () => Object.fromEntries(casa.circuitos.map((k) => [k.id, 0])), initial = () => ({ ...off(), ...Object.fromEntries(casa.acesas.map((id) => [id, 1])) });
 let R, Q = LEVELS.alta, playing = false, eyeH = 1.62, bob = 0; const vel = [0, 0], keys = new Set();
@@ -100,12 +101,13 @@ function move(dt) {
   const n = Math.max(1, Math.ceil(Math.hypot(...vel) * dt / 0.05)), o = [cam.p[0], cam.p[2]]; for (let i = 0; i < n; i++) { cam.p[0] += vel[0] * dt / n; cam.p[2] += vel[1] * dt / n; collide(cam.p); }
   bob += Math.hypot(cam.p[0] - o[0], cam.p[2] - o[1]) * 7.2; eyeH += ((crouch ? 0.95 : 1.62) - eyeH) * (1 - Math.exp(-dt * 9)); cam.p[1] = eyeH + Math.sin(bob) * 0.008 / zoom * Math.min(1, Math.hypot(...vel));
 }
-function orient() { const { yaw: a, pitch: b } = cam, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b); cam.x = [ca, 0, sa]; cam.z = [-sa * cb, -sb, ca * cb]; cam.y = [-sa * sb, cb, ca * sb]; }
+function orient(c = cam) { const { yaw: a, pitch: b } = c, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b); c.x = [ca, 0, sa]; c.z = [-sa * cb, -sb, ca * cb]; c.y = [-sa * sb, cb, ca * sb]; }
 const look = (dx, dy, s = 0.0021) => { s /= zoom; cam.yaw += dx * s; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch - dy * s)); };
 
 // ---------------------------------------------------------------- zoom: barra na tela, teclas + e −, roda do mouse
 const FOV = cam.fov, ZMAX = 3, zoomBar = $('#zoom'); let zoom = 1, zoomTo = 1, zoomKey = 0, zoomHeld = 0, zoomCode = '';
 function setZoom(z) {
+  if (foto?.ativa) return;
   zoomTo = Math.max(1, Math.min(ZMAX, z)); if (zoomTo < 1.02) zoomTo = 1; const t = `${zoomTo.toFixed(1).replace('.0', '').replace('.', ',')}×`; $('#zlevel').textContent = t;
   zoomBar.style.setProperty('--z', Math.log(zoomTo) / Math.log(ZMAX)); zoomBar.setAttribute('aria-valuenow', zoomTo.toFixed(1)); zoomBar.setAttribute('aria-valuetext', t); zoomBar.classList.toggle('on', zoomTo > 1);
 }
@@ -134,8 +136,52 @@ function setupInput() {
   const pt = new Map(); // dedos na tela
   const enter = () => { playing = true; menu(false); $('#hud').hidden = false; canvas.focus(); try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sem captura: arrastar para olhar */ } };
   const leave = () => { playing = false; keys.clear(); zoomKey = 0; pt.clear(); stickEnd(); $('#hud').hidden = true; $('#enter').textContent = 'Continuar'; if (need === 'ok' && !/continuar para/i.test(status.textContent)) status.textContent = convite(); menu(true); $('#enter').focus(); };
+  // Durante a foto, a câmera original fica intacta, inclusive o zoom em transição.
+  let visita;
+  foto = montarFotografia({
+    canvas, casa,
+    iniciar() {
+      if (!playing || !ready) return null;
+      visita = { cam, luz: { ...target }, atual: { ...cur, mode: cur.mode.slice() }, hud: $('#hud').hidden, exp: R.exposure, wb: R.wb, lum: R.avgLum };
+      playing = false;
+      keys.clear(); pt.clear(); stickEnd(); zoomKey = 0; vel.fill(0);
+      if (document.pointerLockElement) document.exitPointerLock();
+      $('#hud').hidden = true;
+      return { ...cam, time: target.time };
+    },
+    navegar(c) { cam = c; orient(); },
+    horario(i) {
+      Object.assign(target, visita.luz, { time: i });
+      if (casa.momentos[i].peso[2] === 1) for (const id of casa.noite) target[id] = 1;
+    },
+    salvar(c) {
+      orient(c);
+      // O download termina antes da transição para a luz final e da atualização dos reflexos.
+      const pronta = () => (!loader || loader.ready(R.need)) &&
+        R.need.every(z => R.light[z].k === 1 && R.envDirty[z] < 2) &&
+        cur.mode[target.time] === 1 && casa.circuitos.every(({ id }) => cur[id] === target[id]);
+      return capturarPNG(R, st, c, 3840, 2160, pronta);
+    },
+    encerrar() {
+      cam = visita.cam;
+      Object.assign(target, visita.luz);
+      Object.assign(cur, visita.atual);
+      st.mode = cur.mode;
+      st.key = '';
+      R.exposure = visita.exp; R.wb = visita.wb; R.avgLum = visita.lum;
+      playing = true;
+      $('#hud').hidden = visita.hud;
+      room = casa.zoneAt(cam.p); buildBar(); canvas.focus();
+      visita = null;
+    },
+  });
   $('#enter').onclick = enter; $('#menu').onclick = leave;
   addEventListener('keydown', (e) => {
+    if (foto.ativa) {
+      if (e.code === 'Escape' || (e.code === 'KeyF' && !e.repeat)) foto.sair();
+      return;
+    }
+    if (playing && e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey) return foto.entrar();
     if (e.code === 'Escape' && playing && !document.pointerLockElement) return leave(); if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.closest?.('button'))) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
     const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
@@ -143,7 +189,7 @@ function setupInput() {
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
-  document.addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
+  document.addEventListener('mousemove', (e) => { if (playing && document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
   // sem captura do mouse, ou no toque: arrastar olha; metade esquerda do toque anda
   canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (document.pointerLockElement === canvas) return use(); canvas.setPointerCapture(e.pointerId);
     const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, walk: e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && ![...pt.values()].some((q) => q.walk) }; pt.set(e.pointerId, p); if (p.walk) stickStart(p); });
@@ -155,7 +201,13 @@ function setupInput() {
 // ---------------------------------------------------------------- resolução adaptativa: a meta é nunca cair de 60 quadros/s
 let step = 0, slow = 0, fast = 0, hold = 0, avgMs = 16, baseMs = 0, capMs = 0; // capMs: ritmo imposto pela tela ou pela economia de bateria (33 ms, por exemplo)
 const scaleNow = () => Q.steps[step];
-const dims = () => { const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(Q.pixels / (innerWidth * innerHeight))); return [Math.round(innerWidth * d), Math.round(innerHeight * d)]; };
+const dims = () => {
+  if (foto?.ativa && document.body.classList.contains('quadro')) {
+    // a prévia serve para conferir o quadro: usa o teto do nível ativo em qualquer tela, inclusive na do celular
+    const k = Math.floor(Math.sqrt(Q.pixels / 144));
+    return [16 * k, 9 * k];
+  }
+  const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(Q.pixels / (innerWidth * innerHeight))); return [Math.round(innerWidth * d), Math.round(innerHeight * d)]; };
 const setStep = (n, wait) => { step = n; slow = fast = 0; hold = wait; avgMs = 0; };
 function adapt(ms) {
   if (document.hidden || ms > 1500 || st.time < warm) return; hold = Math.max(0, hold - 1); const g = R.timer ? R.gpuMs : 0, last = Q.steps.length - 1; avgMs = avgMs ? avgMs + (ms - avgMs) * 0.08 : ms; if (avgMs < capMs * 0.7) capMs = 0;
@@ -228,7 +280,8 @@ function lost(e) {
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 function advance(dt, tempoLuz = dt) {
-  st.time += dt; stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
+  st.time += dt; if (!foto?.ativa) stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
+  if (foto?.fixa) return;
   if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
   const branco = R.alvoBranco(), k = 1 - Math.exp(-tempoLuz * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
 }
@@ -246,7 +299,7 @@ function entrar(extra = velha ? 'A luz é de antes da última mudança na planta
 }
 function frame(t) {
   requestAnimationFrame(frame); if (paused || !ready) { last = t; return; } R.resize(...dims(), scaleNow()); if (!R.cabe) { last = t; return; }
-  const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
+  const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; if (!foto.ativa) adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
   // Em quadros demorados o limite de deslocamento protege a colisão.
   // A exposição e a transição de horário acompanham o tempo efetivamente decorrido.
   advance(dt, R.natural60 ? Math.min(.20, ms / 1000) : dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
@@ -275,10 +328,10 @@ async function boot() {
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), cam, setZoom, get zoom() { return zoom; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
+  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
     pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
-    async shot(p, yaw, pitch, o = {}) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); R.render(st, cam); lightStatus(0.08); } },
+    async shot(p, yaw, pitch, o = {}, optica = null) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); if (optica) Object.assign(cam, optica); R.render(st, cam); lightStatus(0.08); } },
   };
   requestAnimationFrame(frame);
 }

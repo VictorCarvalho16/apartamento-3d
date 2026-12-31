@@ -7,6 +7,7 @@ import {unpackCodes} from '../src/luz.js';
 import {abrirPlanta} from './luz.mjs';
 import {MATS} from '../src/materials.js';
 const pasta=resolve(process.argv[2])+'/';
+const referencias=process.argv[3] ?? 'fotos/luz60';
 mkdirSync(pasta,{recursive:true});
 const casa=abrirPlanta('apartamento'),alta=JSON.parse(readFileSync('assets/luz/apartamento/indice.json')).niveis.alta;
 const cena=buildScene(casa,{width:alta.largura,codes:unpackCodes(alta.medidas)});
@@ -16,7 +17,7 @@ const meta={materiais:MATS,luzes:casa.lights,vidros:casa.glass,sol:casa.sois[0].
 const p=await abrirNavegador(process.cwd(),'apartamento','alta');
 try{
  for(const hora of ['dia','noite']){
-  const {de,luzes}=JSON.parse(readFileSync('fotos/luz60/sala-'+hora+'.json'));
+  const {de,luzes}=JSON.parse(readFileSync(referencias+'/sala-'+hora+'.json'));
   await fotografar(p.js,{de,yaw:1,pitch:-.1},luzes);
   meta[hora]=await p.js('({G:Array.from(casa.st.G),E:Array.from(casa.st.E),fov:casa.cam.fov,hash:casa.R.scene.hash})');
   if(meta[hora].hash!==cena.hash)throw Error('Malha divergente');

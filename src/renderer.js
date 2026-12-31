@@ -275,6 +275,8 @@ export class Renderer {
     gl.uniformMatrix4fv(this.p.depth.u.uVP,false,vp); gl.bindVertexArray(this.vao);
     for (const z of zones) this._drawZone(z,true);
     }
+    this.centroX = w * (.5 - (cam.sx ?? 0));
+    this.centroY = h * (.5 - (cam.sy ?? 0));
     this.focal=h*.5/Math.tan(cam.fov*.5);
     this.baseCamera=[0,1,2].flatMap(i=>[cam.x[i],cam.y[i],cam.z[i]]);
   }
@@ -300,6 +302,7 @@ export class Renderer {
     this._bind(p,'uProf',10,gl.TEXTURE_2D,hibrida ? this.prof.t : null);
     if (hibrida) {
       gl.uniform1f(p.u.uFocal,this.focal);
+      gl.uniform2f(p.u.uCentro, this.centroX, this.centroY);
       gl.uniformMatrix3fv(p.u.uCamera,false,this.baseCamera);
     }
     gl.frontFace(mirror ? gl.CW : gl.CCW); gl.bindVertexArray(this.vao);
@@ -380,7 +383,7 @@ export class Renderer {
     // Na transição, atualiza os reflexos antes que a exposição se adapte à luz antiga.
     const etapas = this.natural60 && this.envDirty.includes(2) ? 4 : 1;
     for (let i = 0; i < etapas; i++) this.stepEnv(st);
-    const proj = mat4.persp(cam.fov, this.W / this.H, 0.04, 60), view = mat4.view(cam.x, cam.y, cam.z, cam.p), vp = mat4.mul(proj, view), zones = this.seen = this.visible(this.eyeZone, vp), through = this.through; this.need = zones; this.share = new Map([...through].map(([z, r]) => [z, (r[2] - r[0]) * (r[3] - r[1])])); this.sumLights(st, zones); // share: parte da tela de cada cômodo
+    const proj = mat4.persp(cam.fov, this.W / this.H, 0.04, 60, cam.sx, cam.sy), view = mat4.view(cam.x, cam.y, cam.z, cam.p), vp = mat4.mul(proj, view), zones = this.seen = this.visible(this.eyeZone, vp), through = this.through; this.need = zones; this.share = new Map([...through].map(([z, r]) => [z, (r[2] - r[0]) * (r[3] - r[1])])); this.sumLights(st, zones); // share: parte da tela de cada cômodo
     // só um espelho por quadro: o maior na tela
     this.mirror = null; let mr = null, best = 0.0008;
     if (this.mir) for (const m of this.casa.mirrors) { if (!zones.includes(m.zone) || V.dot(V.sub(cam.p, m.p), m.n) <= 0.01) continue; const f = screenRect(m.box, vp), r = f && cross(f, through.get(m.zone)), a = r ? (r[2] - r[0]) * (r[3] - r[1]) : 0; if (a > best) { best = a; mr = r; this.mirror = m; } }
