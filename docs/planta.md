@@ -30,7 +30,8 @@ Mudou a planta depois do cálculo? Se só mudou a posição ou a cor de algo, a 
 | `alturaDaRua` | metros da rua ao piso, de 0 a 60, para a paisagem. Sem ela, a vista é a de um 6º ou 7º andar. `?altura=41` no endereço da página experimenta outra |
 | `solReal` | opcional, no lugar de `sol`: calcula o sol por lugar, data e hora. Veja [Sol real](#sol-real) |
 | `inicio` | onde a visita começa: `em`, `giro` e `inclina` (negativo olha para baixo) |
-| `circuitos` | conjuntos de luzes que acendem juntos, na ordem dos botões |
+| `circuitos` | conjuntos de luzes que acendem juntos, na ordem dos botões. `kelvin` (2000 a 6500) dá a temperatura de cor |
+| `cenas` | combinações prontas para a casa toda: `{ "id", "nome", "acesas" }`. O botão Cena (tecla L) passa de uma para a outra, sem mexer nas TVs nem na hora |
 | `acesas`, `noite` | circuitos acesos ao entrar, e os que acendem quando anoitece |
 | `comodos` | os cômodos e o que há neles |
 | `aberturas` | portas e janelas |

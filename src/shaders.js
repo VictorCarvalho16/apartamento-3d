@@ -11,7 +11,7 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.1;
 // ---------------------------------------------------------------- programa principal
 export const MAIN_VS = `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec2 aLM;layout(location=3) in vec3 aN;layout(location=4) in uvec2 aM;layout(location=5) in vec4 aT; // aM: material e circuito de luz; aT: cor e altura relativa
-uniform mat4 uVP;uniform float uBrisa;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
+uniform mat4 uVP;uniform float uBrisa;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;centroid out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
 void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=vec4(aT.rgb*aT.rgb,aT.a);vM=int(aM.x);vG=int(aM.y);gl_Position=uVP*vec4(aP,1);
  if(vM==${M.leaf} && uBrisa>0.){
   float fase=dot(aP,vec3(3.,4.,2.))+aT.g*9.;
@@ -44,7 +44,7 @@ vec3 tvPic(vec2 u,float t){ // mar ao pôr do sol
 // q: nível de qualidade (taps, bumps); casa: número de circuitos e de camadas de luz e direção do sol
 export const MAIN_FS = (q, casa) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
-in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
+in vec3 vP;in vec3 vN;in vec2 vUV;centroid in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir,uCon;uniform vec4 uConR;uniform mat4 uSunM;uniform vec2 uRes;
 uniform vec3 uSunC,uTVG;uniform vec2 uSunS;uniform float uSunL;uniform vec3 uE[${casa.grupos}];uniform float uTime;uniform int uMirOn;
 ${casa.camadas.length ? `uniform sampler2DArray uModCor,uModRel;const float MO[${casa.camadas.length}]=float[](${casa.camadas.map((c) => f(c.metal)).join(',')});` : ''}
@@ -144,7 +144,7 @@ float contato(vec3 P,vec3 N,vec3 D){
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
 // rente à parede (rodapé, moldura) a folga do mapa deixa o sol vazar: testa um pouco mais para dentro. Com vários sóis, vale para as quatro paredes
 // rente ao teto também: sem moldura, o canto de cima ficava com um ponto de sol
-float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
+float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
  if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;
  // Busca bloqueadores no mapa ortográfico. O raio aparente do sol é de 0,27 grau.
  float penumbra=1.;

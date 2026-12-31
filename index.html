@@ -20,6 +20,7 @@
   <div id="bar">
     <p id="origem" hidden></p>
     <button id="fotografar" title="Fotografia (F)"><kbd>F</kbd>Foto</button>
+    <button data-act="cena" id="cena" hidden><kbd>L</kbd><span id="cenaLabel">Cena</span></button>
     <button data-act="time"><kbd>T</kbd><span id="timeLabel">Dia</span></button>
   </div>
 </div>
@@ -74,6 +75,7 @@
 </div>
 <!-- baixa os módulos todos de uma vez, em vez de um chamar o outro -->
 <link rel="modulepreload" href="src/fotografia.js">
+<link rel="modulepreload" href="src/fotometria.js">
 <link rel="modulepreload" href="src/casca.js">
 <link rel="modulepreload" href="src/catalogo.js">
 <link rel="modulepreload" href="src/conferir.js">
