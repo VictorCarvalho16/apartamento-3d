@@ -145,7 +145,15 @@ const esferas = peca('Esferas de madeira', 'Sala', {
   apoio: 'mesa', campos: { raio: medida('Raio da maior', 0.045, 0.03, 0.07), quantidade: numero('Quantidade', 3, 1, 4, true), madeira1: cor('Madeira 1', 'walnut'), madeira2: cor('Madeira 2', 'lightOak') },
   monta(b, p) {
     const k = p.raio / 0.045, m = (p.quantidade - 1) / 2;
-    for (let i = 0; i < p.quantidade; i++) { const r = (0.045 - i * 0.008) * k; b.sphere([(i - m) * 0.075 * k, r, (i - m) * 0.02 * k], r, M.wood, i % 2 ? p.madeira2 : p.madeira1, 18); }
+    // Pequenos anéis de apoio impedem que as esferas rolem. A distância
+    // entre centros considera os dois raios, inclusive no par maior.
+    for (let i = 0; i < p.quantidade; i++) {
+      const r = (.045 - i * .008) * k, x = (i - m) * .078 * k, z = [0, .038, -.019, .014][i] * k;
+      b.sphere([x, r, z], r, M.wood, i % 2 ? p.madeira2 : p.madeira1, 18);
+      b.detalhe(d => d.with(T.move(x, 0, z), () => {
+        d.lathe([[r * .38, 0], [r * .38, r * .06], [r * .33, r * .06], [r * .33, 0]], 20, M.metal, C.brass);
+      }));
+    }
   },
 });
 

@@ -69,9 +69,32 @@ export function bookRow(b, x, y, z0, z1, depth) {
       return z + resta;
     }
     const a = i > 2 && !torto && em === 0 && resta > 0.09 && b.rnd() > 0.72 ? lerp(0.1, 0.19, b.rnd()) : 0, S = Math.sin(a), x0 = x + 0.008 + b.rnd() * 0.016, livro = () => {
-      b.box([x0, 0, 0], [x0 + w, h, t - 0.0012], M.matte, cor, { r: 0.0025, k: 1, skip: a ? '' : '-y' });
-      b.quad([x0 + 0.006, h + 0.0004, t - 0.0045], [w - 0.012, 0, 0], [0, 0, 0.0078 - t], M.matte, [0.62, 0.57, 0.46], { dens: 20 }); // miolo
+      const desgaste = b.marca(41), papel = lerp(.72, 1, desgaste);
+      const capa = cor.map((c, canal) => c * (.73 + .37 * desgaste) + (2.5 - canal) * .012 * (1 - desgaste));
+      const lombada = b.patches.length;
+      b.box([x0, 0, 0], [x0 + w, h, t - 0.0012], M.matte, capa, { r: 0.0025, k: 1, skip: a ? '' : '-y' });
+      b.quad([x0 + 0.006, h + 0.0004, t - 0.0045], [w - 0.012, 0, 0], [0, 0, 0.0078 - t], M.matte, [.72, .61 * papel, .48 * papel], { dens: 20 }); // miolo
       const m = b.rnd(), g = b.rnd() > 0.5 ? C.brass : [0.65, 0.62, 0.55], faixa = (p, l) => b.box([x0 - 0.0006, h * p, 0.0028], [x0 + 0.002, h * p + l, t - 0.004], M.matte, g, { skip: '+x' });
+      // Vinheta, filetes e marcas de atrito impressos na própria lombada.
+      b.detalhe(d => {
+        const tinta = capa[1] > .29 ? C.grafite : g;
+        const imprimir = (y, z, altura, largura, c = tinta) => d.quad([x0 - .00032, y, z], [0, 0, largura], [0, altura, 0], M.matte, c);
+        const meio = (t - .0012) / 2, raio = Math.min(.0045, t * .18);
+        const topo = h * (m > .75 ? .4 : .62);
+        for (let linha = 0; linha < 2 + Math.floor(m * 4); linha++) {
+          const l = (t - .007) * (.55 + .42 * d.rnd());
+          imprimir(topo - linha * .004, meio - l / 2, .00165, l);
+        }
+        imprimir(.014, meio - raio, raio * 2, raio * 2);
+        for (let j = 0; j <= em; j++) imprimir(h * .88 + j * .003, meio - raio, .0012, raio * 2);
+        if (desgaste < .42) {
+          imprimir(.007, .0026, h * .84, .0008, V.mul(capa, 1.7));
+          imprimir(h - .004, meio - raio, .001, raio * 1.6, [.45, .34, .21]);
+        }
+        if (desgaste < .12) { // fita de leitura presa entre as páginas
+          d.box([x0 + .025, h, meio - .00045], [x0 + .035, h + .014, meio + .00045], M.matte, C.tijolo);
+        }
+      }, b.patches[lombada]);
       if (m > 0.75) faixa(0.55, h * 0.24); else if (m > 0.35) for (const p of m > 0.55 ? [0.16, 0.8] : [0.74, 0.79, 0.12]) faixa(p, 0.005);
     };
     torto ||= a > 0; if (a) z += Math.min(h * S, alto * S / Math.cos(a)); // encosta na quina do vizinho
@@ -96,14 +119,57 @@ export function subdivBox(b, min, max, r, mat, tint, N = 16) { // caixa arredond
   }
 }
 
-export function leaf(b, p, az, el, len, wid, tint, seg = 8, droop = 1.1) {
+export function leaf(b, p, az, el, len, wid, tint, seg = 8, droop = 1.1, subida = 0) {
   const j = 0.8 + 0.4 * b.rnd(), k = b.rnd(), col = [tint[0] * j * lerp(0.85, 1.3, k), tint[1] * j, tint[2] * j * lerp(1.1, 0.85, k)], roll = (b.rnd() - 0.5) * 0.7, fina = wid < len * 0.22; // folha fina: menos divisões e ponta afilada
-  b.surface((u, v) => {
+  // O molde aberto define as distâncias no atlas. A lâmina dobrada usa
+  // os mesmos parâmetros (u,v), como um tecido sobre o molde plano.
+  const molde = b.molde((u, v) => {
     const w = wid * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(v, fina ? 0.5 : 0.72)), fina ? 0.9 : 0.75), s = (u - 0.5) * 2;
     const ang = el - droop * v * v * 0.8, r = len * v, x = s * w, y = -0.18 * Math.abs(s) * -w + 0.03 * len * Math.sin(v * 9 + s * 2) * Math.abs(s);
     const cy = Math.sin(ang) * r + y * Math.cos(roll) + x * Math.sin(roll), cr = Math.cos(ang) * r;
     return [p[0] + Math.cos(az) * cr - Math.sin(az) * x, p[1] + cy, p[2] + Math.sin(az) * cr + Math.cos(az) * x];
-  }, fina ? 2 : 6, seg, M.leaf, col, { uv01: true, dens: 70, eps: 0.02 });
+  }, fina ? 2 : 6, seg, 70);
+  const fase = b.marca(71) * 6.28;
+  const lira = wid > len * .7, idade = b.marca(33), torcao = b.marca(35) - .5;
+  const escala = .86 + .16 * b.marca(37), arco = droop * (.56 + .28 * idade);
+  const tom = [col[0] * (.68 + .59 * idade), col[1] * (1.07 - .26 * idade), col[2] * (.96 - .23 * idade)];
+  // A lâmina se volta um pouco para a fachada. O pecíolo fica fixo.
+  const mundo = (q) => b.stack.reduceRight((r, f) => f(r), q), raiz = mundo(p);
+  const lateral = V.sub(mundo(V.add(p, [-Math.sin(az), 0, Math.cos(az)])), raiz);
+  const luz = b.frente ? lateral[0] * b.frente[0] + lateral[2] * b.frente[1] : 0;
+  b.surface((u, v) => {
+    const s = 2 * u - 1, lado = Math.abs(s), onda = Math.sin(fase + 13 * v + 2 * s);
+    const perfil = Math.sin(Math.PI * v ** (fina ? .57 : lira ? 1.18 : .82));
+    const cintura = lira ? 1 - .22 * Math.exp(-80 * (v - .43) ** 2) : 1;
+    const w = wid * .5 * Math.max(0, perfil) ** (fina ? .94 : .67) * cintura;
+    const x = w * s * (1 + .14 * s * torcao + .067 * onda * lado);
+    const a = az + v * (.23 * luz + .43 * torcao), elev = el - arco * v ** 1.65;
+    const r = len * escala * v, dobra = roll + v * torcao * 1.2;
+    const y = w * lado * (.24 + .14 * onda - .31 * idade) + x * Math.sin(dobra);
+    const d = r * Math.cos(elev) - y * Math.sin(elev), l = x * Math.cos(dobra);
+    return V.add(p, [Math.cos(a) * d - Math.sin(a) * l, r * Math.sin(elev) + y * Math.cos(elev) + subida * smooth(0, .32, v), Math.sin(a) * d + Math.cos(a) * l]);
+  }, fina ? 4 : 8, seg * 2, M.leaf, tom, { uv01: true, eps: .01, molde });
+  const folha = b.patches.at(-1);
+  // Encurta o conjunto em torno da inserção, sem achatar a ponta no vidro.
+  if (b.comodo) {
+    const { lo, hi } = b.comodo, { P } = folha;
+    let k = 1;
+    for (let i = 0; i < P.length; i += 3) for (const e of [0, 2]) {
+      const d = P[i + e] - raiz[e], margem = d > 0 ? hi[e] - raiz[e] : raiz[e] - lo[e];
+      if (margem > .025 && d) k = Math.min(k, (margem - .025) / Math.abs(d));
+    }
+    for (const vidro of b.vidros ?? []) {
+      const e = vidro.n, lado = 2 - e, delta = vidro.c - raiz[e];
+      if (Math.abs(delta) > len + wid || Math.abs(delta) < .025) continue;
+      for (let i = 0; i < P.length; i += 3) {
+        const d = P[i + e] - raiz[e];
+        if (d * delta <= 0 || P[i + lado] < vidro.a[0] || P[i + lado] > vidro.a[1]) continue;
+        if (P[i + 1] >= vidro.y[0] - .04 && P[i + 1] <= vidro.y[1] + .04)
+          k = Math.min(k, (Math.abs(delta) - .025) / Math.abs(d));
+      }
+    }
+    if (k < 1) for (let i = 0; i < P.length; i++) P[i] = raiz[i % 3] + k * (P[i] - raiz[i % 3]);
+  }
 }
 
 // formas de vaso: [raio, altura] relativos à boca e à altura; a terra fica sempre na mesma altura
@@ -114,7 +180,18 @@ const FORMAS = [
   [[0.64, 0], [0.86, 0.74], [1, 0.745], [1, 0.985], [0.985, 1], [0.9, 1], [0.87, 0.85]], // barro, com gola
 ];
 const formaDe = (tint, seed) => (tint[0] > tint[2] * 2.2 ? 3 : Math.floor(hash(seed ^ 90001) * 3)); // cor de barro pede vaso de barro
-const vasoDe = (b, r, h, forma, tint, mat, segs) => { const f = FORMAS[forma]; b.lathe([[0.0005, 0.001], ...f.map(([x, y]) => [x * r, Math.max(0.001, y * h)])], segs, mat, tint, { crease: forma === 3 ? 0.9 : 1.1 }); b.lathe([[f.at(-1)[0] * r + 0.002, h * 0.86], [0.0005, h * 0.88]], 16, M.soil, [0.05, 0.032, 0.02]); };
+const vasoDe = (b, r, h, forma, tint, mat, segs) => {
+  const f = FORMAS[forma];
+  b.lathe([[0.0005, 0.001], ...f.map(([x, y]) => [x * r, Math.max(0.001, y * h)])], segs, mat, tint, { crease: forma === 3 ? 0.9 : 1.1 });
+  b.lathe([[f.at(-1)[0] * r + 0.002, h * 0.86], [0.0005, h * 0.88]], 16, M.soil, [0.05, 0.032, 0.02]);
+  b.detalhe(d => {
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.4, raio = r * (.13 + .58 * d.rnd());
+      const cor = i % 7 ? [.135, .071, .036] : [.39, .32, .23];
+      d.sphere([raio * Math.cos(a), h * (.88 - .024 * raio / r), raio * Math.sin(a)], r * (.018 + .047 * d.rnd()), M.soil, cor, 6);
+    }
+  });
+};
 
 // Planta de chão, de quatro espécies conforme a semente. O canto das paredes fica em +X e -Z: as folhas encolhem desse lado
 export function plant(b, k = 1, pote = [0.62, 0.58, 0.52], folha = [0.065, 0.16, 0.045]) {
@@ -125,7 +202,7 @@ export function plant(b, k = 1, pote = [0.62, 0.58, 0.52], folha = [0.065, 0.16,
   if (especie === 1) { // dracena: varas nuas com um tufo de folhas compridas na ponta
     [[0.02, 0.015, 1.06, 0.02, 0.01], [-0.05, 0.03, 0.68, -0.03, 0.03], [0.01, -0.05, 0.36, -0.02, -0.03]].forEach(([ox, oz, H, lx, lz], i) => {
       const at = curva(ox, oz, H, lx, lz), n = Math.round((26 - i * 3) * k); caule(at, 0.014, 0.011);
-      for (let j = 0; j < n; j++) { const f = j / (n - 1), az = j * 2.399 + i, w = parede(az), L = (0.31 - i * 0.02) * (1 - 0.34 * w) * (0.85 + 0.25 * b.rnd()); leaf(b, V.add(at(1), [0, -0.06 + 0.08 * f, 0]), az, lerp(0.05, 1.42, f ** 0.8) + 0.3 * w, L, 0.04, V.mul(folha, 1.15), 8, lerp(1.0, 1.9, b.rnd())); }
+      for (let j = 0; j < n; j++) { const f = j / (n - 1), az = j * 2.399 + i, w = parede(az), L = (0.31 - i * 0.02) * (1 - 0.34 * w) * (0.85 + 0.25 * b.rnd()); leaf(b, at(1 - .06 * (1 - f) / H), az, lerp(0.05, 1.42, f ** 0.8) + 0.3 * w, L, 0.04, V.mul(folha, 1.15), 8, lerp(1.0, 1.9, b.rnd())); }
     });
   } else if (especie === 2) { // bananeirinha: folhas grandes em hastes que saem da terra
     const n = Math.max(6, Math.round(10 * k)); for (let i = 0; i < n; i++) {
@@ -138,7 +215,9 @@ export function plant(b, k = 1, pote = [0.62, 0.58, 0.52], folha = [0.065, 0.16,
       const H = H0 * (0.95 + 0.07 * b.rnd()), at = curva(ox, oz, H, lx + 0.05 * (b.rnd() - 0.5), lz + 0.05 * (b.rnd() - 0.5)), n = Math.round(H * (lira ? 17 : 15) * k); caule(at, lira ? 0.015 : 0.011, lira ? 0.008 : 0.005);
       for (let j = 0; j < n; j++, i++) {
         const t = lerp(nu, 1, j / (n - 1)), az = i * 2.399 + 0.5 + 0.5 * b.rnd(), w = parede(az), L = (lira ? lerp(0.26, 0.2, t) : lerp(0.27, 0.17, t)) * (1 - 0.28 * w) * (0.85 + 0.3 * b.rnd());
-        leaf(b, V.add(at(t), fora(az, 0.015)), az, lerp(lira ? 0.15 : 0.35, 1.05, t) + 0.35 * w, L, L * (lira ? 0.78 : 0.5), lira ? V.mul(folha, 1.3) : folha, 9, lira ? 0.8 : 1.2);
+        const ponta = V.add(at(t), fora(az, lira ? .039 : .028));
+        leaf(b, ponta, az, lerp(lira ? 0.15 : 0.35, 1.05, t) + 0.35 * w, L, L * (lira ? 0.78 : 0.5), lira ? V.mul(folha, 1.3) : folha, 9, lira ? 0.8 : 1.2);
+        b.detalhe(d => d.tube([at(t), ponta], u => lerp(.003, .0016, u), 6, M.matte, V.mul(folha, .86)));
       }
     }
   }
@@ -249,12 +328,12 @@ export function downlight(b, x, y, z, r, mat) {
 export function pot(b, x, y, z, r, h, tint, mat = M.matte, forma = formaDe(tint, b.seed)) {
   b.with(T.move(x, y, z), () => vasoDe(b, r, h, forma, tint, mat, 26));
 }
-export function bush(b, x, y, z, n, L, spread, tint, up = 0.8) { // folhagem baixa: folha oval, estreita e arqueada, ou redonda na ponta de uma haste
+export function bush(b, x, y, z, n, L, spread, tint, up = 0.8, subida = 0) { // folhagem baixa: folha oval, estreita e arqueada, ou redonda na ponta de uma haste
   const tipo = Math.floor(hash(b.seed ^ 4243) * 3), m = tipo === 1 ? Math.round(n * 1.5) : n;
   for (let i = 0; i < m; i++) {
     const a = i * 2.4 + b.rnd() * 0.5, t = b.rnd(), el = lerp(up * 0.45, up * 1.75, t), l = L * (0.75 + 0.5 * b.rnd()), p = [x + Math.cos(a) * spread * 0.15, y, z + Math.sin(a) * spread * 0.15];
-    if (tipo === 1) { leaf(b, p, a, Math.min(1.45, el + 0.15), l * 0.95, L * 0.19, tint, 7, Math.min(1.9, (el + 0.65) / 0.8)); continue; }
-    if (!tipo) { leaf(b, p, a, el, l, L * 0.42, tint, 6); continue; }
+    if (tipo === 1) { leaf(b, p, a, Math.min(1.45, el + 0.15), l * 0.95, L * 0.19, tint, 7, Math.min(1.9, (el + 0.65) / 0.8), subida); continue; }
+    if (!tipo) { leaf(b, p, a, el, l, L * 0.42, tint, 6, 1.1, subida); continue; }
     const c = l * 0.56, at = (s) => [p[0] + Math.cos(a) * Math.cos(el) * c * s, p[1] + Math.sin(el) * c * s * (1.12 - 0.12 * s), p[2] + Math.sin(a) * Math.cos(el) * c * s];
     b.tube([at(0), at(0.5), at(1)], 0.0028 * Math.min(2, L / 0.13), 5, M.matte, V.mul(tint, 1.35), { dens: 20 }); leaf(b, at(0.97), a, el * 0.8, l * 0.5, L * 0.44, tint, 6, Math.min(1.2, (el * 0.8 + 0.5) / 0.8));
   }

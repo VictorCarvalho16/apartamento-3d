@@ -53,7 +53,24 @@ const xicara = peca('Xícara', 'Varanda', {
   apoio: 'mesa', campos: { cor: cor('Xícara', 'gelo'), bebida: cor('Bebida', [0.03, 0.015, 0.008]) },
   monta(b, p) {
     b.lathe([[0.0005, 0.001], [0.03, 0.001], [0.036, 0.02], [0.037, 0.075], [0.034, 0.075], [0.032, 0.066]], 24, M.gloss, p.cor, { crease: 1.2 });
+    const giro = (b.marca(93) - .5) * .68;
+    b.detalhe(d => d.with(T.rotY(giro), () => {
+      const alca = Array.from({ length: 17 }, (_, i) => {
+        const a = Math.PI * i / 16;
+        return [.035 + .026 * Math.sin(a), .041 + .021 * Math.cos(a), 0];
+      });
+      d.tube(alca, .0046, 10, M.gloss, p.cor);
+      // Descanso de cortiça e colher apoiada ao lado.
+      d.lathe([[.053, 0], [.053, .001], [.0005, .001]], 36, M.matte, [.26, .13, .065]);
+      const inox = [.65, .61, .53];
+      d.tube([[-.076, .003, -.034], [-.071, .004, .01], [-.065, .0016, .074]], .0016, 8, M.inox, inox, { caps: true });
+      d.with(q => [q[0], q[1] * .24, q[2] * 1.45], () => d.sphere([-.077, .012, -.033], .012, M.inox, inox, 16));
+    }));
     b.lathe([[0.033, 0.066], [0.0005, 0.067]], 20, M.gloss, p.bebida);
+    b.detalhe(d => {
+      const espuma = Array.from({ length: 21 }, (_, i) => [.032 * Math.cos(.21 * i), .0661, .032 * Math.sin(.21 * i)]);
+      d.tube(espuma, t => .00055 + .00031 * Math.sin(33 * t), 5, M.matte, [.28, .126, .042]);
+    });
   },
 });
 

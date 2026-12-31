@@ -13,6 +13,8 @@ const $ = (s) => document.querySelector(s), canvas = $('#c'), status = $('#statu
 // casa: tudo o que vem da planta (planta.js). Os botões e as teclas de número mostram os circuitos do cômodo onde você está
 let casa = null, velha = false, piso = null; /* altura do piso acima da rua */ const target = { time: 0 }, cur = { mode: [1, 0, 0] };
 let foto, cam = { p: [0, 1.62, 0], yaw: 0, pitch: 0, fov: 1.15, x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
+const permitirBrisa = new URLSearchParams(location.search).get('brisa') !== '0';
 const st = { G: null, E: null, sunC: null, mode: cur.mode, skyK: 1, time: 0, key: '' };
 const off = () => Object.fromEntries(casa.circuitos.map((k) => [k.id, 0])), initial = () => ({ ...off(), ...Object.fromEntries(casa.acesas.map((id) => [id, 1])) });
 let R, Q = LEVELS.alta, playing = false, eyeH = 1.62, bob = 0; const vel = [0, 0], keys = new Set();
@@ -278,6 +280,7 @@ function lost(e) {
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 function advance(dt, tempoLuz = dt) {
+  st.brisa = permitirBrisa && !movimentoReduzido.matches && !foto?.ativa;
   st.time += dt; if (!foto?.ativa) stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
   if (foto?.fixa) return;
   if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
