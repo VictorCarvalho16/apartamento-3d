@@ -1,6 +1,6 @@
 // Camadas do array de texturas (geradas em textures.js)
-export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14, FELPA: 15, PERCAL: 16, LINHO: 17, TERRA: 18, COURO: 19 };
-export const NUM_LAYERS = 20;
+export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14, FELPA: 15, PERCAL: 16, LINHO: 17, TERRA: 18, COURO: 19, ESCOVADO: 20 };
+export const NUM_LAYERS = 21;
 // Grupos de luz: o céu, o sol e, a partir de FIRST, um por circuito da planta. Cada um é calculado em separado, então liga e desliga em tempo real.
 export const G = { SKY: 0, SUN: 1 }, FIRST = 2;
 export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE: 6, MODELO: 7 };
@@ -62,5 +62,7 @@ const inox = def.findIndex(([nome]) => nome === 'inox');
 def.push(['inoxSemipolido', { ...def[inox][1], baseLuz: inox }]);
 // Modelo importado: cor, relevo e aspereza vêm das texturas dele (modelos.js), na UV original. O número do circuito diz qual conjunto usar.
 def.push(['modelo', { layer: LAYER.PLAIN, tile: 1, rough: 0.5, nrm: 0.5, special: SP.MODELO }]);
+// A escovação altera a superfície do metal sem mudar sua resposta difusa.
+def.push(['escovado', { layer: LAYER.ESCOVADO, tile: .12, rough: .32, metal: 1, nrm: .23, baseLuz: def.findIndex(([nome]) => nome === 'metal') }]);
 export const MATS = def.map(([name, m]) => ({ name, metal: 0, sheen: 0, special: 0, emit: 0, p: [1, 1, 0, 0], ...m }));
 export const M = Object.fromEntries(def.map(([n], i) => [n, i]));

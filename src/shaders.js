@@ -404,7 +404,7 @@ void main(){
  }
  // A sonda distante não capta a iluminação de perto sob os armários.
  // A luz local entra na parcela larga do reflexo, tingida pelo metal em FE.
- if(inox||vM==${M.metal}||vM==${M.cromo}){
+ if(inox||vM==${M.metal}||vM==${M.escovado}||vM==${M.cromo}){
   // A projeção na caixa do cômodo comprime o reflexo junto à parede.
   // Recupera parte da variação angular da sonda, em especial nas curvas.
   vec3 angular=textureLod(uEnv,R,rough*4.).rgb*sqrt(occ);
