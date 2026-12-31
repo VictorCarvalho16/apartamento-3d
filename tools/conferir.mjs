@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { conferir } from '../src/conferir.js';
 import { montarCasa, assinatura, correr } from '../src/planta.js';
 import { caixas, countPatches } from '../src/scene.js';
+import './modelos.mjs';
 
 const RAIZ = new URL('../', import.meta.url), CORPO = 0.2; // CORPO: raio de quem anda, o mesmo de main.js
 export const listar = () => readdirSync(new URL('plantas/', RAIZ)).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));

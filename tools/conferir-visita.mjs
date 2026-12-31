@@ -8,6 +8,7 @@ import { abrir, listar, livre, revisar } from './conferir.mjs';
 import { conferir } from '../src/conferir.js';
 import { montarCasa, trocar } from '../src/planta.js';
 import { buildScene, repintar } from '../src/scene.js';
+import './modelos.mjs';
 import { abrirNavegador } from './navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), fotos = args.includes('--fotos'), id = args.find((a) => !a.startsWith('--')) ?? 'apartamento';
@@ -35,8 +36,9 @@ await meta('V10 Sem regressão', () => { for (const p of listar()) { const r = r
 
 const pag = await abrirNavegador(RAIZ, imovel.planta, 'baixa'), { js, pedir, falhas } = pag;
 const ate = async (expr, o, ms = 30000) => { const fim = Date.now() + ms; while (Date.now() < fim) { if (await js(expr).catch(() => false)) return true; await espera(100); } throw new Error(`esperei ${ms / 1000} s e não aconteceu: ${o}`); };
+// a página pode estar rolando sozinha até uma ficha: clicar só mira depois de o botão ficar 6 quadros parado
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`, clicar = async (s) => { // clique de mouse no meio do elemento: algo por cima dele faz a prova falhar, como faria com a pessoa
-  const r = await js(`(async()=>{const e=${q(s)};if(!e)return'não existe';e.scrollIntoView({block:'nearest',inline:'nearest'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,t=document.elementFromPoint(x,y);return t&&(e===t||e.contains(t))?[x,y]:'está coberto ou fora da tela:'})()`); if (typeof r === 'string') throw new Error(`${r} ${s}`);
+  const r = await js(`(async()=>{const e=${q(s)};if(!e)return'não existe';const quadro=()=>new Promise(r=>requestAnimationFrame(r)),lugar=()=>{const b=e.getBoundingClientRect();return b.x+','+b.y};for(let i=0,k=0,l='';i<120&&k<6;i++){e.scrollIntoView({block:'nearest',inline:'nearest'});await quadro();const m=lugar();k=m===l?k+1:0;l=m}const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,t=document.elementFromPoint(x,y);return t&&(e===t||e.contains(t))?[x,y]:'está coberto ou fora da tela:'})()`); if (typeof r === 'string') throw new Error(`${r} ${s}`);
   for (const type of ['mousePressed', 'mouseReleased']) await pedir('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }); await espera(120);
 };
 const tela = (w, h, movel) => pedir('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: movel });
