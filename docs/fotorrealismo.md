@@ -64,6 +64,7 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - Ponto claro no canto do teto do salão: era sol vazando no encontro da parede com o teto (`src/shaders.js`).
 - Almofadas soltas afundadas no assento no salão, no modelo e no `sol-real`: subiram 2 cm nas plantas.
 - Luminária do estúdio encostada na janela: andou 15 cm. O F4 acusa essa mudança, que é intencional.
+- Almofadas soltas (#56): agora assentam no sofá e recostam no encosto, e o F4 acusa de 6 a 12 cm no apartamento, no estúdio e no modelo em relação à versão anterior. É intencional; a colisão não mudou, e `node tools/conferir-tecidos.mjs` confere o contato.
 
 Continuam:
 

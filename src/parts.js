@@ -1,6 +1,7 @@
 // Cores e peças reutilizadas nos cômodos.
 import { T, V, noise2, fbm, lerp, smooth, hash, temVeio } from './geometry.js';
 import { M } from './materials.js';
+import { relaxar, fiosDaGrade } from './tecido.js';
 
 // Cores em espaço linear
 export const C = {
@@ -200,14 +201,28 @@ export function plate(b, x, y, z, s, verso = false) { // verso: desenha também 
   const f = (e, g) => (s > 0 ? [z + e, z + g] : [z - g, z - e]), [a, c] = f(0, 0.008), [d, e] = f(0.008, 0.013), sk = s > 0 ? '-z' : '+z';
   b.box([x - 0.036, y - 0.058, a], [x + 0.036, y + 0.058, c], M.plastic, C.white, { r: 0.004, skip: sk }); b.box([x - 0.013, y - 0.025, d], [x + 0.013, y + 0.025, e], M.plastic, C.white, { r: 0.002, k: 1, skip: verso ? '' : sk }); }
 
+// Cortina: as pregas nascem no varão, cada uma com a sua largura, e o pano pesa até a barra. x: plano do varão; o pano não passa de 3,5 cm da parede (lado de x maior que ele, em x = 0).
 export function curtainPanel(b, x, y1, za, zb, folds, seed, mat, tint, dens = 65) {
-  const at = (u, v) => {
-    const y = 0.012 + (y1 - 0.035 - 0.012) * v, tight = lerp(1, 0.94, v), zc = (za + zb) / 2;
-    const ph = u * folds * Math.PI * 2 + 0.5 * noise2(u * 6, v * 1.6, seed) * (1.2 - v);
-    const A = 0.034 * (0.8 + 0.45 * noise2(u * folds * 0.7, 3.3, seed + 1)) * lerp(1.12, 0.85, v);
-    return [x + A * Math.sin(ph) + 0.01 * noise2(u * 9, v * 3, seed + 2) * (1 - v), y, zc + (lerp(za, zb, u) - zc) * tight + 0.007 * Math.sin(ph * 2) + 0.012 * noise2(u * 3, v * 2, seed + 4) * (1 - v)];
-  };
-  b.surface(at, folds * 14, 26, mat, tint, { dens, uv: (u, v) => [u * (zb - za) * 1.9, v * 2.4] });
+  const nu = folds * 14, nv = 26, w = nu + 1, n = w * (nv + 1), P = new Float64Array(n * 3), livre = new Uint8Array(n).fill(1), alto = y1 - 0.035 - 0.012;
+  // quem abre a cortina à mão não deixa as pregas iguais
+  const largo = Array.from({ length: folds }, (_, i) => 1 + 0.5 * noise2(i * 1.37 + 0.4, 5.1, seed + 6)), soma = largo.reduce((s, v) => s + v, 0), inicio = [0]; for (const l of largo) inicio.push(inicio.at(-1) + l / soma);
+  const linha = (u) => { const k = Math.min(folds - 1, Math.floor(u * folds)); return lerp(inicio[k], inicio[k + 1], u * folds - k); };
+  for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) {
+    const u = i / nu, v = j / nv, tight = lerp(1, 0.94, v), zc = (za + zb) / 2, ph = u * folds * Math.PI * 2 + 0.9 * noise2(u * 6, v * 1.6, seed) * (1 - v);
+    const A = 0.034 * (0.85 + 0.6 * noise2(u * folds * 0.7, 3.3, seed + 1) + 0.5 * (1 - v) * noise2(u * folds * 0.45, v * 1.3, seed + 3)) * lerp(1.12, 0.85, v);
+    P.set([x + A * Math.sin(ph) + 0.014 * noise2(u * 5, v * 2, seed + 2) * (1 - v), 0.012 + alto * v, zc + (lerp(za, zb, linha(u)) - zc) * tight + 0.007 * Math.sin(ph * 2) + 0.012 * noise2(u * 3, v * 2, seed + 4) * (1 - v)], k * 3);
+    if (j === nv) livre[k] = 0;
+  }
+  // a trama tem a mesma largura de cima a baixo: a do varão. Onde sobra, a prega fecha ou vira; onde falta, abre
+  const topo = nv * w, d = (a, c) => Math.hypot(P[a * 3] - P[c * 3], P[a * 3 + 2] - P[c * 3 + 2]), trecho = (i, di) => { let l = 0; for (let k = Math.min(i, i + di); k < Math.max(i, i + di); k++) l += d(topo + k, topo + k + 1); return l; };
+  const fios = fiosDaGrade(nu, nv, (i, j, di, dj) => Math.hypot(trecho(i, di) * (di ? 1.03 : 1), dj * alto / nv), { trama: 0.0005, vies: 0.08, dobra: 0.06 });
+  const perto = Math.min(za, zb) - 0.02, longe = Math.max(za, zb) + 0.02, dentro = x < 0 ? -1 : 1, limite = Math.abs(x) - 0.035; // sem invadir a parede nem a folha vizinha
+  relaxar(P, livre, fios, { passos: 24, voltas: 5, inercia: 0.88, contato(k, P) {
+    const i = k * 3, fora = (x - P[i]) * dentro; if (fora > limite) P[i] = x - dentro * limite; else if (fora < -0.06) P[i] = x + dentro * 0.06;
+    if (P[i + 1] < 0.008) P[i + 1] = 0.008; if (P[i + 2] < perto) P[i + 2] = perto; else if (P[i + 2] > longe) P[i + 2] = longe;
+  } });
+  const at = (u, v) => { const X = u * nu, Y = v * nv, i = Math.min(nu - 1, Math.floor(X)), j = Math.min(nv - 1, Math.floor(Y)), k = (j * w + i) * 3; return [0, 1, 2].map((e) => lerp(lerp(P[k + e], P[k + 3 + e], X - i), lerp(P[k + w * 3 + e], P[k + w * 3 + 3 + e], X - i), Y - j)); };
+  b.surface(at, nu, nv, mat, tint, { dens, eps: 0.5 / nu, uv: (u, v) => [u * (zb - za) * 1.9, v * 2.4] });
   for (let i = 0; i < folds; i++) { const p = at((i + 0.25) / folds, 1); b.tube(Array.from({ length: 13 }, (_, k) => { const a = k / 12 * Math.PI * 2; return [x + 0.017 * Math.cos(a), y1 - 0.004 + 0.018 * Math.sin(a), p[2]]; }), 0.002, 6, M.metal, C.brass); }
 }
 export function curtainRod(b, x, y, z0, z1, wallX) {

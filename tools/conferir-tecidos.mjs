@@ -84,3 +84,33 @@ if (M.toalhaBarra !== undefined) {
     console.log('Quatro bordas acompanhando o tecido',largura,queda);
   }
 }
+
+// Almofadas, edredom e cortinas simulados: medidas mínimas, padrão e máximas, também no meio das faces.
+if (!process.argv[2]) {
+  const { Builder } = await import('../src/geometry.js'), { colocar, montar } = await import('../src/pecas.js'), { apoiosPerto } = await import('../src/tecido.js');
+  const [quarto, sala, decoracao] = (await Promise.all(['quarto', 'sala', 'decoracao'].map((n) => import(`../src/moveis/${n}.js`)))).map((m) => m.default);
+  const caixa = ({ P }) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { if (!Number.isFinite(P[i])) throw Error('Ponto inválido no tecido'); const e = i % 3; lo[e] = Math.min(lo[e], P[i]); hi[e] = Math.max(hi[e], P[i]); } return [lo, hi]; };
+  const falha = (texto) => { console.error('FALHOU', texto); process.exitCode = 1; };
+  const penetra = (pano, apoios) => { const [lo, hi] = caixa(pano), perto = apoiosPerto({ patches: apoios, zone: pano.zone }, lo.map((v) => v - .01), hi.map((v) => v + .01), .04).perto; let pior = 0; for (const p of amostras(pano)) pior = Math.min(pior, perto(...p)?.[0] ?? 0); return -pior * 1000; };
+  const monta = (def, ajustes, item = {}, base, b = new Builder()) => { const antes = b.patches.length, c = colocar({ id: 'teste', em: [0, 0], ajustes, ...item }, def, {}, base); montar(b, c); return { b, c, feitas: b.patches.slice(antes) }; };
+
+  for (const ajustes of [{}, { largura: 1.38, comprimento: 1.96 }, { largura: .88, comprimento: 1.9, altura: .5, caimento: .2 }, { largura: 2.03, comprimento: 2.3, altura: .75, caimento: .42 }, { altura: .5, caimento: .42 }]) {
+    const { c, feitas } = monta(quarto.cama, ajustes), edredom = feitas.find((p) => p.mat === M.duvet), trico = feitas.find((p) => p.mat === M.knit), [lo, hi] = caixa(edredom), [x0, , x1] = c.def.ocupa(c.p)[0], mm = penetra(trico, [edredom]);
+    console.log('Edredom', JSON.stringify(ajustes), `tricô dentro dele: ${mm.toFixed(2)} mm, barra a ${lo[1].toFixed(2)} m do chão`);
+    // pano virado do avesso recebe a luz da face errada: aparece como uma faixa de outra cor
+    let avesso = 0; const { largura, comprimento, altura } = c.p; for (let k = 0; k < edredom.P.length; k += 3) { if (edredom.P[k + 1] > altura - .1) continue; const x = edredom.P[k], qx = Math.max(0, Math.abs(x) - largura / 2 + .05) * Math.sign(x), qz = Math.max(0, edredom.P[k + 2] - comprimento + .05); if (edredom.N[k] * qx + edredom.N[k + 2] * qz < -.15 * Math.hypot(qx, qz)) avesso++; }
+    if (avesso) falha(`o edredom vira do avesso em ${avesso} pontos`);
+    if (mm > 1) falha('o tricô atravessa o edredom'); if (lo[1] < .02) falha('o edredom chega ao chão'); if (lo[0] < x0 || hi[0] > x1 || hi[2] > c.p.comprimento + .105) falha('o edredom avança sobre a passagem');
+  }
+  for (const ajustes of [{}, { trilho: .8, altura: 1.2 }, { trilho: 6, altura: 3.2 }]) for (const pano of monta(decoracao.cortina, ajustes).feitas.filter((p) => p.mat === M.curtain)) {
+    const [lo, hi] = caixa(pano); console.log('Cortina', JSON.stringify(ajustes), `a ${(lo[2] * 100).toFixed(1)} cm da parede e ${(lo[1] * 1000).toFixed(0)} mm do chão`); if (lo[2] < .03 || lo[1] < .005 || hi[2] > .18) falha('a cortina atravessa a parede ou o piso');
+  }
+  for (const ajustes of [{}, { largura: .25, altura: .2, espessura: .08 }, { largura: .9, altura: .7, espessura: .25 }, { material: 'knit', inclina: 30 }]) for (const x of [.3, .8]) {
+    const sofa = monta(sala.sofa, {}), { feitas } = monta(decoracao.almofada, ajustes, { em: [x, .46 + (ajustes.altura ?? .5) / 2, .6], giro: 180 }, sofa.c, sofa.b), apoios = sofa.b.patches.filter((p) => !p.almofada), mm = Math.max(...feitas.slice(0, 2).map((p) => penetra(p, apoios)));
+    // o vão até o encosto: a face de trás precisa chegar nele
+    const perto = apoiosPerto({ patches: apoios, zone: 0 }, [-2, .55, -2], [2, 2, 1], .02).perto; let encosta = 0; for (const f of feitas.slice(0, 2)) for (const p of amostras(f)) if (p[1] > .55 && perto(...p)) encosta++;
+    console.log('Almofada', JSON.stringify(ajustes), `x ${x}: dentro do sofá ${mm.toFixed(2)} mm, ${encosta} pontos junto do encosto`); if (mm > 1) falha('a almofada atravessa o sofá'); if (!encosta) falha('a almofada não se apoia no encosto');
+  }
+  const codigo = () => { const p = monta(quarto.cama, {}).feitas; return p.reduce((h, { P }) => P.reduce((q, v) => Math.imul(q ^ Math.round(v * 1e6), 16777619), h), 7); };
+  if (codigo() !== codigo()) falha('a mesma entrada gerou outra malha'); else console.log('Mesma entrada, mesma malha');
+}

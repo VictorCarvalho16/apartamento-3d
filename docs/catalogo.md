@@ -196,7 +196,7 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.51 × 0.24 ×
 
 ### Cortina (`cortina`)
 
-Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.94 × 0.15 × 2.45 m.
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 2.94 × 0.16 × 2.45 m.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
@@ -277,7 +277,7 @@ Apoio: chão; posição: centro; tamanho padrão: 0.49 × 0.49 × 1.58 m.
 
 ### Cama (`cama`)
 
-Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.86 × 2.14 × 1.16 m; apoia objetos.
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 1.86 × 2.16 × 1.16 m; apoia objetos.
 
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
