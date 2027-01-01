@@ -18,11 +18,12 @@ function contorno(t, { f, a, w, r, bf, ba }) { // f, a: frente e traseira; bf, b
   const k = (x / w) ** 2; return [x, z - bf * k * smooth(m, f, z) + ba * k * smooth(m, a, z)];
 }
 // Malha de fn(t, s) com a normal calculada na superfície, e não na grade: assim o recorte da roda não estraga o brilho.
-function pele(b, fn, ts, linhas, centro, mat, tint, dens) {
+// dentro: a face olha para o centro, como o forro da cabine
+function pele(b, fn, ts, linhas, centro, mat, tint, dens, dentro = false) {
   const nu = ts.length - 1, nv = linhas(0).length - 1, n = (nu + 1) * (nv + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2), e = 1e-3;
   for (let i = 0; i <= nu; i++) { const S = linhas(i); for (let j = 0; j <= nv; j++) {
     const k = j * (nu + 1) + i, t = ts[i], s = S[j], p = fn(t, s); let m = V.norm(V.cross(V.sub(fn(t + e, s), fn(t - e, s)), V.sub(fn(t, s + e), fn(t, s - e))));
-    if (V.dot(m, V.sub(p, centro(p))) < 0) m = V.mul(m, -1); P.set(p, k * 3); N.set(m, k * 3); UV.set([p[2], p[1] + p[0]], k * 2);
+    if (V.dot(m, V.sub(p, centro(p))) < 0 !== dentro) m = V.mul(m, -1); P.set(p, k * 3); N.set(m, k * 3); UV.set([p[2], p[1] + p[0]], k * 2);
   } }
   b.emit(nu, nv, P, N, UV, mat, tint, dens);
 }
@@ -37,7 +38,7 @@ const FORMAS = {
 // quanto a lataria recua do contorno, de baixo até a quina de cima
 const PERFIL = { lado: [0.075, 0.034, 0.014, 0.008, 0.007, 0.012, 0.011, 0, 0.017], frente: [0.08, 0.022, 0.002, 0, 0.004, 0.012, 0.02, 0.03, 0.045], tras: [0.075, 0.03, 0.008, 0, 0.002, 0.018, 0.026, 0.034, 0.055] };
 const PERFIS = Object.fromEntries(Object.entries(PERFIL).map(([k, l]) => [k, l.map((v) => [v])]));
-const CINZA = [0.05, 0.052, 0.056], CROMO = [0.72, 0.73, 0.74], VIDRO = [0.012, 0.014, 0.016];
+const CINZA = [0.05, 0.052, 0.056], CROMO = [0.72, 0.73, 0.74];
 
 const carro = peca('Carro', 'Garagem', { // a frente do carro olha para +z
   campos: { modelo: opcao('Modelo', 'hatch', { hatch: 'Hatch', seda: 'Sedã', suv: 'SUV', picape: 'Picape' }), comprimento: medida('Comprimento', 4.05, 3.7, 4.9), largura: medida('Largura', 1.76, 1.65, 1.9), cor: cor('Pintura', [0.42, 0.055, 0.03]), rodas: cor('Rodas', [0.5, 0.5, 0.51]) },
@@ -69,10 +70,8 @@ const carro = peca('Carro', 'Garagem', { // a frente do carro olha para +z
     const adesivo = (t0, t1, s0, s1, mat, tint, d = 0.004, n = 4, nt = Math.max(1, Math.ceil(Math.abs(t1 - t0) * 9))) => { const f = (v) => (typeof v === 'function' ? v : () => v), a = f(s0), c = f(s1); pele(b, (u, v) => { const t = lerp(t0, t1, u); return lataria(t, lerp(a(u), c(u), v), d); }, passos(0, 1, nt), () => passos(0, 1, n), meio, mat, tint, 26); };
     // pano: pedaço da cabine entre duas bordas, que podem inclinar com a altura
     const pano = (t0, t1, k0, k1, mat, tint, fora = 0, nu = 6, nv = 5) => { const f = (v) => (typeof v === 'function' ? v : () => v), a = f(t0), c = f(t1); pele(b, (u, v) => { const k = lerp(k0, k1, v); return cabine(lerp(a(k), c(k), u), k, fora); }, passos(0, 1, nu), () => passos(0, 1, nv), dentro, mat, tint, 22); };
-    // frontal: ponto do para-brisa (lado 1) ou do vidro de trás (lado -1) na distância x do meio do carro
-    const frontal = (lado) => (x, k, fora) => { const m = lerp(base.w - base.r, cima.w - cima.r, k) * (1 + 0.035 * Math.sin(PI * k)), t = x / m; return cabine(lado > 0 ? t : 6 - t, k, fora); };
-    const mancha = (fn, contornoDe, k0, k1, tint, fora = 0.003, n = 8) => pele(b, (u, v) => { const [a, c] = contornoDe(v); return fn(lerp(a, c, u), lerp(k0, k1, v), fora); }, passos(0, 1, 5), () => passos(0.01, 0.99, n), dentro, M.black, tint, 14); // vulto do interior, visto pelo vidro
-    const encosto = (x, m) => (v) => { const r = m * (0.82 + 0.18 * Math.sqrt(1 - (2 * v - 1) ** 4)); return [x - r, x + r]; }, apoio = (x, m) => (v) => { const r = m * (1 - (2 * v - 1) ** 4) ** 0.5; return [x - r, x + r]; };
+    // ponto do para-brisa na distância x do meio do carro
+    const frontal = (x, k, fora) => { const m = lerp(base.w - base.r, cima.w - cima.r, k) * (1 + 0.035 * Math.sin(PI * k)); return cabine(x / m, k, fora); };
     const vazio = (zc) => { // forro da caixa de roda, virado para dentro, com as duas laterais até o chão do carro
       const hr = F.roda - F.chao, total = 2 * hr + PI * arco, borda = (u) => { // a borda de fora acompanha a lataria, sem deixar fresta
         const d = u * total, a = (d - hr) / arco, [y, z] = d < hr ? [F.chao + d, zc + arco] : d > total - hr ? [F.chao + total - d, zc - arco] : [F.roda + arco * Math.sin(a), zc + arco * Math.cos(a)], t = tDe(z); return [lataria(t, sDe(t, y))[0], y, z];
@@ -99,20 +98,32 @@ const carro = peca('Carro', 'Garagem', { // a frente do carro olha para +z
       pele(b, capuz, rs, () => vs, chao, ...pint);
       if (cacamba) { pele(b, mala, [0.97, 1], () => vs, chao, ...pint); pele(b, (r, v) => { const q = mala(r, lerp(0.035, 1, v)); return [q[0], q[1] + 0.012 * smooth(1, 0.92, r) + 0.006 * smooth(0.06, 0, Math.abs((v * 4) % 1 - 0.5)), q[2]]; }, [0, 0.45, 0.88, 0.95, 0.985], () => passos(0, 1, 32), chao, M.borracha, [0.03, 0.03, 0.032], 22); } // capota marítima sobre a caçamba
       else pele(b, mala, [0, 0.3, 0.6, 0.85, 1], () => vs, chao, ...pint);
-      // cabine: uma casca de vidro escuro, com colunas, molduras e teto por cima
-      pano(0, 1.5, 0, 0.98, M.black, VIDRO, 0, 12, 8); pano(1.5, 4.5, 0, 0.98, M.black, VIDRO, 0, 16, 8); pano(4.5, 6, 0, 0.98, M.black, VIDRO, 0, 10, 6);
+      // cabine: uma casca de vidro com película, com colunas, molduras e teto por cima
+      const vidro = (t0, t1, filme, n) => pele(b, (u, v) => cabine(lerp(t0, t1, u), lerp(0, 0.98, v), 0), passos(0, 1, n), () => passos(0, 1, 8), dentro, M.vidroCurvo, [filme, 0, 0], 2); vidro(0, 1.5, 0.18, 12); vidro(1.5, 4.5, 0.42, 16); vidro(4.5, 6, 0.5, 10);
       const lata = (t0, t1, k0, k1, nu, nv, d = 0.007) => pano(t0, t1, k0, k1, M.pintura, p.cor, d, nu, nv), preto = (t0, t1, k0, k1, nu = 3, nv = 5, d = 0.004) => pano(t0, t1, k0, k1, M.plastic, PRETO, d, nu, nv);
       lata(1.32, 1.8, 0, 0.93, 6, 6); lata(0, 6, 0.93, 1, 44, 2); if (alta && !cacamba) preto(4.12, 4.55, 0, 0.93, 5, 6, 0.007); else lata(fimVidro, 4.62, 0, 0.93, 12, 7); // colunas e canaleta
       preto(0, 1.32, 0, 0.055, 9, 1); preto(1.16, 1.32, 0.05, 0.93, 2); preto(0, 1.2, 0.9, 0.93, 9, 1); preto(1.8, 1.9, 0, 0.93, 1); preto(1.8, fimVidro, 0, 0.07, 14, 1, 0.006); preto(1.8, fimVidro, 0.895, 0.93, 14, 1); preto(4.62, 4.74, 0, 0.93, 2); preto(4.62, 6, 0, 0.08, 9, 1); preto(4.62, 6, 0.88, 0.93, 9, 1);
       if (!cacamba) preto((k) => tCab(z2 + 0.045, k), (k) => tCab(z2 - 0.045, k), 0.05, 0.92, 2, 5); preto((k) => fimVidro(k) - (cacamba ? 0.14 : 0.09), fimVidro, 0.05, 0.92, 2, 5); if (p.modelo !== 'hatch') pano(1.82, fimVidro, 0.045, 0.075, M.cromo, CROMO, 0.009, 14, 1);
-      // o que se vê pelos vidros: claridade do outro lado, bancos, painel e volante
-      const claro = [0.05, 0.053, 0.055], banco = [0.006, 0.006, 0.007], lateral = (x, k, d) => cabine(tCab(x, k), k, d), pb = frontal(1), vt = frontal(-1);
-      pano((k) => 1.93 + 0.05 * k, (k) => tCab(z2 + 0.09 + 0.1 * k, k), 0.3, 0.84, M.black, claro, 0.0015, 7, 4); mancha(lateral, encosto(z2 + 0.2, 0.1), 0.06, 0.52, banco); mancha(lateral, apoio(z2 + 0.17, 0.085), 0.5, 0.78, banco);
-      if (!cacamba) { const fim = fimVidro(0.5) - 0.13; pano((k) => tCab(z2 - 0.09, k), () => fim, 0.3, 0.82, M.black, claro, 0.0015, 6, 4); const zb = cabine(fim, 0.4)[2] + 0.16; mancha(lateral, encosto(zb, 0.1), 0.06, 0.46, banco); mancha(lateral, apoio(zb - 0.02, 0.08), 0.44, 0.68, banco); }
-      mancha(pb, () => [0, 0.42], 0.42, 0.78, claro, 0.0015, 4); mancha(pb, encosto(0.35, 0.21), 0.2, 0.55, banco); mancha(pb, apoio(0.35, 0.12), 0.53, 0.74, banco); mancha(pb, (v) => [0, 0.62 - 0.05 * v], 0.05, 0.17, [0.02, 0.02, 0.021], 0.0035, 2); mancha(pb, (v) => [0, 0.11 * (1 - (2 * v - 1) ** 6) ** 0.5], 0.8, 0.88, banco, 0.0035, 4);
-      mancha(vt, () => [0, 0.44], 0.36, 0.76, claro, 0.0015, 4); mancha(vt, apoio(0.33, 0.12), 0.2, 0.52, banco);
+      // interior: forro e colunas por dentro, portas, assoalho, painel, volante e bancos
+      const FORRO = [0.3, 0.29, 0.27], ESCURO = [0.035, 0.035, 0.037], TECIDO = [0.06, 0.061, 0.065], yp = Math.max(0.66, F.roda + arco + 0.02) + 0.004, cima0 = (q) => [q[0], 0, q[2]];
+      const avesso = (t0, t1, k0, k1, tint, nu, nv) => { const g = (v) => (typeof v === 'function' ? v : () => v), a = g(t0), c = g(t1); pele(b, (u, v) => { const k = lerp(k0, k1, v); return cabine(lerp(a(k), c(k), u), k, -0.012); }, passos(0, 1, nu), () => passos(0, 1, nv), dentro, M.matte, tint, 12, true); };
+      const encolhe = (t, e) => { const A = contorno(t, base); return [A[0] * e, zm + (A[1] - zm) * e, A[1]]; };
+      avesso(0, 6, 0.9, 0.99, FORRO, 40, 1); avesso(0, 6, 0, 0.06, ESCURO, 40, 1); avesso(1.32, 1.9, 0.05, 0.92, FORRO, 5, 5); avesso((k) => fimVidro(k) - 0.12, 4.74, 0.05, 0.92, FORRO, 8, 5); if (!cacamba) avesso((k) => tCab(z2 + 0.045, k), (k) => tCab(z2 - 0.045, k), 0.05, 0.92, FORRO, 2, 5);
+      pele(b, (t, v) => { const [x, z, z0] = encolhe(t, 0.985); return [x, lerp(yp, cinta(z0) - 0.02, v), z]; }, passos(0, 6, 44), () => passos(0, 1, 2), dentro, M.plastic, ESCURO, 12, true);
+      pele(b, (t, v) => { const [x, z] = encolhe(t, 0.985 * Math.max(0.01, v)); return [x, yp, z]; }, passos(0, 6, 24), () => passos(0, 1, 2), cima0, M.matte, ESCURO, 8);
+      const yd = cinta(capo), perfil = [[0.02, -0.01], [0.17, 0.05], [0.3, 0.064], [0.42, 0.066], [0.465, 0.045], [0.475, 0], [0.48, yp - yd]];
+      b.surface((u, v) => { const x = u * (base.w - 0.05), n = perfil.length - 1, i = Math.min(n - 1, Math.floor(v * n + 1e-9)), g = v * n - i, [d, y] = [0, 1].map((c) => lerp(perfil[i][c], perfil[i + 1][c], g)); return [x, yd + y, capo - base.bf * (x / base.w) ** 2 * (1 - v) - d]; }, 10, perfil.length - 1, M.plastic, ESCURO, { dens: 20, eps: 0.03 });
+      caixa(b, 0, 0.115, yd + 0.04, yd + 0.165, capo - 0.455, capo - 0.44, M.black, [0.012, 0.014, 0.018], { r: 0.004, k: 1, skip: '-x' });
+      if (lado > 0) b.with([T.move(0.36, yd + 0.035, capo - 0.57), T.rotX(-0.42)], () => { // volante
+        b.tube(passos(0, 2 * PI, 28).map((a) => [0.178 * Math.cos(a), 0.178 * Math.sin(a), 0]), 0.0135, 8, M.plastic, PRETO); subdivBox(b, [-0.062, -0.05, -0.012], [0.062, 0.045, 0.03], 0.018, M.plastic, PRETO, 6);
+        for (const a of [0, PI, -PI / 2]) b.tube([[0.05 * Math.cos(a), 0.05 * Math.sin(a), 0.01], [0.17 * Math.cos(a), 0.17 * Math.sin(a), 0]], 0.012, 6, M.plastic, PRETO); });
+      const banco = (x, z, larg, n) => { const alto = F.alto - 0.34 - yp; b.with([T.move(x, yp, z), T.rotX(-0.2)], () => { subdivBox(b, [-larg, 0, -0.05], [larg, alto, 0.06], 0.045, M.uphol, TECIDO, 10); for (const k of n) { for (const s of [-1, 1]) b.tube([[k + s * 0.05, alto - 0.03, 0], [k + s * 0.05, alto + 0.07, 0]], 0.006, 6, M.metal, [0.4, 0.4, 0.4]); subdivBox(b, [k - 0.125, alto + 0.035, -0.045], [k + 0.125, alto + 0.19, 0.045], 0.04, M.uphol, TECIDO, 8); } }); };
+      banco(0.36, z2 + 0.16, 0.235, [0]);
+      if (!cacamba) { const zr = eixos[1] + 0.16, l = (base.w - 0.1) / 2; banco(l, zr, l, [0.36 - l]);
+        const tz = tDe(zr - 0.1); pele(b, (u, v) => { const [x, z, z0] = encolhe(lerp(tz, 6, u), 0.92); return [x, cinta(z0) + 0.05, lerp(Math.min(z, zr - 0.1), zr - 0.1, v)]; }, passos(0, 1, 16), () => passos(0, 1, 2), cima0, M.matte, ESCURO, 12); } // tampão do porta-malas
       const teto = (t, r) => { const q = Math.max(0, r - 1), c = lerp(cima.f, cima.a, 0.5), [x, y, z] = cabine(t, 1, 0.007), zn = c + (z - c) * (1 - q * 0.97); return [x * (1 - q), y - yTeto(contorno(t, cima)[1]) + yTeto(zn) + 0.045 * (1 - (1 - q) ** 2), zn]; }; pele(b, teto, [...passos(0, 2, 16), ...passos(2, 4, 10).slice(1), ...passos(4, 6, 16).slice(1)], () => passos(1, 2, 10), (q) => [q[0] * 0.7, F.alto - 0.6, q[2] * 0.7], ...pint);
-      b.tube(passos(0.1, 0.62, 6).map((x) => pb(x, 0.045 + 0.05 * (x - 0.1), 0.012)), 0.006, 6, M.matte, PRETO); // limpador
+      pele(b, (t, r) => { const [x, y, z] = teto(t, r); return [x, y - 0.022, z]; }, passos(0, 6, 24), () => passos(1, 2, 4), (q) => [q[0] * 0.7, F.alto - 0.6, q[2] * 0.7], M.matte, FORRO, 10, true);
+      b.tube(passos(0.1, 0.62, 6).map((x) => frontal(x, 0.045 + 0.05 * (x - 0.1), 0.012)), 0.006, 6, M.matte, PRETO); // limpador
       // farol: caixa preta brilhante, dois projetores e uma lâmina de luz
       const fb = (u) => (alta ? 0.78 : 0.8) + 0.1 * u + 0.1 * u * u, fc = (u) => 1.06 + 0.2 * u + 0.08 * u * u, tf = [0.68, 1.78], farol = (x) => lerp(tf[0], tf[1], x);
       adesivo(...tf, (u) => fb(u) - 0.035, (u) => fc(u) + 0.035, M.matte, PRETO, 0.0015, 4, 14); adesivo(...tf, fb, fc, M.black, [0.03, 0.032, 0.035], 0.004, 6, 14); adesivo(farol(0.04), farol(0.95), (u) => fc(0.04 + u * 0.91) - 0.055, (u) => fc(0.04 + u * 0.91) - 0.02, M.louca, [0.86, 0.87, 0.88], 0.007, 1, 12); adesivo(farol(0.05), farol(0.6), (u) => fb(0.05 + u * 0.55) + 0.02, (u) => fb(0.05 + u * 0.55) + 0.045, M.cromo, CROMO, 0.006, 1, 7);
@@ -238,4 +249,23 @@ const linear = peca('Luminária linear', 'Garagem', { // comprida no sentido nor
   monta(b, p) { const z = p.comprimento / 2; b.box([-0.055, -0.05, -z], [0.055, 0, z], M.paint, p.cor, { r: 0.004, k: 1 }); b.box([-0.04, -0.076, -z + 0.015], [0.04, -0.0505, z - 0.015], M.panel, C.white, { r: 0.012, k: 2 }); },
 });
 
-export default { carro, 'vaga-garagem': vaga, pilar, 'portao-garagem': portao, 'porta-elevador': elevador, 'carregador-carro': carregador, extintor, 'camera-seguranca': camera, 'faixa-parede': faixa, 'luminaria-linear': linear };
+const tubulacao = peca('Tubulação aparente', 'Garagem', { // corre no sentido norte-sul com giro 0
+  apoio: 'teto', campos: { comprimento: medida('Comprimento', 6, 0.5, 20), raio: medida('Raio do tubo', 0.03, 0.01, 0.1), descida: medida('Distância do teto', 0.14, 0.04, 0.6), cor: cor('Pintura', [0.42, 0.03, 0.02]), aspersores: liga('Aspersores de incêndio', true) },
+  monta(b, p) {
+    const z = p.comprimento / 2, y = -p.descida, n = Math.max(2, Math.round(p.comprimento / 1.8)), aco = [0.42, 0.42, 0.41];
+    b.tube([[0, y, -z], [0, y, z]], p.raio, 14, M.paint, p.cor, { caps: true, dens: 30 });
+    for (let i = 0; i < n; i++) { const c = lerp(-z + 0.3, z - 0.3, i / (n - 1)); b.tube([[0, 0, c], [0, y + p.raio, c]], 0.005, 6, M.metal, aco); b.with([T.move(0, y, c), T.rotX(PI / 2)], () => b.lathe([[p.raio + 0.0005, -0.014], [p.raio + 0.004, -0.014], [p.raio + 0.004, 0.014], [p.raio + 0.0005, 0.014]], 14, M.metal, aco)); }
+    if (p.aspersores) for (let i = 0; i + 1 < n; i += 2) b.with(T.move(0, y - p.raio, lerp(-z + 0.3, z - 0.3, (i + 0.5) / (n - 1))), () => { b.lathe([[0.012, 0.006], [0.012, -0.03], [0.005, -0.034], [0.005, -0.055], [0.022, -0.057], [0.022, -0.06], [0.0005, -0.06]].reverse(), 14, M.metal, C.brass); });
+  },
+});
+const placaSaida = peca('Placa de saída', 'Garagem', { // a seta aponta para a direita de quem olha
+  apoio: 'parede', campos: { largura: medida('Largura', 0.36, 0.2, 0.6), cor: cor('Fundo', [0.01, 0.2, 0.07]) },
+  monta(b, p) {
+    const w = p.largura / 2, h = p.largura * 0.24, t = h * 0.18, tinta = [0.75, 0.76, 0.73], o = { skip: '-z' };
+    b.box([-w, -h, 0], [w, h, 0.006], M.plastic, p.cor, { r: 0.002, k: 1 });
+    b.box([w * 0.05, -t / 2, 0.006], [w * 0.72, t / 2, 0.0068], M.paint, tinta, o); for (const s of [-1, 1]) b.with([T.move(w * 0.74, 0, 0), T.rotZ(s * 0.75)], () => b.box([-h * 0.85, -t / 2, 0.006], [t * 0.3, t / 2, 0.0069], M.paint, tinta, o));
+    b.box([-w * 0.78, -h * 0.62, 0.006], [-w * 0.7, h * 0.62, 0.0068], M.paint, tinta, o); b.box([-w * 0.3, -h * 0.62, 0.006], [-w * 0.22, h * 0.62, 0.0068], M.paint, tinta, o); b.box([-w * 0.7, h * 0.5, 0.006], [-w * 0.3, h * 0.62, 0.0068], M.paint, tinta, o); // vão da porta
+  },
+});
+
+export default { tubulacao, 'placa-saida': placaSaida, carro, 'vaga-garagem': vaga, pilar, 'portao-garagem': portao, 'porta-elevador': elevador, 'carregador-carro': carregador, extintor, 'camera-seguranca': camera, 'faixa-parede': faixa, 'luminaria-linear': linear };

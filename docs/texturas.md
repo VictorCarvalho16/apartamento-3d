@@ -20,10 +20,18 @@ Cada nome vira dois arquivos, `<nome>-cor.webp` e `<nome>-rel.webp`, mais as ver
 | `marmore` | bancadas, mesa de centro, parede do banheiro (`stone`, `tileWall`) | [Marble 012](https://ambientcg.com/a/Marble012), ambientCG | ambientCG | contraste 0,3, cinza |
 | `cimento` | parede de cimento, porcelanato, deck (`concrete`, `tileFloor`, `tileDeck`) | [Concrete 034](https://ambientcg.com/a/Concrete034), ambientCG | ambientCG | contraste 0,55, cinza |
 | `trico` | manta e almofada de tricô (`knit`) | [Fabric 085](https://ambientcg.com/a/Fabric085), ambientCG | ambientCG | contraste 1,8, cinza |
+| `borracha-piso` | piso da academia (`pisoBorracha`) | [Rubber Tiles](https://polyhaven.com/a/rubber_tiles), Poly Haven | Amal Kumar | contraste 0,9, cinza |
+| `concreto-garagem` | piso da garagem (`pisoGaragem`) | [Garage Floor](https://polyhaven.com/a/garage_floor), Poly Haven | Jenelle van Heerden | contraste 0,75, cinza |
+
+As duas últimas só são baixadas por imóveis que usam esses pisos (`extrasDe`, em `src/materials.js`).
 
 O ambientCG classifica o Marble 012 como gerado por computador, não como fotografia.
 
 `tools/preparar-textura.mjs` faz o preparo: reduz para 1024, deixa a cor relativa à média (o móvel escolhe a tinta) e junta relevo e aspereza. "Cinza" usa só a claridade da imagem.
+
+## Copas das árvores
+
+`copas.webp` (e `copas-512.webp`, nos níveis abaixo da Alta) são as árvores da vista das janelas: quatro copas vistas de dois ângulos, com cobertura, luz do céu e luz do sol. Saem de modelos 3D do Poly Haven, CC0, conferidos em 01/01/2027: [Island Tree 01](https://polyhaven.com/a/island_tree_01) e [Island Tree 02](https://polyhaven.com/a/island_tree_02), de Rob Tuytel e Rico Cilliers, e [Tree Small 02](https://polyhaven.com/a/tree_small_02), de Rico Cilliers. O preparo está em `tools/preparar-copas.py` (Blender) e `tools/preparar-copas.mjs`. Sem o arquivo, a vista volta às copas desenhadas por fórmula.
 
 ## Céu
 

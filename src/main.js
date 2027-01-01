@@ -8,7 +8,8 @@ import { LEVELS, ORDER, below, choice, setChoice, rememberAuto, guess } from './
 import { LightLoader } from './loader.js';
 import { unpackCodes } from './luz.js';
 import { luzProvisoria } from './provisoria.js';
-import { carregarFotos, carregarTexturasDosModelos } from './textures.js';
+import { carregarFotos, carregarExtras, carregarTexturasDosModelos } from './textures.js';
+import { extrasDe } from './materials.js';
 import { carregarModelos } from './modelos.js';
 import { modelosDe } from './catalogo.js';
 
@@ -292,7 +293,7 @@ async function apply(quality) {
   if (!(await pause('Montando os móveis…'))) return; let id = picked === 'auto' ? autoLevel || guess(openGL(canvas)) : picked;
   await carregarFotos(LEVELS[id].tex); if (me !== turn) return;
   for (;;) {
-    await carregarTexturasDosModelos(casa.camadas, LEVELS[id].mod); if (me !== turn) return;
+    await Promise.all([carregarTexturasDosModelos(casa.camadas, LEVELS[id].mod), carregarExtras(extrasDe(casa.planta), LEVELS[id].tex)]); if (me !== turn) return;
     build(id); showQuality(); if (picked !== 'auto' || autoLevel) break; if (!(await pause('Medindo este aparelho…'))) return;
     while (!R.cabe) { await new Promise((r) => setTimeout(r, 100)); if (me !== turn) return; R.resize(...dims(), scaleNow()); } // sem desenhar, a medida sairia zero e escolheria a Alta
     bench(3); const ms = measured = Math.min(bench(5), bench(5), bench(5)); if (ms <= FITS || id === ORDER.at(-1)) break; id = below(id, ms > 45 ? 2 : 1); // só depois baixa a luz, já no nível certo
