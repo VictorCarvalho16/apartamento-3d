@@ -22,6 +22,7 @@ Depois abra o endereço que aparece no terminal (http://localhost:5173, ou a pr�
 | E ou clique | acender ou apagar o que está na mira |
 | 1 a 9 | luzes e TV do cômodo onde você está; os botões embaixo e a tela inicial mostram quais |
 | T | dia, entardecer, noite (ou as horas da planta, com [sol real](docs/planta.md#sol-real)) |
+| L | próxima cena de luz, nas plantas que têm [cenas](docs/planta.md) |
 | + e − | aproximar e afastar, até 3× (a roda do mouse também) |
 | H | esconder a interface |
 | Esc ou botão Menu | pausar e trocar a qualidade |

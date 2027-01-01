@@ -45,7 +45,11 @@ function sol() {
   const j = pesos.indexOf(Math.max(...pesos)), g = casa.sois[j].grupo * 3; R.usarSol(j); st.sunC = st.G.subarray(g, g + 3); if (casa.sois.length > 1) st.sunC = st.sunC.map((v) => v * Math.max(0, 2 * pesos[j] - 1) / pesos[j]);
 }
 const dataDoSol = () => { const [a, m, d] = casa.solReal.data.split('-').map(Number); return `${d}/${m}/${a}`; };
+// cena: quais luzes ficam acesas na casa toda. As TVs e a hora do dia não mudam
+const luzesDaCasa = () => casa.circuitos.filter((k) => !k.tv), cenaAtual = () => casa.cenas.findIndex((c) => luzesDaCasa().every((k) => !!target[k.id] === c.acesas.includes(k.id)));
+function trocarCena() { if (!casa.cenas.length) return; const c = casa.cenas[(cenaAtual() + 1) % casa.cenas.length]; for (const k of luzesDaCasa()) target[k.id] = c.acesas.includes(k.id) ? 1 : 0; toast(`Cena: ${c.nome}`); }
 function toggle(id) {
+  if (id === 'cena') { trocarCena(); syncUI(); return; }
   if (id === 'time') { target.time = (target.time + 1) % casa.momentos.length; const m = casa.momentos[target.time], noite = m.peso[2] === 1; if (casa.solReal) toast(noite ? 'Noite' : `Sol de ${dataDoSol()} às ${m.nome}. Prédios vizinhos não entram na conta.`); if (noite && !casa.circuitos.some(({ id: k }) => target[k] && !casa.acesas.includes(k))) for (const k of casa.noite) target[k] = 1; } else if (id in target) target[id] = target[id] ? 0 : 1;
   syncUI();
 }
@@ -72,7 +76,7 @@ function arrumar() {
   $('#hud').style.setProperty('--pe', `${pe}px`); $('#hud').style.setProperty('--zoom', `${Math.min(190, zoomLivre - 32)}px`); $('#zoombox').classList.toggle('curto', zoomLivre < 128); $('#zoombox').classList.toggle('sem', zoomLivre < 44); $('#stick').classList.toggle('curto', livre(Math.max(alto.esquerda, menu && 40)) < 116);
 }
 const press = (id) => { toggle(id); label(); canvas.focus(); };
-function syncUI() { $('#timeLabel').textContent = casa.momentos[target.time].nome; for (const b of document.querySelectorAll('[data-light]')) { b.classList.toggle('on', !!target[b.dataset.light]); b.setAttribute('aria-pressed', !!target[b.dataset.light]); } }
+function syncUI() { $('#cena').hidden = !casa.cenas.length; $('#cenaLabel').textContent = `Cena${casa.cenas[cenaAtual()] ? `: ${casa.cenas[cenaAtual()].nome}` : ''}`; $('#timeLabel').textContent = casa.momentos[target.time].nome; for (const b of document.querySelectorAll('[data-light]')) { b.classList.toggle('on', !!target[b.dataset.light]); b.setAttribute('aria-pressed', !!target[b.dataset.light]); } }
 
 // ---------------------------------------------------------------- movimento e colisão
 const RAD = 0.2;
@@ -208,7 +212,7 @@ function setupInput() {
     if (e.code === 'Escape' && playing && !document.pointerLockElement) return leave(); if (!playing || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.closest?.('button'))) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
     const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
-    if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyH') { $('#hud').hidden = !$('#hud').hidden; if ($('#hud').hidden) canvas.focus(); else arrumar(); } const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
+    if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyL') toggle('cena'); if (e.code === 'KeyH') { $('#hud').hidden = !$('#hud').hidden; if ($('#hud').hidden) canvas.focus(); else arrumar(); } const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
@@ -218,7 +222,7 @@ function setupInput() {
     const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, walk: e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && ![...pt.values()].some((q) => q.walk) }; pt.set(e.pointerId, p); if (p.walk) stickStart(p); });
   canvas.addEventListener('pointermove', (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.mv += Math.abs(dx) + Math.abs(dy); if (p.walk) stickMove(p); else look(-dx, -dy, 0.0042); });
   const end = (e) => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.walk) stickEnd(); else if (e.type === 'pointerup' && p.mv < 6) use(); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
-  $('#bar [data-act=time]').onclick = () => press('time');
+  $('#bar [data-act=time]').onclick = () => press('time'); $('#cena').onclick = () => press('cena');
 }
 
 // ---------------------------------------------------------------- resolução adaptativa: a meta é nunca cair de 60 quadros/s
@@ -302,11 +306,16 @@ function lost(e) {
 }
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
+// exposição que o olho busca para o brilho médio do quadro
+function alvoExposicao() {
+  const want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74));
+  return want > 16 ? Math.min(36, 4 * Math.sqrt(want)) : want; // no escuro o olho se adapta só em parte
+}
 function advance(dt, tempoLuz = dt) {
   st.brisa = permitirBrisa && !movimentoReduzido.matches && !foto?.ativa;
   st.time += dt; if (!foto?.ativa) stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
   if (foto?.fixa) return;
-  if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
+  if (R.avgLum) { R.exposure *= Math.pow(alvoExposicao() / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
   const branco = R.alvoBranco(), k = 1 - Math.exp(-tempoLuz * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
 }
 function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
@@ -353,7 +362,10 @@ async function boot() {
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
   window.casa = { configurarPasseio, pararPasseio, get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
-    pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
+    pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); },
+    // leva exposição e branco direto ao alvo da última leitura, sem a adaptação gradual; para fotos em sequência, chame a cada quadro até pararem
+    assentar() { if (foto.fixa) return; if (R.avgLum) R.exposure = alvoExposicao(); const branco = R.alvoBranco(); if (branco) R.wb = [...branco]; },
+    reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}, optica = null) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); if (optica) Object.assign(cam, optica); R.render(st, cam); lightStatus(0.08); } },
   };

@@ -20,6 +20,8 @@ Apoio: teto; posição: centro; tamanho padrão: 0.13 × 0.13 × 0.01 m; acende.
 | Ajuste | O que é | Padrão | Aceita |
 | --- | --- | --- | --- |
 | `raio` | Raio | 0.05 | 0.03 a 0.2 m |
+| `perfil` | Facho | difuso | difuso (espalha por igual), spot-24 (spot de 24 graus), spot-36 (spot de 36 graus), downlight-60 (luz de teto de 60 graus), downlight-90 (luz de teto aberta, de 90 graus) |
+| `mira` | Inclinação do facho para a frente, em graus (só com um facho escolhido) | 0 | 0 a 40 |
 
 ### Pendente (`pendente`)
 
