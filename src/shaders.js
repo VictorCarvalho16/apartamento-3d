@@ -164,7 +164,7 @@ void main(){
  vec4 A=MA[vM],B=MB[vM];int sp=int(B.y+.5);vec3 V=normalize(uEye-vP),Ng=normalize(vN);
  if(sp==${SP.MIRROR}&&uMirOn==1&&!uGravarDifusa){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
  if(dot(Ng,V)<0.&&!gl_FrontFacing)Ng=-Ng;
- vec2 sentido=vec2(1),inclina=vec2(0),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
+ vec2 sentido=vec2(1),inclina=vec2(0),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.,espalha=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
  if(sp==${SP.FLOOR}){ // réguas de madeira: cada uma com veio, tom e desgaste próprios
   const vec2 S=vec2(1.32,.192);vec2 p=vP.xz+7.;float row=floor(p.y/S.y);p.x+=h21(vec2(row,3.))*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=vec2(p.x-id.x*S.x,p.y-row*S.y);
   float r=h21(id),r2=h21(id+37.);uv=(l+vec2(r*13.,r2*17.))*A.y;if(r2>.5){uv.x=-uv.x;sentido.x=-1.;}
@@ -173,7 +173,12 @@ void main(){
  if(sp==${SP.TILE}){ // cerâmica: rejunte rebaixado, tom e desenho próprios por peça
   vec4 t=MC[vM];vec2 S=t.xy,p=vUV;float row=floor(p.y/S.y);p.x+=fract(row*.5)*2.*t.z*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=p-id*S;float r=h21(id+3.),r2=h21(id+41.);
   uv=(l+vec2(r*11.,r2*13.))*A.y;if(r>.5){uv=-uv;sentido=-sentido;}vec2 e=min(l,S-l),w=max(fwidth(vUV),vec2(.0003));vec2 gp=smoothstep(vec2(t.w)+w,vec2(t.w*.4),e)*min(vec2(1),t.w*2./w);gap=max(gp.x,gp.y);
-  gN=(smoothstep(vec2(t.w*3.5),vec2(t.w),e)*sign(S*.5-l))*.3*smoothstep(.006,.001,max(w.x,w.y));tint*=mix(.94,1.05,r2);
+  // O chanfro tem poucos milímetros. O que não cabe no pixel deixa de inclinar a normal e vira aspereza (espalha):
+  // com uma amostra só, o reflexo da lâmpada saía em pontos soltos junto ao rejunte.
+  vec2 c0=smoothstep(vec2(t.w*3.5),vec2(t.w),e-w),c1=smoothstep(vec2(t.w*3.5),vec2(t.w),e),c2=smoothstep(vec2(t.w*3.5),vec2(t.w),e+w);
+  vec2 media=.25*c0+.5*c1+.25*c2,quadrado=.25*c0*c0+.5*c1*c1+.25*c2*c2,nitido=1.-smoothstep(.12,.5,w/(t.w*2.5));
+  float some=.3*smoothstep(.006,.001,max(w.x,w.y));gN=media*nitido*sign(S*.5-l)*some;
+  vec2 sobra=max(quadrado-media*media*nitido*nitido,0.);espalha=(sobra.x+sobra.y)*some*some;tint*=mix(.94,1.05,r2);
   inclina=(vec2(r,r2)-.5)*(vM==${M.subway}?.03:.01)*(1.-gap);} // nenhuma peça assenta no mesmo plano: cada uma pega a luz de um jeito
  // O relevo e os gradientes acompanham o espelhamento da foto, sem inverter o chanfro.
  dx*=sentido;dy*=sentido;
@@ -315,6 +320,7 @@ void main(){
  if(sp==${SP.TV}){rough=.072;alb*=.22;}
  if(vM==${M.metal})rough=clamp(rough*.68,.135,.32);
  vec3 dN=fwidth(Ng);rough=sqrt(clamp(rough*rough+min(dot(dN,dN)*.5,.18),0.,1.));
+ ${q.bumps ? 'if(espalha>0.)rough=sqrt(sqrt(min(rough*rough*rough*rough+2.*espalha,1.)));' : ''}
  float NV=max(dot(N,V),.02);
  vec3 L=texture(uSum,vLM).rgb;if(uTVG.x>0.)L+=texture(uLM,vec3(vLM,${casa.layers - 1}.)).rgb*uTVG;
  // Reforça só a parcela da luminária que alcançou o receptor no cálculo.

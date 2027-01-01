@@ -68,8 +68,9 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - Sombra em dentes sob o sedã (#60): o carro era aberto por baixo e o cálculo descartava pontos do piso; o fundo foi fechado (`src/moveis/garagem.js`).
 - Pontos escuros nas molduras da porta branca e tracejado no rodapé do salão (#60): a leitura da luz saía do triângulo na borda (`src/shaders.js`).
 - Risco de sol no rodapé do estúdio (#60): a amostra do sol agora se afasta das paredes nos dois sentidos (`src/shaders.js`).
+- Pontos claros junto ao rejunte do box (#60): o chanfro das peças era menor que o filtro e refletia a lâmpada em pixels soltos. O que não cabe no pixel agora vira aspereza (`src/shaders.js`).
 - Fachos, temperatura de cor e cenas do apartamento (#61): em [luminarias.md](luminarias.md).
 
 Continuam:
 
-- Pontos claros junto ao rejunte do box, no banheiro do apartamento. A correção das bordas (#60) não os resolve; a causa ainda não foi investigada.
+- Três ou quatro pontos fracos no batente da porta do quarto: fresta entre o batente e a moldura (`jamb` e `casing`, em `src/parts.js`). É geometria; corrigir pode exigir novo cálculo da luz.
