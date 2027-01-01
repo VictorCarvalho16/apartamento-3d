@@ -101,30 +101,40 @@ function stickMove(p) {
 }
 function stickStart(p) { const r = stick.getBoundingClientRect(); stick.style.transform = `translate(${p.x0 - r.left - r.width / 2}px,${p.y0 - r.top - r.height / 2}px)`; stick.classList.add('on'); stickMove(p); }
 function stickEnd() { joy[0] = joy[1] = 0; stick.style.transform = knob.style.transform = ''; stick.classList.remove('on', 'full'); }
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
+let alturaOlhos = 1.62, campo = cam.fov, passeio = false;
+function configurarPasseio(altura, graus) {
+  passeio = true;
+  alturaOlhos = eyeH = altura;
+  campo = graus * Math.PI / 180;
+  setZoom(1);
+  zoom = 1;
+  cam.fov = campo;
+}
 function move(dt) {
   const on = (...c) => (c.some((x) => keys.has(x)) ? 1 : 0); let f = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') - joy[1], s = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + joy[0];
-  const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const crouch = keys.has('KeyC'), sp = crouch ? 0.8 : on('ShiftLeft', 'ShiftRight') ? 2.6 : 1.5, sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), k = 1 - Math.exp(-dt * 11);
+  const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const crouch = keys.has('KeyC'), sp = crouch ? 0.8 : on('ShiftLeft', 'ShiftRight') ? 2.6 : 1.5, sn = Math.sin(cam.yaw), cs = Math.cos(cam.yaw), k = reduzir.matches ? 1 : 1 - Math.exp(-dt * (passeio ? (l ? 8 : 14) : 11));
   vel[0] += ((sn * f + cs * s) * sp - vel[0]) * k; vel[1] += ((-cs * f + sn * s) * sp - vel[1]) * k;
   const n = Math.max(1, Math.ceil(Math.hypot(...vel) * dt / 0.05)), o = [cam.p[0], cam.p[2]]; for (let i = 0; i < n; i++) { cam.p[0] += vel[0] * dt / n; cam.p[2] += vel[1] * dt / n; collide(cam.p); }
-  bob += Math.hypot(cam.p[0] - o[0], cam.p[2] - o[1]) * 7.2; eyeH += ((crouch ? 0.95 : 1.62) - eyeH) * (1 - Math.exp(-dt * 9)); cam.p[1] = eyeH + Math.sin(bob) * 0.008 / zoom * Math.min(1, Math.hypot(...vel));
+  bob += Math.hypot(cam.p[0] - o[0], cam.p[2] - o[1]) * 7.2; eyeH += ((crouch ? 0.95 : alturaOlhos) - eyeH) * (reduzir.matches ? 1 : 1 - Math.exp(-dt * 9)); cam.p[1] = eyeH + (reduzir.matches ? 0 : Math.sin(bob)) * 0.008 / zoom * Math.min(1, Math.hypot(...vel));
 }
 function orient(c = cam) { const { yaw: a, pitch: b } = c, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b); c.x = [ca, 0, sa]; c.z = [-sa * cb, -sb, ca * cb]; c.y = [-sa * sb, cb, ca * sb]; }
 const look = (dx, dy, s = 0.0021) => { s /= zoom; cam.yaw += dx * s; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch - dy * s)); };
 
 // ---------------------------------------------------------------- zoom: barra na tela, teclas + e −, roda do mouse
-const FOV = cam.fov, ZMAX = 3, zoomBar = $('#zoom'); let zoom = 1, zoomTo = 1, zoomKey = 0, zoomHeld = 0, zoomCode = '';
+const ZMAX = 3, zoomBar = $('#zoom'); let zoom = 1, zoomTo = 1, zoomKey = 0, zoomHeld = 0, zoomCode = '';
 function setZoom(z) {
   if (foto?.ativa) return;
   zoomTo = Math.max(1, Math.min(ZMAX, z)); if (zoomTo < 1.02) zoomTo = 1; const t = `${zoomTo.toFixed(1).replace('.0', '').replace('.', ',')}×`; $('#zlevel').textContent = t;
   zoomBar.style.setProperty('--z', Math.log(zoomTo) / Math.log(ZMAX)); zoomBar.setAttribute('aria-valuenow', zoomTo.toFixed(1)); zoomBar.setAttribute('aria-valuetext', t); zoomBar.classList.toggle('on', zoomTo > 1);
 }
 function stepZoom(dt) { // toque curto na tecla: um degrau; segurando: contínuo
-  if (zoomKey && (zoomHeld += dt) > 0.25) setZoom(zoomTo * Math.exp(zoomKey * dt * 1.1)); zoom = Math.abs(zoomTo - zoom) < 0.002 ? zoomTo : zoom * Math.pow(zoomTo / zoom, 1 - Math.exp(-dt * 12)); cam.fov = 2 * Math.atan(Math.tan(FOV / 2) / zoom);
+  if (zoomKey && (zoomHeld += dt) > 0.25) setZoom(zoomTo * Math.exp(zoomKey * dt * 1.1)); zoom = reduzir.matches || Math.abs(zoomTo - zoom) < 0.002 ? zoomTo : zoom * Math.pow(zoomTo / zoom, 1 - Math.exp(-dt * 12)); cam.fov = 2 * Math.atan(Math.tan(campo / 2) / zoom);
 }
 function setupZoom() {
   const pad = 26, at = (e) => { const r = zoomBar.getBoundingClientRect(); setZoom(ZMAX ** ((r.bottom - pad - e.clientY) / (r.height - 2 * pad))); }; let id = null;
   zoomBar.addEventListener('pointerdown', (e) => { if (id !== null) return; if (zoomBar.parentNode.classList.contains('curto')) return setZoom(zoomTo >= ZMAX - 0.01 ? 1 : Math.floor(zoomTo + 1.01)); id = e.pointerId; zoomBar.setPointerCapture(id); at(e); }); zoomBar.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); });
-  for (const n of ['pointerup', 'pointercancel']) zoomBar.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; canvas.focus(); } });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) zoomBar.addEventListener(n, (e) => { if (e.pointerId === id) { id = null; canvas.focus(); } });
   canvas.addEventListener('wheel', (e) => { if (!playing) return; e.preventDefault(); setZoom(zoomTo * Math.exp(-e.deltaY * (e.deltaMode ? 16 : 1) * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
 }
 
@@ -139,8 +149,18 @@ const use = () => { if (aim) { toggle(aim.id); label(); } };
 
 // só um dos dois recebe foco e leitor de tela: o menu ou o 3D. O estilo tira o menu da página quando ele termina de sumir
 const menu = (aberto) => { $('#start').classList.toggle('off', !aberto); $('#start').inert = !aberto; canvas.inert = aberto; };
+let pararPasseio;
 function setupInput() {
   const pt = new Map(); // dedos na tela
+  pararPasseio = () => {
+    keys.clear();
+    zoomKey = 0;
+    vel.fill(0);
+    pt.clear();
+    stickEnd();
+  };
+  for (const evento of ['blur', 'resize', 'pagehide']) addEventListener(evento, pararPasseio);
+  document.addEventListener('visibilitychange', pararPasseio);
   const enter = () => { playing = true; menu(false); $('#hud').hidden = false; canvas.focus(); try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* sem captura: arrastar para olhar */ } };
   const leave = () => { playing = false; keys.clear(); zoomKey = 0; pt.clear(); stickEnd(); $('#hud').hidden = true; $('#enter').textContent = 'Continuar'; if (need === 'ok' && !/continuar para/i.test(status.textContent)) status.textContent = convite(); menu(true); $('#enter').focus(); };
   // Durante a foto, a câmera original fica intacta, inclusive o zoom em transição.
@@ -194,15 +214,15 @@ function setupInput() {
     const zk = /^[+=]$/.test(e.key) || e.code === 'NumpadAdd' ? 1 : /^[-_−]$/.test(e.key) || e.code === 'NumpadSubtract' ? -1 : 0; if (zk) { zoomKey = zk; zoomCode = e.code; zoomHeld = 0; setZoom(zoomTo * 1.2 ** zk); return; }
     if (e.code === 'KeyE') use(); if (e.code === 'KeyT') toggle('time'); if (e.code === 'KeyL') toggle('cena'); if (e.code === 'KeyH') { $('#hud').hidden = !$('#hud').hidden; if ($('#hud').hidden) canvas.focus(); else arrumar(); } const n = /^Digit([1-9])$/.exec(e.code); const id = n && casa.zones[room].botoes[n[1] - 1]; if (id) toggle(id); label();
   });
-  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); addEventListener('blur', () => { keys.clear(); zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === zoomCode) zoomKey = 0; }); setupZoom(); addEventListener('resize', arrumar); new ResizeObserver(arrumar).observe($('#bar'));
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing) leave(); });
   document.addEventListener('mousemove', (e) => { if (playing && document.pointerLockElement === canvas) look(e.movementX, e.movementY); });
   // sem captura do mouse, ou no toque: arrastar olha; metade esquerda do toque anda
   canvas.addEventListener('pointerdown', (e) => { if (!playing) return; if (document.pointerLockElement === canvas) return use(); canvas.setPointerCapture(e.pointerId);
     const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mv: 0, walk: e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && ![...pt.values()].some((q) => q.walk) }; pt.set(e.pointerId, p); if (p.walk) stickStart(p); });
   canvas.addEventListener('pointermove', (e) => { const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.mv += Math.abs(dx) + Math.abs(dy); if (p.walk) stickMove(p); else look(-dx, -dy, 0.0042); });
-  const end = (e) => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.walk) stickEnd(); else if (p.mv < 6) use(); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-  $('#bar [data-act=time]').onclick = () => press('time');  $('#cena').onclick = () => press('cena');
+  const end = (e) => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.walk) stickEnd(); else if (e.type === 'pointerup' && p.mv < 6) use(); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
+  $('#bar [data-act=time]').onclick = () => press('time'); $('#cena').onclick = () => press('cena');
 }
 
 // ---------------------------------------------------------------- resolução adaptativa: a meta é nunca cair de 60 quadros/s
@@ -341,7 +361,7 @@ async function boot() {
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
+  window.casa = { configurarPasseio, pararPasseio, get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
     pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); },
     // leva exposição e branco direto ao alvo da última leitura, sem a adaptação gradual; para fotos em sequência, chame a cada quadro até pararem
     assentar() { if (foto.fixa) return; if (R.avgLum) R.exposure = alvoExposicao(); const branco = R.alvoBranco(); if (branco) R.wb = [...branco]; },
