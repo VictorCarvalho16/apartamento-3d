@@ -4,6 +4,20 @@
   "aviso": "Demonstração: o prédio é fictício e o endereço serve só para mostrar um bairro real.",
   "planta": "apartamento",
   "telefone": "",
+  "panoramas": [
+    {
+      "andar": 1, "altura": 8, "hora": "Dia", "azimute": 108, "horizonte": 0.5,
+      "data": null, "horario": null, "autoria": "Sergej Majboroda",
+      "autorizacao": "CC0", "privacidadeRevisada": true, "amostra": true,
+      "arquivo": "assets/panoramas/urban_courtyard_02.jpg"
+    },
+    {
+      "andar": 12, "altura": 41, "hora": "Dia", "azimute": 315, "horizonte": 0.5,
+      "data": null, "horario": null, "autoria": "Dimitrios Savva e Jarod Guest",
+      "autorizacao": "CC0", "privacidadeRevisada": true, "amostra": true,
+      "arquivo": "assets/panoramas/hotel_rooftop_balcony.jpg"
+    }
+  ],
   "pontos": [
     { "nome": "Porta da varanda", "em": [2.43, 1.55, 5.69], "material": "Esquadria de alumínio escuro", "referencia": "porta-varanda", "entrega": "Incluído" },
     { "nome": "Cortina da sala", "em": [2.13, 1.82, 6.78], "material": "Tecido bege com pregas", "referencia": "cortina-sala", "entrega": "Opcional" },

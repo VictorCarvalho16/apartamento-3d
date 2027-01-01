@@ -1,4 +1,5 @@
 import { montarFotografia, capturarPNG } from './fotografia.js';
+import { criarPanoramas, selecionarPanorama } from './panoramas.js';
 import { Renderer, openGL } from './renderer.js';
 import { buildScene, countPatches, caixas, repintar } from './scene.js';
 import { montarCasa, assinatura, trocar } from './planta.js';
@@ -21,8 +22,26 @@ const st = { G: null, E: null, sunC: null, mode: cur.mode, skyK: 1, time: 0, key
 const off = () => Object.fromEntries(casa.circuitos.map((k) => [k.id, 0])), initial = () => ({ ...off(), ...Object.fromEntries(casa.acesas.map((id) => [id, 1])) });
 let R, Q = LEVELS.alta, playing = false, eyeH = 1.62, bob = 0; const vel = [0, 0], keys = new Set();
 
+// O cadastro sobrevive à troca de qualidade. A textura pertence ao renderer atual.
+let registros = [], andar = null, momento = -1;
+const panoramas = criarPanoramas((foto, dados) => R.panorama(foto, dados));
+function atualizarVista() {
+  if (momento === target.time) return;
+  momento = target.time;
+  panoramas.selecionar(selecionarPanorama(registros, andar, piso, casa.momentos[momento]?.nome));
+}
+function vista(metros, cadastro = [], numero = null) {
+  piso = metros ?? casa.piso;
+  registros = cadastro;
+  andar = numero;
+  R?.vista(piso);
+  momento = -1;
+  atualizarVista();
+}
+
 // ---------------------------------------------------------------- luz
 function updateLights(dt) {
+  atualizarVista();
   const k = 1 - Math.exp(-dt * 3.2); let moving = false;
   for (let i = 0; i < casa.momentos.length; i++) { const d = (target.time === i ? 1 : 0) - cur.mode[i]; cur.mode[i] += Math.abs(d) < 0.002 ? d : d * k; moving ||= Math.abs(d) > 0.002; }
   for (const { id: n } of casa.circuitos) { const d = target[n] - cur[n]; cur[n] += Math.abs(d) < 0.004 ? d : d * Math.min(1, k * 4); moving ||= Math.abs(d) > 0.004; }
@@ -181,7 +200,8 @@ function setupInput() {
       Object.assign(target, visita.luz, { time: i });
       if (casa.momentos[i].peso[2] === 1) for (const id of casa.noite) target[id] = 1;
     },
-    salvar(c) {
+    async salvar(c) {
+      atualizarVista(); await panoramas.esperar();
       orient(c);
       // O download termina antes da transição para a luz final e da atualização dos reflexos.
       const pronta = () => (!loader || loader.ready(R.need)) &&
@@ -259,6 +279,7 @@ function showQuality() {
   $('#qinfo').textContent = `${picked === 'auto' ? `Usando ${L.name} neste aparelho` : `Para ${L.hint}`}. Imagem de até ${w} × ${Math.round(w * 9 / 16)}${index.niveis ? `, ${megabytes(level)} MB para a casa toda` : ''}.`;
 }
 function build(id) { // monta tudo para um nível; o que havia na placa de vídeo é solto antes
+  panoramas.selecionar(null); momento = -1;
   const light = index.niveis?.[LEVELS[id].light], old = R && { e: R.exposure, l: R.avgLum, wb: R.wb }; loader?.dispose(); loader = null; R?.dispose();
   level = id; Q = LEVELS[id]; session.set('montando', id); let scene; if (light) { const codes = unpackCodes(light.medidas); if (codes.length === countPatches(casa)) scene = buildScene(casa, { width: light.largura, codes }); if (scene?.hash !== light.hash) { index = {}; return build(id); } } else scene = buildScene(casa); // a planta mudou depois do cálculo: usa a luz provisória
   R = new Renderer(canvas, Q, casa, piso); R.setScene(scene, light ? light.comodos.map((c) => c.media) : luzProvisoria(casa)); if (old) { R.exposure = old.e; R.avgLum = old.l; R.wb = old.wb; } setStep(0, 0); warm = st.time + 2; orient(); updateLights(0); R.resize(...dims(), scaleNow());
@@ -335,7 +356,8 @@ function frame(t) {
   const ms = Math.max(1, t - last), dt = Math.min(0.05, ms / 1000); last = t; if (!foto.ativa) adapt(ms); if (!ready) return; R.resize(...dims(), scaleNow());
   // Em quadros demorados o limite de deslocamento protege a colisão.
   // A exposição e a transição de horário acompanham o tempo efetivamente decorrido.
-  advance(dt, R.natural60 ? Math.min(.20, ms / 1000) : dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
+  R.quadroLento = R.natural60 && !foto.ativa && ms > 200;
+  advance(dt, R.natural60 ? Math.min(.8, ms / 1000) : dt); const z = casa.zoneAt(cam.p); if (z !== room) { room = z; buildBar(); } if (playing) pick(); R.render(st, cam); lightStatus(dt);
   acc += ms; if (++cnt && acc > 500) { $('#fps').textContent = `${Math.round(1000 * cnt / acc)} FPS`; acc = cnt = 0; }
 }
 
@@ -361,7 +383,10 @@ async function boot() {
   menu(true); await abrir(/^[a-z0-9-]+$/.exec(new URLSearchParams(location.search).get('planta') ?? '')?.[0] ?? 'apartamento');
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
-  window.casa = { configurarPasseio, pararPasseio, get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
+  window.casa = { configurarPasseio, pararPasseio, get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista,
+    get origemVista() { atualizarVista(); return panoramas.origem; },
+    esperarVista() { atualizarVista(); return panoramas.esperar(); },
+    // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
     pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); },
     // leva exposição e branco direto ao alvo da última leitura, sem a adaptação gradual; para fotos em sequência, chame a cada quadro até pararem
     assentar() { if (foto.fixa) return; if (R.avgLum) R.exposure = alvoExposicao(); const branco = R.alvoBranco(); if (branco) R.wb = [...branco]; },

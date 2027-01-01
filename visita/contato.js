@@ -6,7 +6,7 @@ const minuscula = (t) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slic
 
 const chamar = (l) => (l.tipo === 'metro' && !/metr[ôo]|esta[çc][ãa]o/i.test(l.nome) ? `metrô ${l.nome}` : l.nome).replace(/\s+/g, ' '); // a estação costuma ter o nome do bairro
 
-const trechoDaFoto = (foto) => `Quero saber mais sobre esta vista ilustrativa de ${foto.nome} (${foto.hora}).\n${foto.link}`;
+const trechoDaFoto = (foto) => `Quero saber mais sobre esta foto de ${foto.nome} (${foto.hora}). ${foto.origem ?? "Vista ilustrativa"}.\n${foto.link}`;
 
 export function redigir({ imovel, predio, bairro, estado, minutos, foto }) {
   const achar = (lista, ids) => ids.map((id) => lista.find((x) => x.id === id)).filter(Boolean), areas = achar(predio.areas, estado.interesses), lugares = achar(bairro.lugares, estado.rotina);

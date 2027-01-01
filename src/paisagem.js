@@ -1,4 +1,4 @@
-// A paisagem vista das janelas: céu, serra, cidade e árvores. É ilustrativa: não mostra a vista real do endereço.
+// A paisagem das janelas usa uma captura cadastrada ou uma simulação de céu, serra, cidade e árvores.
 import { NOISE, OUTPUT } from './shaders.js';
 
 // número de 0 a 100, sempre o mesmo para o mesmo imóvel
@@ -226,6 +226,8 @@ void main(){
 }`;
 export const SKY_FS = (momentos) => `#version 300 es
 precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform float uMode[${momentos}];uniform vec2 uDir;uniform sampler2DArray uPano;${OUTPUT} // uDir: para onde a fachada olha
+uniform sampler2D uFotoVista;
+uniform vec2 uCalibracao; // coluna do norte e linha do horizonte. Zero na linha indica simulação.
 // Duas projeções rígidas evitam interpolar profundidades na silhueta dos prédios.
 vec2 coord(vec3 d,bool perto){
  vec2 q=vec2(d.z/max(d.x,.001),d.y/max(length(d.xz),.001));
@@ -237,6 +239,15 @@ vec2 coord(vec3 d,bool perto){
 }
 void main(){
  vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;
+ // Foto equiretangular em coordenadas do mundo, contínua entre fachadas.
+ if(uCalibracao.y>0.){
+  vec2 uv=uCalibracao+vec2(atan(d.x,-d.z)/6.28318531,-atan(d.y,length(d.xz))/3.14159265);
+  // Evita que a costura no sul pareça um salto de uma volta inteira no cálculo do mip.
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  dx.x-=round(dx.x);dy.x-=round(dy.x);
+  oC=vec4(enc(textureGrad(uFotoVista,uv,dx,dy).rgb*uSkyK),1);
+  return;
+ }
  vec2 lateral=vec2(-uDir.y,uDir.x);
  d=vec3(dot(d.xz,uDir),d.y,dot(d.xz,lateral))/max(length(d.xz),1e-3*length(d));
  vec3 olho=vec3(dot(uEye.xz,uDir),uEye.y-1.6,dot(uEye.xz,lateral));

@@ -47,7 +47,7 @@ Cada aba é um módulo que exporta `montar(el, ctx)` e devolve `{ abrir(alvo), f
 - `ir(aba, alvo)`: troca de aba. `contato()`: abre a mensagem.
 - `alturaDoPiso(andar)`: metros da rua ao piso, estimados (8 m no 1º andar e 3 m por andar).
 - `minutos(metros)`: tempo a pé a 80 m por minuto, no mínimo 1.
-- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura, cores, passeio }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem, e `cores`, as trocas de cor. Devolve `{ pronto, pintar(trocas), irPara({ em, giro, inclina }), focar(), vista(metros), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
+- `criarTour(el, planta)` (de `tour.js`): põe o 3D dentro de `el`. Aceita `{ aoSair, altura, cores, passeio }` como terceiro parâmetro: `aoSair` é chamada no Esc e `altura` são os metros do piso à rua, para a paisagem, e `cores`, as trocas de cor. Devolve `{ pronto, pintar(trocas), irPara({ em, giro, inclina }), focar(), vista(metros, panoramas, andar), pausar(sim), reservar(esquerda, direita), fechar(), casa }`. `vista` troca a altura da paisagem com o 3D aberto; `null` volta à da planta. `reservar` diz quantos pixels do alto do 3D a aba cobre de cada lado; o analógico e o zoom ficam abaixo disso.
 
 Dados viram texto com `textContent`, nunca com `innerHTML`: nomes de lugares vêm de fora.
 
@@ -105,7 +105,7 @@ A troca leva de 12 a 22 ms em um Apple M1, e o tempo por quadro não muda. Falta
 
 ### Vista por andar
 
-A paisagem sobe e desce com o andar marcado em Prédio: do 1º se veem troncos e copas na altura dos olhos; do 12º, telhados e ruas. Sem andar, ela fica a 26 m, como antes. Prédios, copas e ruas são os mesmos em todos os andares, só muda de onde se olha. É ilustrativa: uma vista fiel ao endereço pediria fotos ou o volume dos prédios vizinhos. O panorama só é redesenhado quando o andar muda, então o custo por quadro não muda. Falta medir a troca de andar em um celular mais fraco (#22).
+A visita consulta os panoramas cadastrados pelo andar, pela altura do piso e pelo horário. A varanda e a galeria indicam a origem efetiva. No Residencial Modelo, o 1º e o 12º usam amostras de dia. Os demais andares e horários usam a simulação. Sem andar, vale a altura da planta. Veja o [cadastro e as provas](luz-panoramas.md).
 
 ### Visual
 

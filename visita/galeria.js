@@ -25,7 +25,7 @@ export function criarGaleria(ctx) {
   const $ = s => janela.querySelector(s);
   const lista = $('.gl-lista'), foto = $('img'), zoom = $('.gl-zoom'), aviso = $('[role=status]');
   const copiar = $('.gl-copiar'), campo = $('input'), contato = $('.principal');
-  let sessao, tour, atual, vistas, hora, erro;
+  let sessao, tour, atual, vistas, hora, origem, erro;
   const link = () => linkDaVista(ctx, atual.id, hora);
   function ampliar(sim) {
     janela.classList.toggle('ampliada', sim);
@@ -48,7 +48,7 @@ export function criarGaleria(ctx) {
     campo.hidden = true;
     copiar.textContent = 'Copiar link';
     $('h2').textContent = v.nome;
-    $('.fraco').textContent = ['Vista ilustrativa', ctx.estado.andar && ctx.estado.andar + 'º andar', hora].filter(Boolean).join(' · ');
+    $('.fraco').textContent = [origem, ctx.estado.andar && ctx.estado.andar + 'º andar', hora].filter(Boolean).join(' · ');
     for (const item of vistas) item.botao.setAttribute('aria-pressed', String(item === v));
     v.botao.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     mostrar();
@@ -70,7 +70,7 @@ export function criarGaleria(ctx) {
     else fechar();
   };
   $('.gl-voltar').onclick = fechar;
-  contato.onclick = () => ctx.contato({ nome: atual.nome, hora, link: link() });
+  contato.onclick = () => ctx.contato({ nome: atual.nome, hora, origem, link: link() });
   copiar.onclick = async () => {
     const url = link();
     try {
@@ -103,11 +103,12 @@ export function criarGaleria(ctx) {
     erro = '';
     ampliar(false);
     $('h2').textContent = 'Galeria';
-    $('.fraco').textContent = 'Vista ilustrativa';
+    $('.fraco').textContent = '';
     aviso.textContent = 'Preparando galeria…';
     campo.hidden = foto.hidden = zoom.disabled = copiar.disabled = contato.disabled = true;
     janela.showModal();
-    tour.fotografarGaleria(signal, (itens, momento) => {
+    tour.fotografarGaleria(signal, (itens, momento, procedencia) => {
+      origem = procedencia;
       vistas = itens;
       hora = momento;
       for (const v of vistas) {
