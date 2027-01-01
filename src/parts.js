@@ -245,7 +245,13 @@ export const wallX = (b, x, face, z0, z1, h, holes, mat, tint, o = {}) => wall((
 // guarnição de porta em parede Z; s = lado para onde a parede olha
 export function casing(b, d, z, s, tint = C.white) {
   const w = 0.07, t = 0.035, [za, zb] = s > 0 ? [z, z + t] : [z - t, z], sk = (s > 0 ? '-z' : '+z') + '-y';
-  for (const [a, c] of [[[d.x0 - w, 0, za], [d.x0, d.h + w, zb]], [[d.x1, 0, za], [d.x1 + w, d.h + w, zb]], [[d.x0, d.h, za], [d.x1, d.h + w, zb]]]) b.box(a, c, M.paint, tint, { r: 0.006, k: 2, skip: sk });
+  const peca = (a, c) => { const n = b.patches.length; b.box(a, c, M.paint, tint, { r: 0.006, k: 2, skip: sk }); return b.patches.slice(n); };
+  const [, esq] = peca([d.x0 - w, 0, za], [d.x0, d.h + w, zb]), [dir] = peca([d.x1, 0, za], [d.x1 + w, d.h + w, zb]); peca([d.x0, d.h, za], [d.x1, d.h + w, zb]);
+  // filete de 3 mm sobre a emenda com o batente: ali a parede de trás aparecia em pixels soltos. É relevo, para não mudar o mapa de luz
+  const e = 0.0005, f = 0.0015, L = d.x1 - d.x0, y = d.h - e;
+  b.detalhe((t) => t.quad([d.x0 + e, 0, z + f], [0, 0, -2 * f], [0, y, 0], M.paint, tint), esq);
+  b.detalhe((t) => t.quad([d.x1 - e, 0, z - f], [0, 0, 2 * f], [0, y, 0], M.paint, tint), dir);
+  b.detalhe((t) => { t.quad([d.x0, y, z - f], [L, 0, 0], [0, 0, 2 * f], M.paint, tint); t.quad([d.x0, d.h, za], [L, 0, 0], [0, 0, zb - za], M.paint, tint); }); // e a face de baixo da travessa
 }
 export function jamb(b, d, za, zb, sill, sillTint) {
   const t = zb - za, w = d.x1 - d.x0, o = { dens: 60 };

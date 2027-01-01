@@ -69,9 +69,6 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - Pontos escuros nas molduras da porta branca e tracejado no rodapé do salão (#60): a leitura da luz saía do triângulo na borda (`src/shaders.js`).
 - Risco de sol no rodapé do estúdio (#60): a amostra do sol agora se afasta das paredes nos dois sentidos (`src/shaders.js`).
 - Pontos claros junto ao rejunte do box (#60): o chanfro das peças era menor que o filtro e refletia a lâmpada em pixels soltos. O que não cabe no pixel agora vira aspereza (`src/shaders.js`).
+- Pontos soltos no batente das portas (#60): batente, moldura e a parede de trás terminavam na mesma linha, e a parede aparecia em alguns pixels. Um filete de 3 mm cobre a emenda, e a travessa da moldura ganhou a face de baixo (`casing`, em `src/parts.js`).
 - Cintilação do detalhe fino ao girar (#66): os quadros anteriores se somam ao atual (TAA), e uma nitidez adaptativa (CAS) compensa o borrão. Vale na Alta, na Média e na Baixa (`taa` em `src/quality.js`); a Mínima segue só com MSAA. O histórico recomeça em salto de cômodo, zoom brusco, mudança de tamanho, de cores, de sol ou de paisagem; enquanto a luz muda, o quadro novo pesa mais. No espelho, o movimento é o da cena refletida.
 - Fachos, temperatura de cor e cenas do apartamento (#61): em [luminarias.md](luminarias.md).
-
-Continuam:
-
-- Três ou quatro pontos fracos no batente da porta do quarto: fresta entre o batente e a moldura (`jamb` e `casing`, em `src/parts.js`). É geometria; corrigir pode exigir novo cálculo da luz.
