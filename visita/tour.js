@@ -23,11 +23,11 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
     return false;
   })();
 
-  // Espera a vista ficar pronta para a foto: luz, lâmpadas, reflexos, e a exposição e o branco parados, como o olho que se acostuma ao cômodo.
+  // Espera a vista ficar pronta para a foto: luz, lâmpadas, reflexos, e a exposição e o branco parados no valor final.
   async function assentar(signal) {
     const medir = () => [casa.R.exposure, ...(casa.R.wb ?? [])];
     let antes = performance.now(), gasto = 0, parada = 0, base = null, leitura = casa.R.sync, novas = 0;
-    const assentada = () => parada >= 400 && novas >= 3;
+    const assentada = () => parada >= 150 && novas >= 3;
     while (!assentada()) {
       await new Promise(requestAnimationFrame);
       signal.throwIfAborted();
@@ -37,10 +37,11 @@ export function criarTour(el, planta, { aoSair, altura = null, cores = {} } = {}
       const { R, loader, cur, target, dados } = casa;
       const pronta = (!loader || loader.ready(R.need)) && cur.mode[target.time] === 1 &&
         R.need.every((z) => R.light[z].k === 1 && R.envDirty[z] < 2) && dados.circuitos.every(({ id }) => cur[id] === target[id]);
+      casa.assentar(); // sem a adaptação gradual, que levaria de 2 a 3 segundos por vista
       const valores = medir();
       if (R.sync !== leitura) { leitura = R.sync; novas++; }
       // O brilho é lido com atraso, maior em placa ocupada: a primeira leitura ainda é da vista anterior.
-      // Por isso, além de 400 ms seguidos dentro de 1%, exige três leituras concluídas nesse intervalo.
+      // Por isso, além de 150 ms seguidos dentro de 1%, exige três leituras concluídas nesse intervalo.
       if (!pronta || !base || base.length !== valores.length || valores.some((v, i) => Math.abs(v / base[i] - 1) > .01)) { base = valores; parada = novas = 0; } else parada += passo;
       if (!assentada() && gasto > 20000) throw Error('A luz demorou a carregar. Reabra a galeria.');
     }

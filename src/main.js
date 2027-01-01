@@ -286,11 +286,16 @@ function lost(e) {
 }
 
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
+// exposição que o olho busca para o brilho médio do quadro
+function alvoExposicao() {
+  const want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74));
+  return want > 16 ? Math.min(36, 4 * Math.sqrt(want)) : want; // no escuro o olho se adapta só em parte
+}
 function advance(dt, tempoLuz = dt) {
   st.brisa = permitirBrisa && !movimentoReduzido.matches && !foto?.ativa;
   st.time += dt; if (!foto?.ativa) stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
   if (foto?.fixa) return;
-  if (R.avgLum) { let want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74)); if (want > 16) want = Math.min(36, 4 * Math.sqrt(want)); /* no escuro o olho se adapta só em parte */ R.exposure *= Math.pow(want / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
+  if (R.avgLum) { R.exposure *= Math.pow(alvoExposicao() / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
   const branco = R.alvoBranco(), k = 1 - Math.exp(-tempoLuz * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos
 }
 function lightStatus(dt) { // na tela inicial: espera só os cômodos à vista; os outros continuam chegando depois
@@ -337,7 +342,10 @@ async function boot() {
   setupInput(); $('#enter').addEventListener('click', () => { first = false; entered = true; }); await apply(picked);
   // utilitários de teste usados pelo console
   window.casa = { get dados() { return casa; }, caixas: () => caixas(casa), get cam() { return cam; }, foto, setZoom, get zoom() { return zoom; }, get zoomAlvo() { return zoomTo; }, target, cur, st, collide, keys, syncUI, bench, change, get R() { return R; }, get loader() { return loader; }, get level() { return level; }, get ready() { return need === 'ok'; }, get measured() { return measured; }, get step() { return step; }, set step(v) { setStep(v, 1e9); }, set playing(v) { playing = v; }, set paused(v) { paused = v; }, vista(metros) { piso = metros ?? casa.piso; R?.vista(piso); }, // outras cores, a partir das da planta (formato em planta.js, em trocar); {} volta às originais. A luz não é recalculada
-    pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); }, reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
+    pintar(trocas) { const mudou = repintar(casa, montarCasa(trocar(casa.planta, trocas))); if (mudou.length) R?.repintar(mudou, casa.malha.patches); },
+    // leva exposição e branco direto ao alvo da última leitura, sem a adaptação gradual; para fotos em sequência, chame a cada quadro até pararem
+    assentar() { if (foto.fixa) return; if (R.avgLum) R.exposure = alvoExposicao(); const branco = R.alvoBranco(); if (branco) R.wb = [...branco]; },
+    reservar(esquerda, direita) { Object.assign(alto, { esquerda, direita }); arrumar(); },
     // foto: posição, direção e luzes
     async shot(p, yaw, pitch, o = {}, optica = null) { paused = true; $('#start').style.display = 'none'; cam.p = p.slice(); cam.yaw = yaw; cam.pitch = pitch; Object.assign(target, { time: 0, ...initial() }, o); step = 0; R.resize(...dims(), scaleNow()); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); advance(0.08); if (optica) Object.assign(cam, optica); R.render(st, cam); lightStatus(0.08); } },
   };
