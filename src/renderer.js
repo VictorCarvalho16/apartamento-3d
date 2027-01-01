@@ -32,6 +32,8 @@ export const openGL = (canvas) => canvas.getContext('webgl2', { antialias: false
 export class Renderer {
   // Q: nível de qualidade (quality.js); casa: ver planta.js; piso: altura do piso acima da rua, em metros, para a paisagem
   constructor(canvas, Q, casa, piso) {
+    // ?aa=msaa desliga a soma de quadros, para comparar com o MSAA sozinho
+    if (Q.taa && new URLSearchParams(globalThis.location?.search).get('aa') === 'msaa') Q = { ...Q, taa: false };
     this.Q = Q; this.casa = casa; this.piso = piso; this.sol = 0; this.zones = casa.zones; this.slots = casa.layers; const gl = this.gl = openGL(canvas);
     this.portas = new Map();
     for (const G of casa.glass) {
