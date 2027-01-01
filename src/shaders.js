@@ -162,7 +162,7 @@ float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;
  return a/${q.taps}.*c;}
 void main(){
  vec4 A=MA[vM],B=MB[vM];int sp=int(B.y+.5);vec3 V=normalize(uEye-vP),Ng=normalize(vN);
- if(sp==${SP.MIRROR}&&uMirOn==1&&!uGravarDifusa){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
+ if(sp==${SP.MIRROR}&&uMirOn==1&&!uGravarDifusa){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),0);return;} // o zero avisa a soma dos quadros que ali o que se move é o reflexo
  if(dot(Ng,V)<0.&&!gl_FrontFacing)Ng=-Ng;
  vec2 sentido=vec2(1),inclina=vec2(0),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.,espalha=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
  if(sp==${SP.FLOOR}){ // réguas de madeira: cada uma com veio, tom e desgaste próprios
@@ -546,6 +546,34 @@ void main(){vec3 c=vec3(0);c+=texture(uT,vUV+vec2(-2,0)*uPx).rgb+texture(uT,vUV+
 export const LUM_FS = `#version 300 es
 precision highp float;out vec4 oC;uniform sampler2D uT;
 void main(){float s=0.,w=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 p=(vec2(x,y)+.5)/vec2(16,12);float k=1.-.6*length(p-.5);s+=k*log(dot(texture(uT,p).rgb,vec3(.2126,.7152,.0722))+1e-3);w+=k;}oC=vec4(exp(s/w));}`;
+// Antialiasing temporal. Cada quadro é desenhado com um desvio menor que um pixel e somado aos anteriores,
+// levados para a posição de agora pela profundidade. A cor antiga só vale perto do que a vizinhança mostra hoje: é isso que evita rastros.
+// Trabalha na cor codificada por enc(), em que um reflexo forte não domina a média.
+export const TAA_FS = `#version 300 es
+precision highp float;precision highp sampler2D;in vec2 vUV;out vec4 oC;
+uniform sampler2D uT,uH,uZ,uZe;uniform mat4 uInv,uVPn,uVPa,uInvE,uVPnE,uVPaE;uniform vec2 uPx; // E: a cena vista pelo espelho
+uniform float uPeso,uFolga,uGanho; // parte do quadro novo; folga da cor antiga, em desvios; exposição de agora sobre a anterior
+vec3 ycocg(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),.5*(c.r-c.b),-.25*c.r+.5*c.g-.25*c.b);}
+vec3 rgb(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
+// Catmull-Rom em cinco leituras: a bilinear borraria um pouco mais a cada quadro
+vec3 historico(vec2 uv){
+ vec2 p=uv/uPx,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),m=w1+w2;
+ vec2 a=(c-1.)*uPx,b=(c+w2/m)*uPx,d=(c+2.)*uPx;
+ vec4 s=vec4(textureLod(uH,b,0.).rgb,1.)*m.x*m.y
+  +vec4(textureLod(uH,vec2(b.x,a.y),0.).rgb,1.)*m.x*w0.y+vec4(textureLod(uH,vec2(b.x,d.y),0.).rgb,1.)*m.x*w3.y
+  +vec4(textureLod(uH,vec2(a.x,b.y),0.).rgb,1.)*w0.x*m.y+vec4(textureLod(uH,vec2(d.x,b.y),0.).rgb,1.)*w3.x*m.y;
+ vec3 v=clamp(s.rgb/s.a,0.,.998);if(abs(uGanho-1.)<1e-4)return v;
+ v*=v;v=v/(1.-max(v.r,max(v.g,v.b)))*uGanho;return sqrt(v/(1.+max(v.r,max(v.g,v.b))));}
+void main(){
+ ivec2 p=ivec2(gl_FragCoord.xy),fim=textureSize(uT,0)-1;vec4 ponto=texelFetch(uT,p,0);vec3 cor=ponto.rgb;oC=vec4(cor,1);if(uPeso>=1.)return;
+ vec3 m=vec3(0),q=vec3(0);float z=1.;vec2 perto=vec2(0);
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 k=clamp(p+ivec2(x,y),ivec2(0),fim);vec3 v=ycocg(texelFetch(uT,k,0).rgb);m+=v;q+=v*v;float d=texelFetch(uZ,k,0).r;if(d<z){z=d;perto=vec2(x,y);}}
+ // o movimento é o do ponto mais próximo ao redor: a borda do móvel anda com o móvel, e não com o fundo
+ bool espelho=ponto.a<.5;vec4 P=espelho?uInvE*vec4(vUV*2.-1.,textureLod(uZe,vUV,0.).r*2.-1.,1):uInv*vec4((vUV+perto*uPx)*2.-1.,z*2.-1.,1);P/=P.w;
+ vec4 a=(espelho?uVPnE:uVPn)*P,b=(espelho?uVPaE:uVPa)*P;vec2 uv=vUV+.5*(b.xy/b.w-a.xy/a.w);
+ if(b.w<=0.||any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1))))return;
+ m/=9.;vec3 e=sqrt(max(q/9.-m*m,0.))*uFolga+.002,d=ycocg(historico(uv))-m,u=abs(d/e);
+ oC=vec4(max(rgb(mix(m+d/max(1.,max(u.x,max(u.y,u.z))),ycocg(cor),uPeso)),0.),1);}`;
 // ajustes da imagem final. branco: quanto a câmera se adapta à cor da luz do cômodo (0 = nada, 1 = branco puro)
 export const IMAGEM = { branco: 0.5, contraste: 1.06, saturacao: 1.05 };
 // Apenas na saída da imagem. Não altera a luminância usada na adaptação da câmera.
@@ -575,7 +603,7 @@ export const TRATAMENTOS = Object.freeze(['atual', 'agx', 'aces']);
  */
 export const POST_FS = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT,uBl,uLoc;uniform float uSeed;uniform float uAsp;uniform vec3 uWB;
-uniform int uTratamento;
+uniform int uTratamento;uniform float uNitidez;uniform vec2 uPx;
 const vec3 pesosY = vec3(.2126,.7152,.0722);
 vec3 agx(vec3 rgb) {
  // sRGB linear para Rec.2020, compressão de gama e distribuição em 16,5 pontos.
@@ -591,7 +619,14 @@ vec3 agx(vec3 rgb) {
 }
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
-void main(){vec3 c=texture(uT,vUV).rgb;c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
+// Nitidez que se adapta ao contraste (método CAS, da AMD): realça o detalhe fraco e poupa a borda forte, para não criar halo.
+// O resultado nunca passa dos valores vizinhos.
+vec3 nitida(vec3 c){if(uNitidez<=0.)return c;
+ vec3 a=texture(uT,vUV+vec2(0,uPx.y)).rgb,b=texture(uT,vUV-vec2(0,uPx.y)).rgb,d=texture(uT,vUV+vec2(uPx.x,0)).rgb,e=texture(uT,vUV-vec2(uPx.x,0)).rgb;
+ vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
+ float w=-uNitidez*sqrt(clamp(min(lo.g,1.-hi.g)/max(hi.g,1e-3),0.,1.));
+ return clamp((c+(a+b+d+e)*w)/(1.+4.*w),lo,hi);}
+void main(){vec3 c=nitida(texture(uT,vUV).rgb);c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
  vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-.32*smoothstep(.25,1.15,length(q));
  float l=dot(texture(uLoc,vUV).rgb,vec3(.236,.795,.08));c*=pow(1.+l*l*l,-.24); // a região clara desce inteira, como em uma foto bem exposta: as dobras dentro dela mantêm o contraste
  if(uTratamento==0){
