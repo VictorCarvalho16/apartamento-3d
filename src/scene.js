@@ -17,7 +17,8 @@ function build(casa, comMoveis = true) {
 }
 const built = (casa) => (casa.malha ??= build(casa));
 // opt.codes e opt.width: versão com menos pontos de luz (ver luz.js); sem eles, o atlas completo do bake
-export const buildScene = (casa, opt = {}) => built(casa).finish(opt.width ?? 2048, MATS, casa.zones.length, opt.codes);
+// A exportação também precisa dos intervalos de índices dos detalhes sem luz própria.
+export const buildScene = (casa, opt = {}) => built(casa).finish(opt.width ?? 2048, MATS, casa.zones.length, opt.codes, opt.incluirDetalhes);
 
 export const countPatches = (casa) => built(casa).patches.length;
 

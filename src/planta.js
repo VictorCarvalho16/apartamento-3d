@@ -28,7 +28,8 @@ export function trocar(planta, trocas) {
   } return nova;
 }
 
-export function montarCasa(planta) {
+// Na exportação, associa luzes e vidros ao móvel de origem sem mudar a planta.
+export function montarCasa(planta, origens) {
   const erros = conferir(planta); if (erros.length) throw new Error(`Planta com problemas:\n- ${erros.join('\n- ')}`);
   const wall = planta.parede ?? 0.15, sois = planta.solReal ? soisDe(planta.solReal) : [{ dir: V.norm(planta.sol ?? [1, 0.62, 0.3]) }];
   // ---------- cômodos ("zonas"): cada um tem sua faixa no atlas de luz, sua sonda de reflexo e suas luzes
@@ -69,6 +70,7 @@ export function montarCasa(planta) {
         const flat = Math.abs((l.d ?? [0, -1, 0])[1]) > 0.9 && c.rot % 180 === 90, e = c.escala, own = l.forca ?? c.item.forca ?? c.def.luz?.forca, r = { ...l, g: k.grupo, p: c.ponto(l.p), zones: reach(q.z), k: (l.k ?? 1) * (k.tv ? 1 : own / k.forca) }; delete r.forca;
         if (l.d) r.d = c.dir(l.d); if (l.eixo) r.eixo = c.dir(l.eixo); if (l.r) r.r = l.r * e; if (l.w) [r.w, r.h] = flat ? [l.h * e, l.w * e] : [l.w * e, l.h * e];
         if (l.shade) r.shade = { ...l.shade, r0: l.shade.r0 * e, r1: l.shade.r1 * e, y0: c.pos[1] + l.shade.y0 * e, y1: c.pos[1] + l.shade.y1 * e }; lights.push(r);
+        origens?.set(r, c);
       }
     }
   }
@@ -112,6 +114,7 @@ export function montarCasa(planta) {
     for (const g of c.def.vidros?.(c.p) ?? []) {
       const ax = g.eixo === 'x' ? 0 : 2, at = (a, y) => { const v = [a, y, a]; v[ax] = g.c; return c.ponto(v); }, p = at(g.a[0], g.y[0]), r = at(g.a[1], g.y[1]), n = c.rot % 180 === 90 ? 2 - ax : ax;
       glass.push({ n, c: p[n], a: [p[2 - n], r[2 - n]].sort((x, y) => x - y), y: [p[1], r[1]], lo: q.z, hi: q.z, k: g.k });
+      origens?.set(glass.at(-1), c);
     }
   }
   for (const [i, o] of aberturas.entries()) for (const g of vidrosDe(o)) {

@@ -269,7 +269,7 @@ export class Builder {
 
   // zone: cômodo · group: circuito de luz de quem brilha · part: elemento da planta a que a superfície pertence
   // Empacota os retângulos no atlas (uma faixa horizontal por zona) e gera buffers finais.
-  finish(atlasW, matList, zones, codes) {
+  finish(atlasW, matList, zones, codes, incluirDetalhes = false) {
     // pode ser chamado de novo com outros códigos (ver luz.js): parte sempre das medidas originais e devolve retângulos novos
     if (codes && codes.length !== this.patches.length) throw new Error('A cena mudou depois do pré-cálculo da luz. Rode "npm run bake".');
     const patches = this.patches.map((p, i) => (codes ? { ...p, w: shrink(p.w, codes[i][0]), h: shrink(p.h, codes[i][1]) } : { ...p }));
@@ -342,6 +342,6 @@ export class Builder {
       }
       return [start, k - start];
     }));
-    return { vertices: buf, indices: idx, stride: STRIDE, passes, bands, atlasW, atlasH, hash: hashv >>> 0, patches: patches, numVerts: nv, numTris: ni / 3 };
+    return { vertices: buf, indices: idx, stride: STRIDE, passes, bands, atlasW, atlasH, hash: hashv >>> 0, patches: incluirDetalhes ? desenho : patches, numVerts: nv, numTris: ni / 3 };
   }
 }
