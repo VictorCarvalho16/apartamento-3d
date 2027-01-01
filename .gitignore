@@ -15,3 +15,4 @@ tools/luz/ensaio-modelos.*
 # Intermediários do bake direcional, reamostrados para a qualidade Alta
 tools/luz/*.direcoes
 tools/luz/*.contatos
+/exportados/

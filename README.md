@@ -60,4 +60,4 @@ Tudo também está em página, em `/docs/`: https://victorcarvalho16.github.io/a
 - [Origem das texturas](docs/texturas.md): autor e licença de cada imagem.
 - [Uso de rede e escala](docs/rede-e-escala.md): quanto a página baixa, os níveis de qualidade e a estimativa para 400 m².
 - [Transformar em engine](docs/engine.md): esforço, ganho e plano para reaproveitar o projeto em outros imóveis.
-- [Exportar para Blender, Unity e outros](docs/exportacao.md): o que passa, o que dá trabalho e o esforço por etapa.
+- [Exportar para Blender, Unity e outros](docs/exportacao.md) com `npm run exportar` em GLB, com móveis editáveis e texturas incorporadas.
