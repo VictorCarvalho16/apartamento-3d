@@ -299,7 +299,7 @@ export function apoiosPerto(b, min, max, alcance = .02) {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const e = i % 3; if (P[i] < lo[e]) lo[e] = P[i]; if (P[i] > hi[e]) hi[e] = P[i]; }
     if (lo.some((v, e) => v > max[e]) || hi.some((v, e) => v < min[e])) continue;
     const face = (i, j, k) => {
-      const t = { v: [i, j, k].map(q => [P[q * 3], P[q * 3 + 1], P[q * 3 + 2]]), n: [i, j, k].map(q => [N[q * 3], N[q * 3 + 1], N[q * 3 + 2]]), almofada: !!p.almofada };
+      const t = { v: [i, j, k].map(q => [P[q * 3], P[q * 3 + 1], P[q * 3 + 2]]), n: [i, j, k].map(q => [N[q * 3], N[q * 3 + 1], N[q * 3 + 2]]), almofada: !!p.almofada, cede: p.cede };
       t.lo = [0, 1, 2].map(e => Math.min(t.v[0][e], t.v[1][e], t.v[2][e])); t.hi = [0, 1, 2].map(e => Math.max(t.v[0][e], t.v[1][e], t.v[2][e]));
       if (t.lo.some((v, e) => v > max[e]) || t.hi.some((v, e) => v < min[e])) return;
       const x = V.cross(V.sub(t.v[1], t.v[0]), V.sub(t.v[2], t.v[0])); if (V.dot(x, x) > 1e-18) tri.push(t);
@@ -324,7 +324,7 @@ export function apoiosPerto(b, min, max, alcance = .02) {
     const lista = grade.get(id(q(x, 0), q(y, 1), q(z, 2))); if (!lista) return null; const p = [x, y, z]; let d2 = alcance * alcance, r = null;
     for (const t of lista) { let f = 0; for (let e = 0; e < 3; e++) { const g = Math.max(t.lo[e] - p[e], p[e] - t.hi[e], 0); f += g * g; } if (f >= d2) continue; const s = pesos(p, t.v), c = [0, 1, 2].map(e => t.v[0][e] * s[0] + t.v[1][e] * s[1] + t.v[2][e] * s[2]), g = V.sub(p, c), l = V.dot(g, g); if (l < d2) { d2 = l; r = [t, s, g]; } }
     if (!r) return null; const [t, s, g] = r, n = V.norm([0, 1, 2].map(e => t.n[0][e] * s[0] + t.n[1][e] * s[1] + t.n[2][e] * s[2])), lado = V.dot(g, n) < 0 ? -1 : 1, l = Math.sqrt(d2);
-    return [lado * l, l > 1e-5 ? V.mul(g, lado / l) : n];
+    return [lado * l, l > 1e-5 ? V.mul(g, lado / l) : n, t.cede];
   };
   return { vazio: !tri.length, alcancar, perto };
 }
@@ -357,7 +357,7 @@ export function assentarAlmofada(b, desenhar, inclina) {
   let braco = 0; const pose = (ang, x, y) => { const s = Math.sin(ang), c = Math.cos(ang), vira = (v) => { const h = V.dot(v, d), l = V.dot(v, lado); return V.add(V.add(V.mul(d, h * c + v[1] * s), [0, v[1] * c - h * s, 0]), V.mul(lado, l)); }, f = (p) => V.add(V.add(ponta, vira(V.sub(p, ponta))), [d[0] * x + lado[0] * braco, y, d[2] * x + lado[2] * braco]); f.n = vira; return f; };
   let ang = 0, x = 0, y = -cai;
   const afastar = (q) => { // do braço do sofá, se ela nasceu dentro dele
-    const alto = q.filter(p => p[1] > base + .06), a = menor(alto, lado, .16), c = menor(alto, V.mul(lado, -1), .16);
+    const alto = q.filter(p => p[1] > base + .06), meio = alto.reduce((s, p) => s + V.dot(p, lado), 0) / alto.length, a = menor(alto.filter(p => V.dot(p, lado) >= meio), lado, .16), c = menor(alto.filter(p => V.dot(p, lado) <= meio), V.mul(lado, -1), .16); // cada metade só procura o braço do seu lado
     // pontos do outro lado do braço dão uma folga falsa, sempre maior; sem espaço dos dois lados, fica no meio
     if (a < 0 && !(c < 0 && c > a)) braco += c < 0 || c > -a ? a - .012 : (a - c) / 2; else if (c < 0) braco += a < 0 || a > -c ? .012 - c : (a - c) / 2;
   };
@@ -397,10 +397,93 @@ export function assentarAlmofada(b, desenhar, inclina) {
   }
   for (const [m, de] of [[A, (k) => k], [B, (k) => id[k]]]) { for (let k = 0; k < n; k++) for (let e = 0; e < 3; e++) m.P[k * 3 + e] = P[de(k) * 3 + e]; normaisDaGrade(m); }
   b.stack = []; try { b.patches.length = antes; for (const m of [A, B]) { b.emit(nu, nv, m.P, m.N, m.UV, m.mat, m.tint, 90); b.patches.at(-1).almofada = true; } if (vivo) b.patches.push(vivo); } finally { b.stack = pilha; } // o tamanho no mapa de luz sai da forma final
+  pesar(b, b.patches.slice(antes), ap);
 }
 // recalcula as normais pela malha final, do mesmo lado em que estavam
 export function normaisDaGrade({ P, N, nu, nv }) {
   const w = nu + 1, g = (i, j) => { const k = (Math.min(nv, Math.max(0, j)) * w + Math.min(nu, Math.max(0, i))) * 3; return [P[k], P[k + 1], P[k + 2]]; }; let lado = 0; const novas = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = (j * w + i) * 3, m = V.norm(V.cross(V.sub(g(i + 1, j), g(i - 1, j)), V.sub(g(i, j + 1), g(i, j - 1)))); lado += V.dot(m, [N[k], N[k + 1], N[k + 2]]); novas.push(m); }
   novas.forEach((m, k) => { if (V.dot(m, m) > .5) N.set(lado < 0 ? V.mul(m, -1) : m, k * 3); });
+}
+
+// ---------- estofado que cede
+// Divide cada quadrado da grade em k x k sem mudar a forma nem o tamanho no mapa de luz: só dá pontos para o estofado poder ceder.
+function refinar(p, k) {
+  delete p.refina;
+  const { nu, nv } = p, w = nu + 1, U = nu * k, W = nv * k, grade = (A, c) => {
+    const R = new Float32Array((U + 1) * (W + 1) * c);
+    for (let j = 0, q = 0; j <= W; j++) for (let i = 0; i <= U; i++) { const x = Math.min(nu - 1, i / k | 0), y = Math.min(nv - 1, j / k | 0), a = i / k - x, d = j / k - y, o = y * w + x; for (let e = 0; e < c; e++) R[q++] = lerp(lerp(A[o * c + e], A[(o + 1) * c + e], a), lerp(A[(o + w) * c + e], A[(o + w + 1) * c + e], a), d); }
+    return R;
+  }, linha = (s, n) => Array.from({ length: n * k + 1 }, (_, i) => { const x = Math.min(n - 1, i / k | 0); return lerp(s[x], s[x + 1], i / k - x); });
+  const N = grade(p.N, 3); for (let i = 0; i < N.length; i += 3) N.set(V.norm([N[i], N[i + 1], N[i + 2]]), i);
+  Object.assign(p, { P: grade(p.P, 3), N, UV: grade(p.UV, 2), su: linha(p.su, nu), sv: linha(p.sv, nv), nu: U, nv: W });
+}
+
+// Afunda superfícies onde algo as aperta. golpes: [ponto, deslocamento]. Perto do ponto o deslocamento é inteiro; em volta, o pano é puxado junto.
+// O deslocamento só depende da posição: faces vizinhas e costuras continuam unidas.
+export function ceder(patches, golpes, raio = .05, nucleo = .015) {
+  if (!golpes.length) return; for (const p of patches) if (p.refina) refinar(p, p.refina);
+  const fim = nucleo + 2.5 * raio, lo = [0, 1, 2].map(e => Math.min(...golpes.map(g => g[0][e])) - fim), hi = [0, 1, 2].map(e => Math.max(...golpes.map(g => g[0][e])) + fim), forca = golpes.map(g => V.len(g[1]));
+  for (const m of patches) for (const p of [m, ...(m.detalhes ?? [])]) {
+    const { P, N } = p, quanto = new Float32Array(P.length / 3); let mexeu = false;
+    for (let i = 0; i < P.length; i += 3) {
+      if (P[i] < lo[0] || P[i] > hi[0] || P[i + 1] < lo[1] || P[i + 1] > hi[1] || P[i + 2] < lo[2] || P[i + 2] > hi[2]) continue; let maior = 0, g = null;
+      for (let k = 0; k < golpes.length; k++) { if (forca[k] <= maior) continue; const c = golpes[k][0], r = Math.hypot(P[i] - c[0], P[i + 1] - c[1], P[i + 2] - c[2]); if (r > fim) continue; const f = forca[k] * Math.exp(-((Math.max(0, r - nucleo) / raio) ** 2)); if (f > maior) { maior = f; g = k; } }
+      if (g === null) continue; const d = golpes[g][1], f = maior / forca[g]; for (let e = 0; e < 3; e++) P[i + e] += d[e] * f; quanto[i / 3] = maior; mexeu = true;
+    }
+    if (!mexeu || p.nu < 5) continue; // o cordão é fino: a normal dele continua servindo
+    const antes = N.slice(); normaisDaGrade(p); // longe da marca, vale a normal desenhada, que combina com a da face vizinha
+    for (let k = 0; k < quanto.length; k++) { const f = smooth(0, .002, quanto[k]), i = k * 3; N.set(V.norm([0, 1, 2].map(e => lerp(antes[i + e], N[i + e], f))), i); }
+  }
+}
+
+// A almofada já assentada pesa: desce um pouco e o estofado (superfícies com "cede") toma a forma dela.
+const PESO = .012;
+function pesar(b, malhas, ap) {
+  const folga = .0015, faces = malhas.slice(0, 2); let embaixo = 0;
+  for (const { P } of faces) for (let i = 0; i < P.length; i += 3) { const c = ap.perto(P[i], P[i + 1] - PESO, P[i + 2]); if (c && c[2] !== undefined && c[0] < folga && c[1][1] > .7) embaixo++; }
+  if (embaixo < 8) return; // não está sobre um estofado
+  for (const { P } of malhas) for (let i = 1; i < P.length; i += 3) P[i] -= PESO;
+  const [lo, hi] = caixaDe(faces), moles = b.patches.filter(p => p.cede !== undefined && p.zone === b.zone);
+  for (let volta = 0; volta < 4; volta++) { // a malha do estofado é mais aberta que a da almofada: confere de novo depois de ceder
+    const { perto } = apoiosPerto({ patches: moles, zone: b.zone }, lo.map(v => v - .02), hi.map(v => v + .02)), golpes = new Map();
+    for (const f of faces) for (const p of amostras(f)) {
+      const c = perto(...p); if (!c || c[0] >= (volta ? .0005 : folga)) continue; if (!golpes.has(c[2])) golpes.set(c[2], []);
+      golpes.get(c[2]).push([p.map((v, e) => v - c[1][e] * c[0]), V.mul(c[1], c[0] - folga)]);
+    }
+    if (!golpes.size) break; for (const [id, lista] of golpes) ceder(moles.filter(p => p.cede === id), lista);
+  }
+}
+// pontos da malha e centros das faces
+function* amostras({ P, nu, nv }) {
+  const w = nu + 1, ponto = (k) => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], meio = (a, c, d) => [0, 1, 2].map(e => (P[a * 3 + e] + P[c * 3 + e] + P[d * 3 + e]) / 3);
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * w + i; yield ponto(k); if (i < nu && j < nv) { yield meio(k, k + 1, k + w + 1); yield meio(k, k + w + 1, k + w); } }
+}
+
+const caixaDe = (malhas) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const { P } of malhas) for (let i = 0; i < P.length; i++) { const e = i % 3; lo[e] = Math.min(lo[e], P[i]); hi[e] = Math.max(hi[e], P[i]); } return [lo, hi]; };
+
+// Uma peça mole pressionada por outra: o que ficou dentro da segunda recua até a superfície dela.
+export function apertar(mole, dura, folga = .001) {
+  const [lo, hi] = caixaDe(mole), ap = apoiosPerto({ patches: dura, zone: dura[0].zone }, lo.map(v => v - .03), hi.map(v => v + .03), .03), golpes = [];
+  for (const { P, nu } of mole) if (nu > 4) for (let i = 0; i < P.length; i += 3) { const c = ap.perto(P[i], P[i + 1], P[i + 2]); if (c && c[0] < folga) golpes.push([[P[i], P[i + 1], P[i + 2]], V.mul(c[1], folga - c[0])]); }
+  ceder(mole, golpes, .03, .004);
+}
+
+// Duas almofadas encostadas: o que ficou dentro da outra sai na direção d, metade do trabalho para cada uma.
+export function separarAlmofadas(frente, tras, d) {
+  const eixo = Math.abs(d[0]) > Math.abs(d[2]) ? 0 : 2, s = Math.sign(d[eixo]), u = 2 - eixo, tri = ({ P, nu, nv }) => { const o = [], w = nu + 1; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const k = j * w + i; o.push([k, k + 1, k + w + 1], [k, k + w + 1, k + w]); } return o.map(t => t.map(k => [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]])); };
+  const dentro = (quem, outra, sentido) => { // pontos de quem dentro de outra, e quanto falta para saírem
+    const A = caixaDe(quem), B = caixaDe(outra), lo = A[0].map((v, e) => Math.max(v, B[0][e])), hi = A[1].map((v, e) => Math.min(v, B[1][e])), golpes = []; if (lo.some((v, e) => v > hi[e])) return golpes; // só interessa onde as duas caixas se cruzam
+    const T = outra.slice(0, 2).flatMap(tri).filter(t => [u, 1].every(e => Math.max(t[0][e], t[1][e], t[2][e]) >= lo[e] && Math.min(t[0][e], t[1][e], t[2][e]) <= hi[e]));
+    const faixas = new Map(), faixa = (y) => Math.floor(y * 100); for (const f of T) for (let q = faixa(Math.min(f[0][1], f[1][1], f[2][1])), z = faixa(Math.max(f[0][1], f[1][1], f[2][1])); q <= z; q++) { if (!faixas.has(q)) faixas.set(q, []); faixas.get(q).push(f); }
+    for (const m of quem.slice(0, 2)) for (const t of amostras(m)) {
+      if (t.some((v, e) => v < lo[e] || v > hi[e])) continue;
+      const x = t[u] + 1.3e-5, y = t[1] + .7e-5, furos = [];
+      for (const [a, p, c] of faixas.get(faixa(y)) ?? []) { if (y < Math.min(a[1], p[1], c[1]) || y > Math.max(a[1], p[1], c[1]) || x < Math.min(a[u], p[u], c[u]) || x > Math.max(a[u], p[u], c[u])) continue; const e = [p[u] - a[u], p[1] - a[1]], f = [c[u] - a[u], c[1] - a[1]], D = e[0] * f[1] - e[1] * f[0]; if (Math.abs(D) < 1e-12) continue; const i = ((x - a[u]) * f[1] - (y - a[1]) * f[0]) / D, j = (e[0] * (y - a[1]) - e[1] * (x - a[u])) / D; if (i >= 0 && j >= 0 && i + j <= 1) furos.push(a[eixo] + i * (p[eixo] - a[eixo]) + j * (c[eixo] - a[eixo])); }
+      furos.sort((a, c) => a - c); if (furos.length & 1) continue;
+      for (let k = 0; k < furos.length; k += 2) if (t[eixo] > furos[k] && t[eixo] < furos[k + 1]) { const v = [0, 0, 0]; v[eixo] = (sentido > 0 ? furos[k + 1] - t[eixo] : furos[k] - t[eixo]) + sentido * .0005; if (Math.abs(v[eixo]) < .03) golpes.push([t, v]); }
+    }
+    return golpes;
+  };
+  for (let i = 0; i < 4; i++) { const a = dentro(frente, tras, s), c = dentro(tras, frente, -s); if (!a.length && !c.length) break; ceder(frente, a, .025, .004); ceder(tras, c, .025, .004); }
 }

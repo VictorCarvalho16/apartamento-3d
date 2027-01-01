@@ -18,6 +18,9 @@ const mesa = peca('Mesa de jantar', 'Jantar', {
 
 // perfil da casca, do assento para o encosto: [z, y]
 const PERFIL = [[0.215, 0.425], [0.19, 0.452], [0.08, 0.447], [-0.07, 0.43], [-0.165, 0.452], [-0.205, 0.55], [-0.232, 0.68], [-0.255, 0.8], [-0.268, 0.835]];
+// altura de cima da casca no meio do assento, de z = -0.14 a 0.19, e o que as bordas sobem; a almofada se molda nela
+const MEIO = Array.from({ length: 67 }, (_, i) => { const z = lerp(-0.14, 0.19, i / 66); let a = 0.1, c = 0.5; for (let k = 0; k < 30; k++) { const m = (a + c) / 2; if (spline(PERFIL, m)[0] > z) a = m; else c = m; } const [z0, y0] = spline(PERFIL, a - 1e-3), [z1, y1] = spline(PERFIL, a + 1e-3); return [spline(PERFIL, a)[1] + 0.0045 * Math.hypot(1, (y1 - y0) / (z1 - z0))]; }); // 4,5 mm: meia espessura da casca
+const casca = (x, z) => spline(MEIO, (z + 0.14) / 0.33)[0] + 0.05 * (x / 0.235) ** 4;
 const cadeira = peca('Cadeira de jantar', 'Jantar', {
   campos: { casca: cor('Casca', 'gelo'), assento: cor('Almofada do assento', [0.3, 0.27, 0.22]), madeira: cor('Pés', 'lightOak'), metal: cor('Travessas', 'black') },
   topo: () => 0.478,
@@ -30,8 +33,8 @@ const cadeira = peca('Cadeira de jantar', 'Jantar', {
       return V.add(q, V.mul(n, side * 0.0045 * Math.min(1, 14 * Math.min(u, 1 - u, v, 1 - v)) ** 0.5));
     }, 18, 26, M.shell, p.casca, { dens: 60, eps: 4e-3, flip: side < 0 });
     const gasto = assentou(b.seed, 0.009, 0.003), torta = (b.rnd() - 0.5) * 0.11, dx = (b.rnd() - 0.5) * 0.01; // cada cadeira com a almofada num lugar
-    b.with([T.move(dx, 0, 0.02), T.rotY(torta), T.move(0, 0, -0.02)], () => soft(b, [-0.18, 0.447, -0.13], [0.18, 0.477, 0.17], 0.0148, M.uphol, p.assento, [0.007, 0.01, 0.007], 12, {
-      vivo: [1, 1], jeito: (m, q) => { const [x, y, z] = gasto(m, q); return [x, y + 0.016 * (x / 0.18) ** 4, z]; }, // as bordas sobem com a casca
+    b.with([([x, y, z]) => [x, y - 0.447 + casca(x, z) + 0.001, z], T.move(dx, 0, 0.02), T.rotY(torta), T.move(0, 0, -0.02)], () => soft(b, [-0.18, 0.447, -0.13], [0.18, 0.477, 0.17], 0.0148, M.uphol, p.assento, [0.007, 0.01, 0.007], 12, {
+      vivo: [1, 1], jeito: (m, q) => { const [x, y, z] = gasto(m, q); return [x, q[1] < 0 ? y - 0.01 * q[1] * Math.max(0, 1 - q[0] ** 2) * Math.max(0, 1 - q[2] ** 2) : y, z]; }, // por baixo, sem barriga: o peso a assenta na casca
     }));
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.tube([[sx * 0.1, 0.43, sz * 0.09 - 0.01], [sx * 0.16, 0.22, sz * 0.145 - 0.01], [sx * 0.215, 0, sz * 0.2 - 0.01]], (t) => 0.014 - 0.005 * t, 9, M.wood, p.madeira);
     for (const sz of [-1, 1]) b.tube([[-0.13, 0.33, sz * 0.115 - 0.01], [0.13, 0.33, sz * 0.115 - 0.01]], 0.005, 6, M.matte, p.metal);
