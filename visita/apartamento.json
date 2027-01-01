@@ -4,6 +4,20 @@
   "aviso": "Demonstração: o prédio é fictício e o endereço serve só para mostrar um bairro real.",
   "planta": "apartamento",
   "telefone": "",
+  "panoramas": [
+    {
+      "andar": 1, "altura": 8, "hora": "Dia", "azimute": 108, "horizonte": 0.5,
+      "data": null, "horario": null, "autoria": "Sergej Majboroda",
+      "autorizacao": "CC0", "privacidadeRevisada": true, "amostra": true,
+      "arquivo": "assets/panoramas/urban_courtyard_02.jpg"
+    },
+    {
+      "andar": 12, "altura": 41, "hora": "Dia", "azimute": 315, "horizonte": 0.5,
+      "data": null, "horario": null, "autoria": "Dimitrios Savva e Jarod Guest",
+      "autorizacao": "CC0", "privacidadeRevisada": true, "amostra": true,
+      "arquivo": "assets/panoramas/hotel_rooftop_balcony.jpg"
+    }
+  ],
   "resumo": [
     { "rotulo": "Área, com a varanda", "valor": "cerca de 68 m²" },
     { "rotulo": "Quarto", "valor": "1" },

@@ -57,7 +57,16 @@ export function montar(el, ctx) {
 
   // as teclas de andar só chegam ao 3D com o foco nele; quem usa os botões pelo teclado continua neles
   const focar = () => tour?.focar();
-  function recados() { dizer.textContent = `${estado.andar === null ? 'Esta vista é ilustrativa.' : `Vista ilustrativa do ${estado.andar}º andar.`} O mapa mostra o bairro de verdade.`; const fora = !!aqui && !!zonaDe(aqui)?.externo; convite.hidden = !fora; dica.hidden = fora || vista; }
+  let origem;
+  function recados() {
+    origem = tour?.casa?.origemVista ?? 'Vista ilustrativa · simulação';
+    const [tipo, ...detalhes] = origem.split(' · ');
+    dizer.textContent = estado.andar === null ? 'Esta vista é ilustrativa. O mapa mostra o bairro de verdade.'
+      : [tipo + ' do ' + estado.andar + 'º andar', ...detalhes].join(' · ');
+    const fora = !!aqui && !!zonaDe(aqui)?.externo;
+    convite.hidden = !fora;
+    dica.hidden = fora || vista;
+  }
   const zonaDe = (c) => tour?.casa?.dados.zones.find((z) => z.id === c.comodo);
 
   function marcar(c) {
@@ -68,7 +77,11 @@ export function montar(el, ctx) {
   }
   // onde a pessoa está agora; sala e cozinha dividem o mesmo cômodo da planta, então vale a vista mais próxima
   function acompanhar() {
-    const casa = tour?.casa; if (!casa || galeria.aberta || casa.foto.ativa) return; const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.min(...[c, c.retrato].filter(Boolean).map(({ em }) => Math.hypot(em[0] - p[0], em[1] - p[2])));
+    const casa = tour?.casa;
+    if (!casa || galeria.aberta) return;
+    if (origem !== casa.origemVista) recados();
+    if (casa.foto.ativa) return;
+    const p = casa.cam.p, zona = casa.dados.zones[casa.dados.zoneAt(p)]?.id, longe = (c) => Math.min(...[c, c.retrato].filter(Boolean).map(({ em }) => Math.hypot(em[0] - p[0], em[1] - p[2])));
     const perto = imovel.comodos.filter((c) => c.comodo === zona).sort((a, b) => longe(a) - longe(b))[0]; if (perto) marcar(perto);
   }
   // o relógio para durante a troca: a câmera ainda está no cômodo antigo e o botão voltaria para trás
@@ -91,7 +104,7 @@ export function montar(el, ctx) {
   recados();
   return {
     abrir(alvo) {
-      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
+      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas() }); tour.vista(altura(), imovel.panoramas, estado.andar); recados(); tour.pausar(false); medir();
       clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
       if (pedido) dispensar();
       if (pedido || primeira || pendente) {

@@ -135,7 +135,7 @@ export function montar(el, ctx) {
   const bloquinho = (titulo, itens, classe) => { const d = no('div', { class: `bloco ${classe}` }), ul = no('ul'); ul.append(...itens.map((t) => no('li', {}, t))); d.append(no('h4', {}, titulo), ul); return d; };
   const atualizar = () => {
     const andar = andarValido(); desenho.mostrar(andar); barra.value = andar ?? meio; bloco.classList.toggle('sem-andar', !andar); barra.setAttribute('aria-valuetext', andar ? `${andar}º andar, piso a cerca de ${alturaDoPiso(andar)} metros da rua` : `Nenhum andar escolhido. A barra parte do ${meio}º`);
-    dito.textContent = andar ? `${andar}º andar. Piso a cerca de ${alturaDoPiso(andar)} m da rua (altura aproximada). No 3D do apartamento, a vista muda junto e é ilustrativa.` : `Nenhum andar escolhido. Use a barra ou os botões, a partir do ${meio}º, para ver no desenho.`; limpar.hidden = !andar; menos.disabled = andar === 1; mais.disabled = andar === predio.andares;
+    dito.textContent = andar ? `${andar}º andar. Piso a cerca de ${alturaDoPiso(andar)} m da rua (altura aproximada). No 3D do apartamento, a vista acompanha o andar. Confira a origem na varanda.` : `Nenhum andar escolhido. Use a barra ou os botões, a partir do ${meio}º, para ver no desenho.`; limpar.hidden = !andar; menos.disabled = andar === 1; mais.disabled = andar === predio.andares;
     const b = ficha.querySelector('[data-interesse]'); if (b) { const sim = estado.interesses.includes(b.dataset.interesse); b.setAttribute('aria-pressed', sim); b.textContent = sim ? 'Marcado para o corretor' : 'Isto me interessa'; }
   };
 

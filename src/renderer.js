@@ -152,6 +152,32 @@ export class Renderer {
   }
 
   // outro andar: redesenha os três horários da vista e atualiza os reflexos
+  panorama(foto, dados) {
+    const gl = this.gl;
+    if (this.captura) {
+      gl.deleteTexture(this.captura.textura);
+      this.captura = null;
+      this.envDirty.fill(2);
+    }
+    if (!foto) return;
+    const textura = gl.createTexture();
+    if (!textura) throw Error('Sem memória para a vista');
+    const tipo = gl.TEXTURE_2D;
+    gl.bindTexture(tipo, textura);
+    gl.texImage2D(tipo, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, foto);
+    gl.texParameteri(tipo, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(tipo, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.generateMipmap(tipo);
+    gl.bindTexture(tipo, null);
+    if (gl.getError() !== gl.NO_ERROR) {
+      gl.deleteTexture(textura);
+      throw Error('Falha na textura da vista');
+    }
+    // Fração da volta que leva o norte do desenho até a coluna correspondente.
+    const centro = 0.5 + ((this.casa.solReal?.norte ?? 0) - dados.azimute) / 360;
+    this.captura = { textura, centro, horizonte: dados.horizonte };
+    this.envDirty.fill(2);
+  }
   vista(piso) { if (alturaDoOlho(piso) === alturaDoOlho(this.piso)) return; this.piso = piso; this._pano(); this.envDirty.fill(2); }
   _pano() {
     const gl = this.gl, [w, h] = this.Q.pano.map((n) => Math.min(n, gl.getParameter(gl.MAX_TEXTURE_SIZE))), p = this.p.pano, t = this.pano ?? gl.createTexture(), fb = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); if (!this.pano) gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.floor(Math.log2(Math.max(w, h))) + 1, this.small, w, h, this.casa.momentos.length); this.pano = t;
@@ -192,7 +218,14 @@ export class Renderer {
   // As sondas de reflexo são atualizadas aos poucos: uma face (ou um filtro de face) por quadro, a do cômodo atual primeiro.
   stepEnv(st) {
     const gl = this.gl, k = this.envStep, D = this.envDirty;
-    if (k === 0) { const near = [this.eyeZone, ...this.seen ?? [], ...D.keys()], z = near.find((q) => D[q] > 0); if (z === undefined) return; this.envZone = z; }
+    if (k === 0) {
+      // A TV renova o nível 1 a cada quadro. Primeiro atenda os cômodos que
+      // ainda não receberam a nova iluminação ou paisagem (nível 2).
+      const near = [this.eyeZone, ...this.seen ?? [], ...D.keys()];
+      const z = near.find(q => D[q] === 2) ?? near.find(q => D[q] > 0);
+      if (z === undefined) return;
+      this.envZone = z;
+    }
     const zone = this.envZone, pr = this.zones[zone].probe;
     if (k < 6) {
       const [x, y, z] = FACES[k], vp = mat4.mul(mat4.persp(Math.PI / 2, 1, 0.05, 40), mat4.view(x, y, z, pr)), zones = this.visible(zone, vp); this.sumLights(st, zones);
@@ -340,7 +373,10 @@ export class Renderer {
     for (const P of this.casa.portals) if (P.exterior && !fronts.has(P.side) && sees(P.a)) { const r = screenRect(P.box, vp); if (r) add(P.side, r); }
     for (const [side, r] of [...fronts].sort(([, p], [, q]) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))) {
       const part = fronts.size > 1, cut = clip ?? [0, 0, w, h]; if (part) { const x = Math.max(cut[0], Math.floor(r[0] * w)), y = Math.max(cut[1], Math.floor(r[1] * h)); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, Math.max(0, Math.min(cut[2], Math.ceil(r[2] * w)) - x), Math.max(0, Math.min(cut[3], Math.ceil(r[3] * h)) - y)); }
-      const k = this.p.sky; gl.useProgram(k.id); gl.uniformMatrix4fv(k.u.uInv, false, mat4.inv(skyVP)); gl.uniform3fv(k.u.uEye, eye); gl.uniform1f(k.u.uExp, this.exposure); gl.uniform1i(k.u.uRaw, raw); gl.uniform1fv(k.u.uMode, st.mode); gl.uniform1f(k.u.uSkyK, st.skyK); gl.uniform2f(k.u.uDir, side.eixo ? 0 : side.s, side.eixo ? side.s : 0); this._bind(k, 'uPano', 0, gl.TEXTURE_2D_ARRAY, this.pano); gl.drawArrays(gl.TRIANGLES, 0, 3); if (part) { if (clip) gl.scissor(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]); else gl.disable(gl.SCISSOR_TEST); }
+      const k = this.p.sky; gl.useProgram(k.id); gl.uniformMatrix4fv(k.u.uInv, false, mat4.inv(skyVP)); gl.uniform3fv(k.u.uEye, eye); gl.uniform1f(k.u.uExp, this.exposure); gl.uniform1i(k.u.uRaw, raw); gl.uniform1fv(k.u.uMode, st.mode); gl.uniform1f(k.u.uSkyK, st.skyK); gl.uniform2f(k.u.uDir, side.eixo ? 0 : side.s, side.eixo ? side.s : 0); this._bind(k, 'uPano', 0, gl.TEXTURE_2D_ARRAY, this.pano);
+      this._bind(k, 'uFotoVista', 1, gl.TEXTURE_2D, this.captura?.textura ?? null);
+      gl.uniform2f(k.u.uCalibracao, this.captura?.centro ?? 0, this.captura?.horizonte ?? 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); if (part) { if (clip) gl.scissor(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]); else gl.disable(gl.SCISSOR_TEST); }
     }
     if (!raw) {
       const g = this.p.glass; gl.useProgram(g.id); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniformMatrix4fv(g.u.uVP, false, vp); gl.uniform3fv(g.u.uEye, eye); gl.uniform1f(g.u.uExp, this.exposure); gl.uniform1i(g.u.uRaw, 0);
@@ -438,6 +474,15 @@ export class Renderer {
     }
     if (!this.natural60 && (this.lumTick = (this.lumTick ?? 0) + 1) % 4) return;
     gl.useProgram(p.id); gl.bindFramebuffer(gl.FRAMEBUFFER, this.lum.fb); gl.viewport(0, 0, 1, 1); this._bind(p, 'uT', 0, gl.TEXTURE_2D, this.bloom[2 % this.bloom.length].t); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Se o intervalo entre quadros ultrapassa 200 ms, a fila de leituras
+    // atrasadas pode manter o brilho do dia por segundos ao anoitecer.
+    if (this.quadroLento && this.envDirty.includes(2)) {
+      const f = new Float32Array(4);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, f);
+      if (Number.isFinite(f[0]) && f[0] > 0) this.avgLum = f[0] / this.exposure;
+      this.sync = null;
+      return;
+    }
     this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.lumExp = this.exposure; this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   }

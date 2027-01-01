@@ -16,7 +16,11 @@ export async function abrirNavegador(raiz, id, qualidade) {
   const porta = await new Promise((ok) => { const t = createServer().listen(0, '127.0.0.1', () => { const { port } = t.address(); t.close(() => ok(port)); }); }), perfil = mkdtempSync(join(tmpdir(), 'foto-'));
   const servidor = spawn(process.execPath, [join(raiz, 'server.mjs')], { env: { ...process.env, PORT: String(porta) }, stdio: ['ignore', 'pipe', 'ignore'] });
   const chrome = spawn(programa, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check', '--disable-extensions', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), `--user-data-dir=${perfil}`, '--window-size=1280,800', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const fechar = async () => { servidor.kill(); const fim = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await Promise.race([fim, espera(4000)]); try { rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* o sistema limpa depois */ } };
+  const fechar = async () => { servidor.kill(); const fim = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await Promise.race([fim, espera(4000)]);
+    // Um subprocesso do Chrome pode herdar o canal de diagnóstico e manter o teste aberto.
+    chrome.stderr.destroy();
+    servidor.stdout.destroy();
+    try { rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* o sistema limpa depois */ } };
   try {
     const [base, ws] = await Promise.all([achar(servidor.stdout, /http:\/\/localhost:\d+/, 'O servidor'), achar(chrome.stderr, /ws:\/\/\S+/, 'O Chrome')]);
     const aba = (await (await fetch(`http://127.0.0.1:${new URL(ws).port}/json`)).json()).find((t) => t.type === 'page'), s = new WebSocket(aba.webSocketDebuggerUrl); await new Promise((ok, erro) => { s.onopen = ok; s.onerror = erro; });

@@ -17,12 +17,18 @@ export function intensidade({ facho, campo }, graus) { if (graus >= 90) return 0
 export function lerIES(texto) {
   const linhas = texto.split(/\r?\n/), t = linhas.findIndex((l) => /^TILT=/.test(l)); if (!/^IESNA/.test(linhas[0]) || t < 0) throw new Error('Não é um arquivo IES (LM-63)'); if (linhas[t].trim() !== 'TILT=NONE') throw new Error('Só arquivos IES com TILT=NONE');
   const v = linhas.slice(t + 1).join(' ').trim().split(/[\s,]+/).map(Number), nv = v[3], nh = v[4]; if (v[5] !== 1) throw new Error('Só fotometria tipo C'); if (nh !== 1) throw new Error('Só perfis simétricos em volta do eixo');
-  const graus = v.slice(13, 13 + nv), candelas = v.slice(14 + nv, 14 + 2 * nv).map((c) => c * v[2]); if (candelas.length !== nv || ![...graus, ...candelas].every(Number.isFinite) || graus.some((g, i) => i && g <= graus[i - 1]) || graus[0] !== 0) throw new Error('Tabela IES incompleta'); return { graus, candelas };
+  // Um perfil truncado ou sem energia produziria NaN ao normalizar o fluxo no cálculo offline.
+  if (!Number.isInteger(nv) || nv < 2 || v.length !== 14 + 2 * nv || !v.every(Number.isFinite)) throw new Error('Tabela IES incompleta');
+  const graus = v.slice(13, 13 + nv), candelas = v.slice(14 + nv).map((c) => c * v[2]);
+  if (graus[0] !== 0 || graus.at(-1) > 180 || graus.some((g, i) => i && g <= graus[i - 1]) || v[13 + nv] !== 0) throw new Error('Ângulos IES inválidos');
+  if (v[2] <= 0 || candelas.some(c => !Number.isFinite(c) || c < 0)) throw new Error('Intensidade IES inválida');
+  return { graus, candelas };
 }
 // Tabela por cosseno do ângulo com o eixo, com o mesmo fluxo de uma superfície difusa: trocar o perfil redistribui a luz, não muda a força
 export function tabela({ graus, candelas }, n = 1024) {
   const em = (g) => { if (g > graus.at(-1)) return 0; let i = 1; while (i < graus.length - 1 && graus[i] < g) i++; const f = (g - graus[i - 1]) / (graus[i] - graus[i - 1]); return candelas[i - 1] + (candelas[i] - candelas[i - 1]) * f; };
   let fluxo = 0; for (let k = 0; k < 4096; k++) fluxo += em(Math.acos((k + 0.5) / 4096) / RAD) * 2 * Math.PI / 4096;
+  if (!Number.isFinite(fluxo) || fluxo <= 0) throw new Error('Perfil IES sem fluxo válido no hemisfério inferior');
   return Float64Array.from({ length: n + 1 }, (_, i) => em(Math.acos(i / n) / RAD) * Math.PI / fluxo);
 }
 export const naTabela = (t, cos) => { if (cos <= 0) return 0; const x = Math.min(1, cos) * (t.length - 1), i = Math.min(t.length - 2, x | 0); return t[i] + (t[i + 1] - t[i]) * (x - i); };
