@@ -1,4 +1,4 @@
-import { assentar, topoAssento, apoiosPerto, relaxar, encostar, fiosDaGrade, normaisDaGrade } from '../tecido.js';
+import { assentar, topoAssento, apoiosPerto, relaxar, encostar, fiosDaGrade, normaisDaGrade, separarAlmofadas } from '../tecido.js';
 // Peças do quarto: cama, criado-mudo, guarda-roupa, painel ripado, TV, rack, ar-condicionado e miudezas.
 import { T, V, noise2, fbm, smooth, lerp } from '../geometry.js';
 import { M } from '../materials.js';
@@ -146,9 +146,9 @@ const cama = peca('Cama', 'Quarto', {
     const liso = (d, k = 0.01) => (d >= k ? d : d <= -k ? 0 : (d + k) ** 2 / (4 * k));
     const colchao = ([px, py, pz]) => { const d = py - y - 0.002, q = liso(d); return [px, y + 0.002 + q, pz + 0.3 * (q - d) * (pz > 0.3 ? 1 : 0)]; }; // o que o peso achata sai um pouco para a frente
     const cabeceira = ([px, py, pz]) => [px, py, 0.125 + liso(pz - 0.125)];
-    const trav = (w, h, t, tint, seed, em, ry, rx, rz, apoios, mat = M.cotton) => {
+    const feitos = [], trav = (w, h, t, tint, seed, em, ry, rx, rz, apoios, mat = M.cotton) => {
       const poe = [T.move(em[0], y + em[1], em[2]), T.rotY(ry), T.rotX(rx), T.rotZ(rz)], tira = [T.move(-em[0], -y - em[1], -em[2]), T.rotY(-ry), T.rotX(-rx), T.rotZ(-rz)];
-      const face = pillow(b, w, h, t, mat, tint, seed, [colchao, ...apoios, ...poe], mat === M.cotton ? { desigual: 0.16, vinco: 2 } : { desigual: 0.1 });
+      const inicio = b.patches.length, face = pillow(b, w, h, t, mat, tint, seed, [colchao, ...apoios, ...poe], mat === M.cotton ? { desigual: 0.16, vinco: 2 } : { desigual: 0.1 }); feitos.push(b.patches.slice(inicio));
       return (p0) => { // encostar neste travesseiro: quem chega de trás é empurrado para a frente da face
         const l = tira.reduce((q, f) => f(q), p0), f = face(l[0], l[1]); if (!f) return p0;
         const d = l[2] - f[0] - 0.007; if (d >= 0.01 || d < -0.16) return p0;
@@ -158,6 +158,8 @@ const cama = peca('Cama', 'Quarto', {
     const atras = [trav(W, 0.48, 0.21, p.lencol, 3, [par ? -x - 0.04 : 0, 0.215, 0.27], 0.03, -0.42, 0, [cabeceira])]; if (par) atras.push(trav(W, 0.48, 0.2, p.lencol, 11, [x + 0.04, 0.215, 0.27], -0.05, -0.42, 0, [cabeceira]));
     const frente = [trav(W - 0.04, 0.45, 0.195, p.travesseiros, 23, [par ? -x - 0.01 : 0.01, 0.189, 0.47], 0.1, -0.62, 0.03, atras)]; if (par) frente.push(trav(W - 0.04, 0.45, 0.185, p.travesseiros, 37, [x + 0.02, 0.193, 0.462], -0.07, -0.6, -0.04, atras));
     if (p.almofada) trav(0.5, 0.3, 0.14, p.corAlmofada, 51, [0.03, 0.14, 0.615], 0.06, -0.66, 0.05, frente, M.uphol);
+    const para = V.sub(...[[0, 0, 1], [0, 0, 0]].map((o) => b.stack.reduceRight((q, f) => f(q), o))); // os cantos livres ainda podiam se cruzar
+    for (const [i, f] of feitos.entries()) for (const t of feitos.slice(0, i)) separarAlmofadas(f, t, para);
   },
 });
 

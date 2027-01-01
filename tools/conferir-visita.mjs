@@ -144,7 +144,8 @@ try {
         const nome = `${g.nome}, ${o.nome}`, nova = trocar(planta, o.trocas ?? {}), erros = conferir(nova); exige(!erros.length, `${nome}: ${erros.join('; ')}`); const casa = montarCasa(planta); repintar(casa, montarCasa(nova)); const pintada = Buffer.from(buildScene(casa).vertices); // com material ou medida diferente, repintar para com erro
         exige(pintada.equals(Buffer.from(buildScene(montarCasa(nova)).vertices)), `${nome}: repintar não dá o mesmo que montar de novo`); exige(pintada.equals(original) === !o.trocas, `${nome}: as cores ${o.trocas ? 'não mudam' : 'não voltam às da planta'}`);
         await clicar(`[data-acabamento=${g.id}-${o.id}]`); exige(await js(`[...document.querySelectorAll('[data-acabamento^=${g.id}-][aria-pressed=true]')].map(e=>e.dataset.acabamento).join()`) === `${g.id}-${o.id}`, `${nome}: não ficou marcada sozinha`); await espera(2500); const d = difere(base, await imagem());
-        exige(o.trocas ? d > 1.5 : d < 1, `${nome}: a imagem da sala mudou ${d.toFixed(2)} de 255`); exige(await js(`${janela3d}.__mesma===1`) && await onde() === antes, `${nome}: a troca recarregou o 3D ou moveu a câmera`); await foto(`cores-${g.id}-${o.id}`);
+        // 1,2: com a soma de quadros (TAA) o piso muda uns 1,4; voltar à cor da planta fica perto de 0,1
+        exige(o.trocas ? d > 1.2 : d < 1, `${nome}: a imagem da sala mudou ${d.toFixed(2)} de 255`); exige(await js(`${janela3d}.__mesma===1`) && await onde() === antes, `${nome}: a troca recarregou o 3D ou moveu a câmera`); await foto(`cores-${g.id}-${o.id}`);
       }
     }
     // a escolha volta depois de recarregar e chega à mensagem

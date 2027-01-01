@@ -1,6 +1,6 @@
-import { assentar, topoAssento } from '../tecido.js';
+import { assentar, topoAssento, ceder, apertar } from '../tecido.js';
 // Sala de estar: sofá, manta, mesas de centro, poltrona, rack suspenso, estante e enfeites.
-import { T, V, noise2, smooth, lerp } from '../geometry.js';
+import { T, V, noise2, smooth, lerp, hash } from '../geometry.js';
 import { M } from '../materials.js';
 import { C, subdivBox, soft, assentou, encostou } from '../parts.js';
 import { peca, medida, numero, cor, liga, opcao, material } from './campos.js';
@@ -28,13 +28,22 @@ const sofa = peca('Sofá', 'Sala', {
   },
   monta(b, p) {
     const x1 = p.largura / 2, x0 = -x1, zb = -SOFA_FOLGA, zf = zb - p.profundidade, zc = pontaChaise(p), ya = p.assento, F = p.tecido, c = p.cor, div = assentos(p), n = div.length - 1, xc = div[n - 1] + 0.01;
-    b.box([x0 + 0.02, 0.1, zf + 0.04], [x1 - 0.02, ya - 0.165, zb - 0.02], F, c, { r: 0.02, k: 2 }); if (p.chaise) b.box([xc, 0.1, zc + 0.04], [x1 - 0.2, ya - 0.165, zf + 0.06], F, c, { r: 0.02, k: 2 });
-    for (const x of [x0, x1 - 0.2]) subdivBox(b, [x, 0.1, zf], [x + 0.2, ya + 0.175, zb], 0.06, F, c, 12);
-    subdivBox(b, [x0 + 0.17, 0.12, zb - 0.18], [x1 - 0.17, p.altura, zb], 0.06, F, c, 12);
+    const base = b.patches.length; b.box([x0 + 0.02, 0.1, zf + 0.04], [x1 - 0.02, ya - 0.165, zb - 0.02], F, c, { r: 0.02, k: 2 }); if (p.chaise) b.box([xc, 0.1, zc + 0.04], [x1 - 0.2, ya - 0.165, zf + 0.06], F, c, { r: 0.02, k: 2 });
+    // bainha da base: um cordão em cada lado à vista, com a luz da face em que está
+    const bainha = (face, de, ate, n) => b.detalhe((d) => d.tube(Array.from({ length: 9 }, (_, i) => [0, 1, 2].map((e) => lerp(de[e], ate[e], i / 8))), 0.0036, 4, F, V.mul(c, 0.94), { dens: 25, fora: Array(9).fill(n) }), b.patches[base + face]);
+    bainha(4, [x0 + 0.2, 0.125, zf + 0.04], [p.chaise ? xc : x1 - 0.2, 0.125, zf + 0.04], [0, 0, -1]);
+    if (p.chaise) { bainha(10, [xc + 0.02, 0.125, zc + 0.04], [x1 - 0.22, 0.125, zc + 0.04], [0, 0, -1]); bainha(6, [xc, 0.125, zc + 0.06], [xc, 0.125, zf + 0.04], [-1, 0, 0]); }
+    // braços: o meio na medida e as bordas recuadas, topo cedido onde o antebraço apoia e um cordão em volta do painel da frente
+    for (const [k, x] of [x0, x1 - 0.2].entries()) { const fora = k ? 1 : -1, uso = lerp(-0.45, 0.05, hash(b.seed * 31 + k)); soft(b, [x, 0.1, zf], [x + 0.2, ya + 0.175, zb], 0.06, F, c, [0, 0, 0], 12, { reto: true, costuras: [[2, -1]], jeito: ([x, y, z], [u, v, w]) => {
+      const t = Math.max(0, v), g = (1 - v * v) * (1 - w * w); return [x - fora * 0.012 * (1 - g) * Math.max(0, u * fora), y - 0.011 * t * Math.exp(-((w - uso) ** 2) * 4) * (1 - 0.4 * u * u) + 0.004 * t * noise2(z * 5, k * 3 + b.seed, 6), z + 0.01 * Math.max(0, -w) * (1 - (1 - u * u) * (1 - v * v))]; } }); }
+    soft(b, [x0 + 0.17, 0.12, zb - 0.18], [x1 - 0.17, p.altura, zb], 0.06, F, c, [0, 0, 0], 12, { reto: true, jeito: ([x, y, z], [u, v, w]) => [x, y - 0.005 * Math.max(0, v) * (1 - u * u), z - 0.012 * Math.max(0, w) * (1 - (1 - u * u) * (1 - v * v))] });
     const inicio = b.patches.length;
     for (let i = 0; i < n; i++) { const longa = p.chaise && i === n - 1; soft(b, [div[i] + (i ? 0.002 : 0), ya - 0.17, longa ? zc : zf - 0.02], [div[i + 1] - (i < n - 1 ? 0.002 : 0), ya, zb - 0.13], 0.05, F, c, [0, longa ? 0.026 : 0.028, 0.012], 14, { jeito: assentou(b.seed + i, longa ? 0.006 : 0.015), vivo: [1, 1] }); }
     for (const face of b.patches.slice(inicio)) face.assento = true;
+    const estofado = (de, passo, face) => { for (let i = 0; i < n; i++) { const partes = b.patches.slice(de + i * passo, de + (i + 1) * passo), id = `${b.part}/${de}/${i}`; for (const q of partes) q.cede = id; partes[face].refina = 2; } }; // cada almofada cede sozinha e só ganha pontos se algo pesar nela
+    estofado(inicio, 7, 3); const encosto = b.patches.length;
     for (let i = 0; i < n; i++) b.with([T.move(0, ya - 0.005, zb - 0.36), T.rotX(0.2)], () => soft(b, [div[i] + (i ? 0 : 0.005), -0.01, -0.035], [div[i + 1] - (i < n - 1 ? 0.01 : 0.005), p.altura - ya + 0.095, 0.17], 0.09, F, c, [0.012, 0.038, 0.075], 18, { jeito: encostou(b.seed + 40 + i, -1), vivo: [2, -1] }));
+    estofado(encosto, 7, 4);
     const pes = [[x0 + 0.08, zf + 0.1], [x0 + 0.08, zb - 0.08], [x1 - 0.08, zf + 0.1], [x1 - 0.08, zb - 0.08]]; if (p.chaise) pes.push([xc + 0.08, zc + 0.12], [x1 - 0.28, zc + 0.12]); if (p.largura > 2.6) pes.push([0, zf + 0.1], [0, zb - 0.08]);
     for (const [x, z] of pes) b.with(T.move(x, 0.012, z), () => b.lathe([[0.014, 0], [0.02, 0.092]], 12, M.wood, p.pes));
   },
@@ -49,6 +58,9 @@ const manta = peca('Manta', 'Sala', {
     // pregas soltas: cada uma nasce em um ponto, serpenteia e morre. Só somam altura, então o tecido nunca entra no assento
     const pregas = [[0.1, 0.03, 0.9, 0.1], [0.27, 0.019, 0.55, 0.45], [0.43, 0.04, 1.1, 0.25], [0.63, 0.022, 0.6, 0], [0.76, 0.034, 0.8, 0.5], [0.93, 0.024, 0.7, 0.3]];
     const prega = (u, s) => pregas.reduce((t, [c, l, k, n], i) => t + k * smooth(n * top, n * top + 0.35, s) * (0.75 + 0.5 * noise2(s * 2.4, i * 3.7, 9)) * Math.exp(-(((u - c - 0.045 * noise2(s * 2.1, i * 2.3, 4)) * p.largura / l) ** 2)), 0);
+    const antes = topoAssento(b), marca = []; // o assento cede 3 mm sob a manta dobrada
+    for (let i = 0; i <= 12; i++) for (let j = 0; j <= 14; j++) { const x = lerp(0.04 - h, h - 0.04, i / 12), z = lerp(-0.05, 0.09 - top, j / 14), y = antes(x, z); if (y !== null) marca.push([b.stack.reduceRight((q, f) => f(q), [x, y, z]), [0, -0.003, 0]]); }
+    ceder(b.patches.filter((q) => q.assento), marca, 0.03, 0.03);
     const apoio = topoAssento(b);
     const at = assentar(60, 46, (u, v) => {
       const s = v * L * (1 - 0.05 * u * smooth(0.5, 1, v)), g = prega(u, s), x = lerp(-h, h, u) * (1 - 0.05 * smooth(top, L, s)) + 0.02 * noise2(v * 3, 0.4, 5) + 0.04 * v + 0.012 * noise2(u * 2, s * 5, 6);
@@ -101,8 +113,13 @@ const poltrona = peca('Poltrona', 'Sala', {
       b.box([s * x - 0.03, 0.55 + y, t], [s * x + 0.03, 0.575 + y, f], M.wood, W, { r: 0.01, k: 3, grain: 2 }); b.box([s * x - 0.012, 0.25 + y, t + 0.05], [s * x + 0.012, 0.29 + y, f - 0.05], M.wood, W, { r: 0.004, grain: 2 });
     }
     for (const z of [t + 0.07, f - 0.08]) b.box([-x, 0.25 + y, z - 0.015], [x, 0.29 + y, z + 0.015], M.wood, W, { r: 0.004 });
-    b.with([T.move(0, 0.29 + y, 0), T.rotX(-0.07)], () => soft(b, [0.03 - x, 0, t + 0.08], [x - 0.03, 0.14, f - 0.03], 0.065, p.tecido, c, [0.006, 0.03, 0.014], 16, { jeito: assentou(b.seed, 0.026, 0.006), vivo: [1, 1] }));
-    b.with([T.move(0, 0.4 + y, t + 0.09), T.rotX(-0.28)], () => soft(b, [0.034 - x, 0, -0.08], [x - 0.034, 0.52, 0.06], 0.064, p.tecido, c, [0.003, 0.016, 0.05], 18, { jeito: encostou(b.seed + 1, 1, 0.012), vivo: [2, 1] }));
+    // o assento se apoia nas duas travessas: a espuma sobe sobre elas em vez de atravessar
+    const travessas = ([px, py, pz]) => { const falta = 0.2915 + y - py; if (falta <= 0) return [px, py, pz]; const k = Math.max(...[t + 0.07, f - 0.08].map((z) => 1 - smooth(0.018, 0.06, Math.abs(pz - z)))); return [px, py + falta * k, pz]; };
+    const inicio = b.patches.length;
+    b.with([travessas, T.move(0, 0.29 + y, 0), T.rotX(-0.07)], () => soft(b, [0.03 - x, 0, t + 0.08], [x - 0.03, 0.14, f - 0.03], 0.065, p.tecido, c, [0.006, 0.03, 0.014], 16, { jeito: assentou(b.seed, 0.026, 0.006), vivo: [1, 1], costuras: [[1, -1]] }));
+    const encosto = b.patches.length;
+    b.with([T.move(0, 0.4 + y, t + 0.09), T.rotX(-0.28)], () => soft(b, [0.034 - x, 0, -0.08], [x - 0.034, 0.52, 0.06], 0.064, p.tecido, c, [0.003, 0.016, 0.05], 18, { jeito: encostou(b.seed + 1, 1, 0.012), vivo: [2, 1], costuras: [[2, -1]] }));
+    apertar(b.patches.slice(inicio, encosto), b.patches.slice(encosto)); // o encosto pesa no assento
   },
 });
 
