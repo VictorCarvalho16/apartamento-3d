@@ -453,23 +453,30 @@ export class Renderer {
     if (this.contato60) this._profundidade(st,vp,cam,zones);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.hdr.ms); this._pass(st, vp, cam.p, this.hdr.w, this.hdr.h, { zones }); this._resolve(this.hdr); const quadro = this.Q.taa ? this._temporal(st, cam, vp, limpa) : this.hdr;
     // bloom
-    gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.empty); const { down, up, lum, post } = this.p; let src = quadro;
-    gl.useProgram(down.id); for (const [i, b] of this.bloom.entries()) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, b.w, b.h); this._bind(down, 'uT', 0, gl.TEXTURE_2D, src.t); gl.uniform2f(down.u.uPx, 1 / src.w, 1 / src.h); gl.uniform1i(down.u.uFirst, i === 0 ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); src = b; }
-    this._lum(lum); gl.useProgram(up.id); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.6);
+    gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(this.empty); const { down, up, lum, post } = this.p;
+    const reduz = (src, n) => { gl.useProgram(down.id); for (const [i, b] of this.bloom.slice(0, n).entries()) { gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]); gl.viewport(0, 0, b.w, b.h); this._bind(down, 'uT', 0, gl.TEXTURE_2D, src.t); gl.uniform2f(down.u.uPx, 1 / src.w, 1 / src.h); gl.uniform1i(down.u.uFirst, i === 0 ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); src = b; } };
+    // a exposição mede o quadro puro: medir a soma, que já depende da exposição, faz as duas se realimentarem
+    if (this.Q.taa && this._medeLuz()) { reduz(this.hdr, 3); this._lum(lum); }
+    reduz(quadro); if (!this.Q.taa && this._medeLuz()) this._lum(lum);
+    gl.useProgram(up.id); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.6);
     for (let i = this.bloom.length - 1; i > 0; i--) { const s = this.bloom[i], d = this.bloom[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); this._bind(up, 'uT', 0, gl.TEXTURE_2D, s.t); gl.uniform2f(up.u.uPx, 0.5 / s.w, 0.5 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.W, this.H); gl.useProgram(post.id); this._bind(post, 'uT', 0, gl.TEXTURE_2D, quadro.t); gl.uniform1f(post.u.uNitidez, this.Q.taa ? this.nitidez ?? NITIDEZ : 0); gl.uniform2f(post.u.uPx, 1 / quadro.w, 1 / quadro.h); this._bind(post, 'uBl', 1, gl.TEXTURE_2D, this.bloom[0].t); this._bind(post, 'uLoc', 2, gl.TEXTURE_2D, this.bloom[Math.min(this.Q.bloom > 2 ? 1 : 2, this.bloom.length - 1)].t); gl.uniform1i(post.u.uTratamento, S.TRATAMENTOS.indexOf(S.TRATAMENTOS.includes(this.tratamento) ? this.tratamento : S.TRATAMENTO_PADRAO)); gl.uniform1f(post.u.uSeed, (st.time * 60 % 61) | 0); gl.uniform1f(post.u.uAsp, this.W / this.H); gl.uniform3fv(post.u.uWB, this.wb ?? this.alvoBranco() ?? [1, 1, 1]); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const r = this.queries.shift(), ns = gl.getQueryParameter(r, gl.QUERY_RESULT); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT) && ns > 0) this.gpuMs += (ns / 1e6 - this.gpuMs) * 0.1; gl.deleteQuery(r); }
   }
 
-  _lum(p) { // luminância média lida sem travar a GPU: um buffer novo por leitura, a cada poucos quadros
+  _medeLuz() { // luminância média lida sem travar a GPU: recolhe a leitura pronta e diz se é a vez de outra, a cada poucos quadros
     const gl = this.gl;
     if (this.pbo) {
-      if (gl.clientWaitSync(this.sync, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      if (gl.clientWaitSync(this.sync, 0, 0) === gl.TIMEOUT_EXPIRED) return false;
       const f = new Float32Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       gl.deleteSync(this.sync); gl.deleteBuffer(this.pbo); this.pbo = null; if (isFinite(f[0]) && f[0] > 0) this.avgLum = f[0] / this.lumExp;
     }
-    if (!this.natural60 && (this.lumTick = (this.lumTick ?? 0) + 1) % 4) return;
+    return this.natural60 || !((this.lumTick = (this.lumTick ?? 0) + 1) % 4);
+  }
+
+  _lum(p) { // um buffer novo por leitura
+    const gl = this.gl;
     gl.useProgram(p.id); gl.bindFramebuffer(gl.FRAMEBUFFER, this.lum.fb); gl.viewport(0, 0, 1, 1); this._bind(p, 'uT', 0, gl.TEXTURE_2D, this.bloom[2 % this.bloom.length].t); gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.pbo = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.lumExp = this.exposure; this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
