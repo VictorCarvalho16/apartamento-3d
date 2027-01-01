@@ -1,3 +1,5 @@
+import { criarMapa } from './mapa.js';
+import { ferramentas } from './ferramentas.js';
 import { criarGaleria } from './galeria.js';
 // Aba do apartamento: o 3D ocupa tudo e a visita põe por cima só os cômodos, o resumo, a dica e o convite para o bairro.
 const DICA = 'visita-dica', novo = (tag, classe, texto) => { const e = document.createElement(tag); if (classe) e.className = classe; if (texto !== undefined) e.textContent = texto; return e; };
@@ -9,7 +11,7 @@ export function montar(el, ctx) {
   const barra = novo('div', 'ap-comodos'); barra.setAttribute('role', 'group'); barra.setAttribute('aria-label', 'Cômodos');
   for (const c of imovel.comodos) { const b = novo('button', '', c.nome); b.type = 'button'; b.dataset.comodo = c.id; b.setAttribute('aria-label', `Ir para ${c.nome}`); b.onclick = (e) => { dispensar(); visitar(c, e.detail > 0); }; botoes.set(c.id, b); barra.append(b); }
 
-  const resumo = novo('details', 'ap-resumo'), lista = novo('dl'), titulo = novo('summary', '', 'Resumo do imóvel'); resumo.append(titulo, lista);
+  const resumo = novo('details', 'ap-resumo'), lista = novo('dl'), titulo = novo('summary'); const rotuloResumo = novo('span', '', 'Resumo'); rotuloResumo.append(novo('span', 'ap-complemento', ' do imóvel')); titulo.append(rotuloResumo); titulo.setAttribute('aria-label', 'Resumo do imóvel'); resumo.append(titulo, lista);
   // aberto por conta própria só onde sobra espaço; depois que a pessoa mexe, vale o que ela escolheu
   const largo = matchMedia('(min-width:1000px) and (min-height:560px)'); let escolheu = false; const ajustar = () => { if (!escolheu) resumo.open = largo.matches; }; titulo.addEventListener('click', () => { escolheu = true; }); largo.addEventListener('change', ajustar); ajustar();
   resumo.addEventListener('keydown', (e) => { if (e.key === 'Escape' && resumo.open && !largo.matches) { escolheu = true; resumo.open = false; titulo.focus(); } });
@@ -43,17 +45,19 @@ export function montar(el, ctx) {
   fotos.onclick = () => galeria.abrir(tour, aqui?.id);
   const topo = novo('div', 'ap-topo'), avisos = novo('div', 'ap-recados'); avisos.append(convite, dica); topo.append(barra, fotos, cores, resumo, avisos); el.append(palco, topo);
 
+  const controles = ferramentas(palco, avisos, imovel.pontos ?? [], id => opcaoDe(grupos.find(g => g.id === id)).nome);
+  const mapa = criarMapa(topo, imovel.comodos, (c, foco) => { dispensar(); visitar(c, foco); }, controles.sair);
   // o 3D põe o zoom e o analógico abaixo do que a visita cobre em cada lado; o resumo aberto em tela estreita já desvia do zoom
   function medir() {
     const c = palco.getBoundingClientRect(); if (!c.width) return; let esquerda = 0, direita = 0;
-    for (const e of [barra, titulo, lista, tituloCores, painel, convite, dica]) { const r = e.getBoundingClientRect(); if (!r.height || !e.checkVisibility({ visibilityProperty: true })) continue; if (r.left < c.left + 150) esquerda = Math.max(esquerda, r.bottom - c.top); if (r.right > c.right - 64) direita = Math.max(direita, r.bottom - c.top); }
+    for (const e of [barra, titulo, lista, tituloCores, painel, convite, dica, fotos, controles.barra, mapa.mini]) { const r = e.getBoundingClientRect(); if (!r.height || !e.checkVisibility({ visibilityProperty: true })) continue; if (r.left < c.left + 150) esquerda = Math.max(esquerda, r.bottom - c.top); if (r.right > c.right - 64) direita = Math.max(direita, r.bottom - c.top); }
     tour?.reservar(esquerda, direita);
   }
   // cômodos que não couberam: a borda esmaece do lado em que há mais, e o selecionado continua inteiro à vista
   const beiras = () => { barra.classList.toggle('antes', barra.scrollLeft > 2); barra.classList.toggle('depois', barra.scrollLeft + barra.clientWidth < barra.scrollWidth - 2); };
   const centrar = () => { const b = aqui && botoes.get(aqui.id); if (b) barra.scrollTo({ left: b.offsetLeft - (barra.clientWidth - b.offsetWidth) / 2 }); beiras(); };
   barra.addEventListener('scroll', beiras, { passive: true }); resumo.addEventListener('toggle', medir);
-  const olho = new ResizeObserver((l) => { if (l.some((x) => x.target === barra)) centrar(); medir(); }); for (const e of [palco, barra, titulo, lista, tituloCores, painel, convite, dica]) olho.observe(e);
+  const olho = new ResizeObserver((l) => { if (l.some((x) => x.target === barra)) centrar(); medir(); }); for (const e of [palco, barra, titulo, lista, tituloCores, painel, convite, dica, fotos, controles.barra, mapa.mini]) olho.observe(e);
 
   // as teclas de andar só chegam ao 3D com o foco nele; quem usa os botões pelo teclado continua neles
   const focar = () => tour?.focar();
@@ -91,7 +95,12 @@ export function montar(el, ctx) {
   recados();
   return {
     abrir(alvo) {
-      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas() }); tour.vista(altura()); recados(); tour.pausar(false); medir();
+      const pedido = imovel.comodos.find((c) => c.id === alvo), primeira = !tour; tour ??= ctx.criarTour(palco, imovel.planta, { altura: altura(), cores: trocas(), passeio: true });
+      mapa.mostrar(true);
+      if (primeira) tour.pronto.then(ok => {
+        if (ok) { controles.ligar(tour.casa); mapa.ligar(tour.casa); }
+      });
+      tour.vista(altura()); recados(); tour.pausar(false); medir();
       clearInterval(relogio); relogio = setInterval(() => { if (!viajando) acompanhar(); }, 400);
       if (pedido) dispensar();
       if (pedido || primeira || pendente) {
@@ -113,6 +122,6 @@ export function montar(el, ctx) {
       }
       else if (document.activeElement?.matches('[data-aba]:not(:focus-visible)')) focar(); // voltou pela aba com o mouse: W A S D já valem
     },
-    fechar() { galeria.fechar(); clearInterval(relogio); relogio = 0; tour?.pausar(true); },
+    fechar() { mapa.mostrar(false); controles.sair(); galeria.fechar(); clearInterval(relogio); relogio = 0; tour?.pausar(true); },
   };
 }
