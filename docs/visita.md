@@ -126,3 +126,15 @@ A aba do apartamento ativa `passeio` em `criarTour`. A câmera fica a 1,60 m. Na
 `visita/mapa.js` desenha as zonas e caixas de colisão do imóvel com o norte para cima. A seta indica a posição e a direção do olhar. Os números identificam os ambientes e correspondem à lista de destinos. Escolher um número ou nome usa o mesmo enquadramento dos atalhos de cômodo. A câmera troca de lugar com a cena coberta. Com redução de movimento, a troca é imediata e a câmera não oscila a cada passo.
 
 Para revisar o percurso, comece na entrada da planta, abra o mapa, escolha o banheiro e volte à sala. Repita em retrato e paisagem, com teclado e por toque. Interrompa o arraste abrindo o mapa, girando o aparelho e saindo da aba. Depois de cada interrupção, confira se a câmera parou. A V2 confere conectividade em grade de 5 cm, chão livre e enquadramentos.
+
+### Galeria e links de vista
+
+O botão Galeria usa as vistas de `plantas/fotografias/vistas.json`. O tour renderiza primeiro a foto escolhida, depois as demais. A proporção fica em 16:9 para conservar a composição entre telas. Em retrato, amplie e arraste para ver as laterais. Voltar ao 3D, ou Esc, restaura a câmera anterior, mesmo que a geração ainda esteja em andamento. Cada foto espera a exposição e o branco pararem de mudar, senão sairia com o brilho do cômodo anterior: são de 1 a 3 segundos por vista. O tempo em segundo plano não conta no limite de espera, e uma foto que falha não impede as outras.
+
+O link contém `imovel`, `vista`, `andar` (número ou `padrao`), `hora` (nome do momento da planta) e, para cada escolha, `opcao.<grupo>`. Opções ausentes usam o acabamento original. A visita ignora o conjunto inteiro se algum identificador obrigatório faltar, estiver repetido ou não existir mais. Links antigos sem vista mantêm a navegação por aba. O link vale uma vez: depois de mostrar a vista, ou quando a pessoa muda o andar ou uma cor, `vista`, `andar`, `hora` e `opcao.*` saem do endereço. O andar e as cores do link não são guardados; só o que a própria pessoa escolher. Na mensagem já editada, a vista entra como um parágrafo próprio e troca a anterior, sem mexer no resto. O texto editável, os interesses no prédio e a rotina no bairro ficam fora do link.
+
+- [Quarto no sétimo andar, ao entardecer, com piso nogueira](../visita/?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=nogueira#apartamento)
+- [Opção removida](../visita/?imovel=apartamento&vista=quarto&andar=7&hora=Entardecer&opcao.piso=removida#apartamento)
+- [Link incompleto](../visita/?imovel=apartamento&vista=quarto)
+
+Para verificar, execute `node tools/testar-links.mjs`, `node tools/conferir-galeria.mjs` e `node tools/conferir-visita.mjs` na raiz. A prova da galeria usa Chrome em qualidade Baixa, simula a cópia, limpa o armazenamento do perfil temporário e grava capturas em `evidencias-71/`. Nenhuma mensagem é enviada.
