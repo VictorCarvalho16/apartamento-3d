@@ -978,6 +978,26 @@ Apoio: em cima de um móvel; posição: centro; tamanho padrão: 0.13 × 0.12 ×
 
 ## Academia
 
+### Espaldar de madeira (`espaldar`)
+
+Apoio: chão; posição: meio da borda de trás; tamanho padrão: 0.90 × 0.14 × 2.35 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 0.9 | 0.7 a 1.2 m |
+| `altura` | Altura | 2.35 | 1.8 a 2.6 m |
+| `madeira` | Madeira | lightOak | cor |
+
+### Relógio de parede (`relogio-parede`)
+
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.34 × 0.03 × 0.34 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `raio` | Raio | 0.17 | 0.1 a 0.3 m |
+| `aro` | Aro | [0.02,0.02,0.022] | cor |
+| `fundo` | Mostrador | white | cor |
+
 ### Esteira (`esteira`)
 
 Apoio: chão; posição: centro; tamanho padrão: 0.84 × 1.86 × 1.39 m.
@@ -1047,6 +1067,27 @@ Apoio: chão; posição: centro; tamanho padrão: 0.64 × 0.64 × 0.63 m.
 | `cor` | Cor | petroleo | cor |
 
 ## Garagem
+
+### Tubulação aparente (`tubulacao`)
+
+Apoio: teto; posição: centro; tamanho padrão: 0.07 × 6.00 × 0.23 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `comprimento` | Comprimento | 6 | 0.5 a 20 m |
+| `raio` | Raio do tubo | 0.03 | 0.01 a 0.1 m |
+| `descida` | Distância do teto | 0.14 | 0.04 a 0.6 m |
+| `cor` | Pintura | [0.42,0.03,0.02] | cor |
+| `aspersores` | Aspersores de incêndio | true | true ou false |
+
+### Placa de saída (`placa-saida`)
+
+Apoio: parede; posição: meio da borda de trás; tamanho padrão: 0.36 × 0.01 × 0.17 m.
+
+| Ajuste | O que é | Padrão | Aceita |
+| --- | --- | --- | --- |
+| `largura` | Largura | 0.36 | 0.2 a 0.6 m |
+| `cor` | Fundo | [0.01,0.2,0.07] | cor |
 
 ### Carro (`carro`)
 
@@ -1160,4 +1201,4 @@ Nomes aceitos em qualquer ajuste de cor. Também vale `[r, g, b]` de 0 a 1, em e
 
 ## Materiais
 
-`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`, `toalhaBarra`, `inoxSemipolido`, `modelo`, `escovado`
+`wall`, `ceil`, `floor`, `wood`, `paint`, `matte`, `cotton`, `duvet`, `curtain`, `knit`, `rug`, `uphol`, `metal`, `plastic`, `gloss`, `leaf`, `soil`, `art1`, `art2`, `screen`, `tv`, `mirror`, `shade`, `bulb`, `panel`, `spot`, `stone`, `concrete`, `tileFloor`, `tileDeck`, `tileWall`, `subway`, `louca`, `shell`, `inox`, `towel`, `art3`, `art4`, `black`, `borracha`, `pintura`, `cromo`, `couro`, `toalhaBarra`, `inoxSemipolido`, `modelo`, `escovado`, `pisoBorracha`, `pisoGaragem`, `vidroCurvo`

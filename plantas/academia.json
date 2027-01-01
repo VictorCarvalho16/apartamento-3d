@@ -25,7 +25,7 @@
       "z": [0, 6],
       "altura": 2.9,
       "moldura": false,
-      "piso": {"mat": "concrete", "cor": [0.17, 0.173, 0.178]},
+      "piso": {"mat": "pisoBorracha", "cor": [0.17, 0.173, 0.178]},
       "paredes": [{"lado": "norte"}, {"lado": "sul"}, {"lado": "oeste"}, {"lado": "leste", "cor": "sage"}],
       "interruptores": [{"lado": "oeste", "em": 2.3, "circuito": "geral"}],
       "itens": [
@@ -56,7 +56,9 @@
         {"id": "banco-entrada", "tipo": "banco-entrada", "em": [1.3, 0], "ajustes": {"largura": 1.3, "cor": "tijolo"}},
         {"id": "ganchos", "tipo": "cabideiro", "em": [1.3, 1.6, 0], "ajustes": {"largura": 1.3, "metal": "black"}},
         {"id": "bolsa", "tipo": "bolsa", "em": [0.95, 1.55, 0.06]},
-        {"id": "toalhas", "tipo": "cesto-toalhas", "em": [2.25, 0.28]}
+        {"id": "toalhas", "tipo": "cesto-toalhas", "em": [2.25, 0.28]},
+        {"id": "espaldar", "tipo": "espaldar", "em": [10, 0.75], "giro": 270},
+        {"id": "relogio", "tipo": "relogio-parede", "em": [8.7, 2.1, 0]}
       ]
     }
   ]

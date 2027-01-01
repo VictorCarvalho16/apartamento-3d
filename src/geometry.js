@@ -300,11 +300,12 @@ export class Builder {
     for (const p of desenho) { p.n = p.P.length / 3; nv += p.n; ni += p.tri ? p.tri.length : p.nu * p.nv * 6; }
     const STRIDE = 40, buf = new ArrayBuffer(nv * STRIDE), f = new Float32Array(buf), b = new Uint8Array(buf), idx = new Uint32Array(ni);
     let v0 = 0, k = 0, hashv = 2166136261;
-    // passes[zona] = [faces simples, tecidos e folhas], cada um [início, quantidade]
-    const passes = Array.from({ length: zones }, (_, z) => [0, 1].map((two) => {
+    // passes[zona] = [faces simples, tecidos e folhas, vidro curvo], cada um [início, quantidade]
+    const grupo = (m) => (m.vidro ? 2 : m.two ? 1 : 0);
+    const passes = Array.from({ length: zones }, (_, z) => [0, 1, 2].map((two) => {
       const start = k;
       for (const p of desenho) {
-        if (p.zone !== z || !!matList[p.mat].two !== !!two) continue;
+        if (p.zone !== z || grupo(matList[p.mat]) !== two) continue;
         p.v0 = v0; p.i0 = k;
         const w = p.nu + 1; let base = 1e9; for (let q = 1; q < p.P.length; q += 3) base = Math.min(base, p.P[q]);
         for (let q = 0; q < p.n; q++) {

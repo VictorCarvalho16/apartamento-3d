@@ -9,6 +9,7 @@ export const ceus = {};
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
 // Abaixo de 1024 vêm as versões menores, <nome>-<cor|rel>-<lado>.webp (tools/reduzir-texturas.mjs): menos download para o mesmo desenho na tela.
 const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' };
+const EXTRAS = { [LAYER.BORRACHA]: 'borracha-piso', [LAYER.GARAGEM]: 'concreto-garagem' }, pedidosExtras = new Map();
 const fotos = new Map(), pedidos = new Map(); let pedidoCeu = null; // fotos: camada -> [cor, rel] do maior lado que chegou; pedidos: lado -> promessa
 const baixar = async (n, pasta = 'texturas') => { const r = await fetch(`assets/${pasta}/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 const baixarPar = async (camada, n, lado) => {
@@ -19,11 +20,13 @@ const baixarPar = async (camada, n, lado) => {
 };
 // lado: o das texturas do nível (quality.js). Um conjunto maior já pedido serve, porque o motor reduz; subir de nível baixa o que falta
 export const carregarFotos = (lado) => {
-  pedidoCeu ??= Promise.all(['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } }));
+  pedidoCeu ??= Promise.all([(async () => { try { ceus.copas = await baixar(lado < 1024 ? 'copas-512' : 'copas'); } catch (e) { console.warn(`Sem as copas: ${e.message}`); } })(), ...['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } })]);
   let serve = [...pedidos.keys()].find((l) => l >= lado);
   if (!serve) pedidos.set(serve = lado, Promise.all(Object.entries(FOTOS).map(([camada, n]) => baixarPar(Number(camada), n, lado))));
   return Promise.all([pedidos.get(serve), pedidoCeu]);
 };
+// fotos que só alguns imóveis usam; camadas: extrasDe(planta)
+export const carregarExtras = (camadas, lado) => Promise.all(camadas.map((l) => { const id = `${l}-${lado}`; if (!pedidosExtras.has(id)) pedidosExtras.set(id, baixarPar(l, EXTRAS[l], lado)); return pedidosExtras.get(id); }));
 // Texturas dos modelos importados que a planta usa (ver modelos.js), cada uma no tamanho do nível. Se uma falhar, a peça fica lisa, na cor média dela
 const modelos = new Map();
 export const carregarTexturasDosModelos = (camadas, lado) => Promise.all(camadas.map(async ({ chave }) => {
@@ -156,15 +159,19 @@ function screen(ctx, S) { // editor de código, 0.604 x 0.349
   ctx.restore();
 }
 
-export function makeTextures(gl, size = 1024, aniso = 4) {
-  const levels = Math.log2(size) + 1, mk = (fmt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, fmt, size, size, NUM_LAYERS); return t; };
+export function makeTextures(gl, size = 1024, aniso = 4, extras = []) {
+  const total = Math.max(NUM_LAYERS, ...extras.map((l) => l + 1));
+  const levels = Math.log2(size) + 1, mk = (fmt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, fmt, size, size, total); return t; };
   const alb = mk(gl.SRGB8_ALPHA8), nrm = mk(gl.RGBA8), fb = gl.createFramebuffer(), p = program(gl, FULL_VS, FS);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uSize, size);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   for (let l = 0; l < NUM_LAYERS; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.uniform1i(p.u.uL, l); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  // sem a foto, a camada extra fica lisa
+  for (const l of extras) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.clearBufferfv(gl.COLOR, 0, [0.5, 0.5, 0.5, 0.5]); gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 0.5, 1]); }
   if (fotos.size) {
     const f = program(gl, FULL_VS, FOTO_FS), t = [gl.createTexture(), gl.createTexture()]; gl.useProgram(f.id); gl.uniform1i(f.u.uC, 0); gl.uniform1i(f.u.uR, 1);
     for (const [l, im] of fotos) {
+      if (l >= NUM_LAYERS && !extras.includes(l)) continue; // de outro imóvel aberto antes
       gl.uniform1f(f.u.uLod, Math.max(0, Math.log2(im[0].width / size))); gl.uniform1i(f.u.uFaixas, l === LAYER.GRAIN ? 1 : 0);
       for (const i of [0, 1]) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t[i]); gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im[i]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.drawArrays(gl.TRIANGLES, 0, 3);

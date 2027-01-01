@@ -3851,6 +3851,72 @@
     }
    }
   },
+  "espaldar": {
+   "nome": "Espaldar de madeira",
+   "grupo": "Academia",
+   "apoio": "chao",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.9,
+    0.14,
+    2.35
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.9,
+     "min": 0.7,
+     "max": 1.2
+    },
+    "altura": {
+     "nome": "Altura",
+     "tipo": "medida",
+     "padrao": 2.35,
+     "min": 1.8,
+     "max": 2.6
+    },
+    "madeira": {
+     "nome": "Madeira",
+     "tipo": "cor",
+     "padrao": "lightOak"
+    }
+   }
+  },
+  "relogio-parede": {
+   "nome": "Relógio de parede",
+   "grupo": "Academia",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.34,
+    0.03,
+    0.34
+   ],
+   "ajustes": {
+    "raio": {
+     "nome": "Raio",
+     "tipo": "medida",
+     "padrao": 0.17,
+     "min": 0.1,
+     "max": 0.3
+    },
+    "aro": {
+     "nome": "Aro",
+     "tipo": "cor",
+     "padrao": [
+      0.02,
+      0.02,
+      0.022
+     ]
+    },
+    "fundo": {
+     "nome": "Mostrador",
+     "tipo": "cor",
+     "padrao": "white"
+    }
+   }
+  },
   "esteira": {
    "nome": "Esteira",
    "grupo": "Academia",
@@ -4114,6 +4180,83 @@
      "nome": "Cor",
      "tipo": "cor",
      "padrao": "petroleo"
+    }
+   }
+  },
+  "tubulacao": {
+   "nome": "Tubulação aparente",
+   "grupo": "Garagem",
+   "apoio": "teto",
+   "posicao": "centro",
+   "tamanho": [
+    0.07,
+    6,
+    0.23
+   ],
+   "ajustes": {
+    "comprimento": {
+     "nome": "Comprimento",
+     "tipo": "medida",
+     "padrao": 6,
+     "min": 0.5,
+     "max": 20
+    },
+    "raio": {
+     "nome": "Raio do tubo",
+     "tipo": "medida",
+     "padrao": 0.03,
+     "min": 0.01,
+     "max": 0.1
+    },
+    "descida": {
+     "nome": "Distância do teto",
+     "tipo": "medida",
+     "padrao": 0.14,
+     "min": 0.04,
+     "max": 0.6
+    },
+    "cor": {
+     "nome": "Pintura",
+     "tipo": "cor",
+     "padrao": [
+      0.42,
+      0.03,
+      0.02
+     ]
+    },
+    "aspersores": {
+     "nome": "Aspersores de incêndio",
+     "tipo": "liga",
+     "padrao": true
+    }
+   }
+  },
+  "placa-saida": {
+   "nome": "Placa de saída",
+   "grupo": "Garagem",
+   "apoio": "parede",
+   "posicao": "meio da borda de trás",
+   "tamanho": [
+    0.36,
+    0.01,
+    0.17
+   ],
+   "ajustes": {
+    "largura": {
+     "nome": "Largura",
+     "tipo": "medida",
+     "padrao": 0.36,
+     "min": 0.2,
+     "max": 0.6
+    },
+    "cor": {
+     "nome": "Fundo",
+     "tipo": "cor",
+     "padrao": [
+      0.01,
+      0.2,
+      0.07
+     ]
     }
    }
   },
@@ -4711,6 +4854,9 @@
   "toalhaBarra",
   "inoxSemipolido",
   "modelo",
-  "escovado"
+  "escovado",
+  "pisoBorracha",
+  "pisoGaragem",
+  "vidroCurvo"
  ]
 }

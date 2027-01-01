@@ -1,6 +1,6 @@
 // Camadas do array de texturas (geradas em textures.js)
-export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14, FELPA: 15, PERCAL: 16, LINHO: 17, TERRA: 18, COURO: 19, ESCOVADO: 20 };
-export const NUM_LAYERS = 21;
+export const LAYER = { PLAIN: 0, PLASTER: 1, GRAIN: 2, COTTON: 3, KNIT: 4, RUG: 5, UPHOL: 6, LEAF: 7, ART1: 8, ART2: 9, SCREEN: 10, STONE: 11, CONCRETE: 12, ART3: 13, ART4: 14, FELPA: 15, PERCAL: 16, LINHO: 17, TERRA: 18, COURO: 19, ESCOVADO: 20, BORRACHA: 21, GARAGEM: 22 };
+export const NUM_LAYERS = 21; // as que todo imóvel carrega; as seguintes são fotos baixadas só por quem as usa (extrasDe)
 // Grupos de luz: o céu, o sol e, a partir de FIRST, um por circuito da planta. Cada um é calculado em separado, então liga e desliga em tempo real.
 export const G = { SKY: 0, SUN: 1 }, FIRST = 2;
 export const SP = { NONE: 0, FLOOR: 1, MIRROR: 2, TV: 3, EMIT: 4, TILE: 5, SHADE: 6, MODELO: 7 };
@@ -64,5 +64,12 @@ def.push(['inoxSemipolido', { ...def[inox][1], baseLuz: inox }]);
 def.push(['modelo', { layer: LAYER.PLAIN, tile: 1, rough: 0.5, nrm: 0.5, special: SP.MODELO }]);
 // A escovação altera a superfície do metal sem mudar sua resposta difusa.
 def.push(['escovado', { layer: LAYER.ESCOVADO, tile: .12, rough: .32, metal: 1, nrm: .23, baseLuz: def.findIndex(([nome]) => nome === 'metal') }]);
+// Pisos de áreas comuns. A foto cobre uns 2 m, e a cor média continua sendo a da planta.
+def.push(['pisoBorracha', { layer: LAYER.BORRACHA, tile: 2, rough: 0.74, nrm: 0.9, foto: { tile: 2 } }]);
+def.push(['pisoGaragem', { layer: LAYER.GARAGEM, tile: 1.9, rough: 0.42, nrm: 0.16, foto: { tile: 2.6 } }]);
+// Vidro em superfície curva, desenhado por cima do resto. O vermelho da cor diz quanto a película escurece (0 a 1).
+def.push(['vidroCurvo', { layer: LAYER.PLAIN, tile: 1, rough: 0.05, nrm: 0, noBlock: true, vidro: true }]);
 export const MATS = def.map(([name, m]) => ({ name, metal: 0, sheen: 0, special: 0, emit: 0, p: [1, 1, 0, 0], ...m }));
 export const M = Object.fromEntries(def.map(([n], i) => [n, i]));
+// camadas de foto além das comuns que a planta cita em "mat" ou "material"
+export const extrasDe = (planta) => [...new Set([...JSON.stringify(planta).matchAll(/"mat(?:erial)?":"(\w+)"/g)].map(([, n]) => MATS[M[n]]?.layer).filter((l) => l >= NUM_LAYERS))];

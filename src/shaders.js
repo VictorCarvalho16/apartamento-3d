@@ -518,6 +518,15 @@ void main(){vec3 V=normalize(uEye-vP),N=uC.y<.5?vec3(1,0,0):vec3(0,0,1);if(dot(N
  vec3 cor=mix(fundo*transmissao,r,F);
  oC=vec4(enc(mix(cor,g*vec3(.62,.95,.8),b*.42)),1.);}`;
 
+// vidro curvo, como o dos carros: a película escurece o que está atrás, e o reflexo cresce de raspão
+export const CURVO_VS = `#version 300 es
+layout(location=0) in vec3 aP;layout(location=3) in vec3 aN;layout(location=5) in vec4 aT;uniform mat4 uVP;out vec3 vP;out vec3 vN;out float vK;void main(){vP=aP;vN=aN;vK=aT.r*aT.r;gl_Position=uVP*vec4(aP,1);}`;
+export const CURVO_FS = `#version 300 es
+precision highp float;in vec3 vP;in vec3 vN;in float vK;out vec4 oC;${ENV}${OUTPUT}
+void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);float c=max(dot(N,V),.02),f=.04+.96*pow(1.-c,5.),F=2.*f/(1.+f);
+ vec3 r=textureLod(uEnv,boxDir(vP,reflect(-V,N)),.9).rgb;float k=1.-pow(1.-vK,.55+.45/max(c,.3));
+ oC=vec4(enc(r)*F,F+k*(1.-F));}`;
+
 // soma as camadas de luz em uma só textura; só roda quando alguma luz muda (a TV pisca, então fica à parte)
 export const SUM_FS = (layers) => `#version 300 es
 precision highp float;precision highp sampler2DArray;out vec4 oC;uniform sampler2DArray uLM;uniform vec3 uG[${layers}];uniform vec3 uAvg;uniform float uK; // uAvg: luz média, usada até o cômodo carregar

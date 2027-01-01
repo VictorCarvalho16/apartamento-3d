@@ -129,4 +129,24 @@ const bola = peca('Bola de pilates', 'Academia', {
   monta(b, p) { b.with((q) => [q[0], Math.max(0.001, q[1]), q[2]], () => b.sphere([0, p.raio * 0.985, 0], p.raio, M.plastic, p.cor, 40)); },
 });
 
-export default { esteira, 'bicicleta-ergometrica': bicicleta, 'estacao-musculacao': estacao, 'suporte-halteres': suporteHalteres, 'banco-treino': banco, 'bola-pilates': bola };
+const espaldar = peca('Espaldar de madeira', 'Academia', {
+  campos: { largura: medida('Largura', 0.9, 0.7, 1.2), altura: medida('Altura', 2.35, 1.8, 2.6), madeira: cor('Madeira', 'lightOak') },
+  ocupa: (p) => [[-p.largura / 2, 0, p.largura / 2, 0.13]],
+  monta(b, p) {
+    const w = p.largura / 2, n = Math.round((p.altura - 0.25) / 0.16);
+    for (const s of [-1, 1]) b.box([Math.min(s * w, s * (w - 0.035)), 0, 0.004], [Math.max(s * w, s * (w - 0.035)), p.altura, 0.11], M.wood, p.madeira, { r: 0.006, k: 2 });
+    for (let i = 0; i < n; i++) { const y = 0.16 + i * (p.altura - 0.25) / (n - 1), z = i === n - 1 ? 0.125 : 0.07; b.tube([[-w + 0.034, y, z], [w - 0.034, y, z]], 0.018, 12, M.wood, p.madeira, { dens: 40 }); }
+  },
+});
+const relogio = peca('Relógio de parede', 'Academia', {
+  apoio: 'parede', campos: { raio: medida('Raio', 0.17, 0.1, 0.3), aro: cor('Aro', [0.02, 0.02, 0.022]), fundo: cor('Mostrador', 'white') },
+  monta(b, p) {
+    const r = p.raio, PRETO = [0.02, 0.02, 0.022];
+    b.with(T.rotX(Math.PI / 2), () => { b.lathe([[r, 0], [r, 0.03], [r - 0.012, 0.034], [r - 0.016, 0.022]], 40, M.plastic, p.aro); b.lathe([[r - 0.015, 0.02], [0.0005, 0.02]], 40, M.paint, p.fundo); b.lathe([[0.009, 0.02], [0.009, 0.029], [0.0005, 0.03]], 14, M.plastic, PRETO); });
+    const traco = (a, l0, l1, e, z) => b.with([T.rotZ(-a), T.move(0, 0, z)], () => b.box([-e / 2, l0, 0], [e / 2, l1, 0.001], M.paint, PRETO, { skip: '-z' }));
+    for (let i = 0; i < 12; i++) traco(i * Math.PI / 6, r * (i % 3 ? 0.76 : 0.68), r * 0.84, i % 3 ? 0.005 : 0.009, 0.0202);
+    traco(10.15 * Math.PI / 6, -0.02, r * 0.45, 0.01, 0.0235); traco(9 * Math.PI / 30, -0.025, r * 0.7, 0.007, 0.0255);
+  },
+});
+
+export default { espaldar, 'relogio-parede': relogio, esteira, 'bicicleta-ergometrica': bicicleta, 'estacao-musculacao': estacao, 'suporte-halteres': suporteHalteres, 'banco-treino': banco, 'bola-pilates': bola };
