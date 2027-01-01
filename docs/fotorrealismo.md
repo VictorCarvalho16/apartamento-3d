@@ -64,9 +64,17 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - Ponto claro no canto do teto do salão: era sol vazando no encontro da parede com o teto (`src/shaders.js`).
 - Almofadas soltas afundadas no assento no salão, no modelo e no `sol-real`: subiram 2 cm nas plantas.
 - Luminária do estúdio encostada na janela: andou 15 cm. O F4 acusa essa mudança, que é intencional.
-
-Continuam:
-
-- Sombra em dentes no chão sob a lateral do sedã. Não sai sem a sombra de contato nem com 4× mais amostras na luminária.
-- Painéis da porta branca pontilhados: está na luz calculada; corrigir pede recalcular a do apartamento.
-- Almofadas afundam de 5 a 12 mm no apartamento: a correção é em `plantas/apartamento.json`.
+- Almofadas soltas (#56): agora assentam no sofá e recostam no encosto, e o F4 acusa de 6 a 12 cm no apartamento, no estúdio e no modelo em relação à versão anterior. É intencional; a colisão não mudou, e `node tools/conferir-tecidos.mjs` confere o contato.
+- Sombra em dentes sob o sedã (#60): o carro era aberto por baixo e o cálculo descartava pontos do piso; o fundo foi fechado (`src/moveis/garagem.js`).
+- Pontos escuros nas molduras da porta branca e tracejado no rodapé do salão (#60): a leitura da luz saía do triângulo na borda (`src/shaders.js`).
+- Halo escuro em volta dos pés finos (#60): a sombra de contato do piso alcançava 5,5 cm e parecia mancha. Agora cai mais depressa e para em 4,5 cm, com o centro um pouco mais forte (`_contato`, em `src/renderer.js`, e `CON_BLUR`, em `src/shaders.js`). Vale para todos os imóveis e níveis.
+- Vão acima dos pneus (#60): o miolo do carro era mais baixo que o arco da roda e deixava ver o outro lado. Ele agora passa do arco (`src/moveis/garagem.js`). A faixa clara no piso, atrás da roda dianteira do sedã, é luz que passa entre o pneu e o arco: uma referência em Cycles com a mesma malha mostra a mesma faixa.
+- Risco de sol no rodapé do estúdio (#60): a amostra do sol agora se afasta das paredes nos dois sentidos (`src/shaders.js`).
+- Pontos claros junto ao rejunte do box (#60): o chanfro das peças era menor que o filtro e refletia a lâmpada em pixels soltos. O que não cabe no pixel agora vira aspereza (`src/shaders.js`).
+- Pontos soltos no batente das portas (#60): batente, moldura e a parede de trás terminavam na mesma linha, e a parede aparecia em alguns pixels. Um filete de 3 mm cobre a emenda, e a travessa da moldura ganhou a face de baixo (`casing`, em `src/parts.js`).
+- Cintilação do detalhe fino ao girar (#66): os quadros anteriores se somam ao atual (TAA), e uma nitidez adaptativa (CAS) compensa o borrão. Vale na Alta, na Média e na Baixa (`taa` em `src/quality.js`); a Mínima segue só com MSAA. O histórico recomeça em salto de cômodo, zoom brusco, mudança de tamanho, de cores, de sol ou de paisagem; enquanto a luz muda, o quadro novo pesa mais. No espelho, o movimento é o da cena refletida. Como medir: [taa-66.md](taa-66.md).
+- Fachos, temperatura de cor e cenas do apartamento (#61): em [luminarias.md](luminarias.md).
+- Encosto da cadeira de escritório rasgado: as pregas do tecido eram maiores que a espessura dele e o pano se dobrava sobre si mesmo. O encosto ficou sem pregas (`src/moveis/escritorio.js`).
+- Ponto preto na tampa do vaso sanitário: a superfície terminava em um furo de 2 mm de raio (`src/moveis/banheiro.js`).
+- Copas da vista: vêm de árvores 3D reais, e os prédios ganharam escorridos e pintura de idades diferentes (`src/paisagem.js`).
+- Garagem e academia: pisos com fotos de concreto e borracha, tubulação, placa de saída, espaldar e relógio. Os carros têm vidro com película e interior modelado. O vidro curvo é desenhado por cima do resto (`vidroCurvo`, em `src/materials.js`) e não entra no cálculo da luz.

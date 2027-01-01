@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apartamento 3D · Marcenaria e ferragens</title>
+<style>
+  body{margin:4vw;background:#192320;color:#f5f4eb;font:16px/1.5 system-ui}
+  h1{font:clamp(30px,4vw,52px) Georgia;margin:.2em 0 .4em}
+  small,a{color:#e5c38a}small{letter-spacing:2px}
+  select,button{padding:.7em 1em;font:inherit;border:0;border-radius:.4em;color:#192820;background:#e9ebdc;margin:.2em}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:1vw}
+  figure{min-width:0;margin:1em 0}div{overflow:auto;max-height:70vh}
+  img{width:100%;display:block}.zoom img{width:auto}figcaption{padding:.5em 0}
+  @media(max-width:780px){main{display:block}}
+</style>
+<small>APARTAMENTO 3D &nbsp;/&nbsp; #58</small>
+<h1>Marcenaria e ferragens</h1>
+<select id="vista" aria-label="Vista">
+  <option value="box-base">Box · base</option>
+  <option value="box-alto">Box · travessa</option>
+  <option value="pia-lado">Banheiro · bica</option>
+  <option value="pia-frente">Banheiro · cuba</option>
+  <option value="rack-lado">Rack · detalhe</option>
+  <option value="rack-frente">Rack · conjunto</option>
+  <option value="cozinha-frentes">Cozinha · frentes</option>
+  <option value="cozinha-pia">Cozinha · pia</option>
+</select>
+<select id="luz" aria-label="Iluminação">
+  <option value="acesa">Luz acesa</option>
+  <option value="apagada">Luz apagada</option>
+</select>
+<button id="zoom">100%</button>
+<main>
+  <figure><figcaption>Antes · 2e40fc6 &nbsp; <a download>PNG</a></figcaption><div><img alt="Antes"></div></figure>
+  <figure><figcaption>Depois · opção B &nbsp; <a download>PNG</a></figcaption><div><img alt="Depois"></div></figure>
+</main>
+<small>WEBGL2 · ALTA · DIA</small>
+<script>
+  const buscar = s => document.querySelector(s), caixas = [...document.querySelectorAll('figure div')];
+  function carregar() {
+    document.querySelectorAll('figure').forEach((f, i) => {
+      const nome = buscar('#vista').value + '-' + buscar('#luz').value + '.png';
+      f.querySelector('img').src = f.querySelector('a').href = (i ? 'b58/' : 'base58/') + nome;
+      caixas[i].scrollTo(0, 0);
+    });
+  }
+  buscar('#vista').onchange = buscar('#luz').onchange = carregar;
+  buscar('#zoom').onclick = e => {
+    e.target.textContent = buscar('main').classList.toggle('zoom') ? 'Ajustar' : '100%';
+  };
+  caixas.forEach((c, i) => c.onscroll = () => caixas[1-i].scrollTo(c.scrollLeft, c.scrollTop));
+  carregar();
+</script>
+</html>

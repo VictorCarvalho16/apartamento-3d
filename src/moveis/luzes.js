@@ -2,7 +2,8 @@
 import { T, V } from '../geometry.js';
 import { M } from '../materials.js';
 import { C, downlight } from '../parts.js';
-import { peca, medida, cor } from './campos.js';
+import { PERFIS } from '../fotometria.js';
+import { peca, medida, numero, opcao, cor } from './campos.js';
 
 const MORNA = { cor: [1, 0.67, 0.36], brilho: { cor: [1, 0.66, 0.34], forca: 1.15 } };
 const ring = (b, r, y, t) => b.tube(Array.from({ length: 41 }, (_, i) => [r * Math.cos(i / 20 * Math.PI), y, r * Math.sin(i / 20 * Math.PI)]), t, 6, M.matte, [0.5, 0.42, 0.32]);
@@ -17,9 +18,9 @@ const plafon = peca('Plafon', 'Luzes', {
   },
 });
 const embutido = peca('Luz embutida', 'Luzes', {
-  apoio: 'teto', campos: { raio: medida('Raio', 0.05, 0.03, 0.2) },
+  apoio: 'teto', campos: { raio: medida('Raio', 0.05, 0.03, 0.2), perfil: opcao('Facho', 'difuso', { difuso: 'espalha por igual', ...Object.fromEntries(Object.entries(PERFIS).map(([k, v]) => [k, v.nome])) }), mira: numero('Inclinação do facho para a frente, em graus (só com um facho escolhido)', 0, 0, 40) },
   luz: { nome: 'Spots', alvo: 'luz', cor: [1, 0.85, 0.66], forca: 125, brilho: { cor: [1, 0.88, 0.72], forca: 7 } },
-  luzes: ({ raio: r }) => [{ type: 'disk', p: [0, r > 0.08 ? -0.022 : -0.014, 0], d: [0, -1, 0], r, n: r > 0.1 ? 24 : 14 }], alvos: ({ raio: r }) => (r > 0.1 ? [{ p: [0, 0, 0], r: r + 0.07 }] : []),
+  luzes: ({ raio: r, perfil, mira }) => [{ ...(perfil !== 'difuso' && { perfil, eixo: [0, -Math.cos(mira * Math.PI / 180), Math.sin(mira * Math.PI / 180)] }), type: 'disk', p: [0, r > 0.08 ? -0.022 : -0.014, 0], d: [0, -1, 0], r, n: r > 0.1 ? 24 : 14 }], alvos: ({ raio: r }) => (r > 0.1 ? [{ p: [0, 0, 0], r: r + 0.07 }] : []),
   monta: (b, { raio }) => downlight(b, 0, 0, 0, raio, M.spot),
 });
 const pendente = peca('Pendente', 'Luzes', {

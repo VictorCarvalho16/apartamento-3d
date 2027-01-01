@@ -4,8 +4,10 @@ import { V } from './geometry.js';
 import { FIRST, G } from './materials.js';
 import { colocar, obstaculos } from './pecas.js';
 import { conferir } from './conferir.js';
-import { CATALOGO } from './catalogo.js';
+import { CATALOGO, modelosDe } from './catalogo.js';
+import { camadasDe } from './modelos.js';
 import { momentosDe, soisDe } from './sol.js';
+import { corDe } from './fotometria.js';
 
 export const LADOS = { norte: { eixo: 2, s: -1 }, sul: { eixo: 2, s: 1 }, oeste: { eixo: 0, s: -1 }, leste: { eixo: 0, s: 1 } };
 const MAX_LAYERS = 10, clone = (a) => a.map((v) => v.slice());
@@ -26,7 +28,8 @@ export function trocar(planta, trocas) {
   } return nova;
 }
 
-export function montarCasa(planta) {
+// Na exportação, associa luzes e vidros ao móvel de origem sem mudar a planta.
+export function montarCasa(planta, origens) {
   const erros = conferir(planta); if (erros.length) throw new Error(`Planta com problemas:\n- ${erros.join('\n- ')}`);
   const wall = planta.parede ?? 0.15, sois = planta.solReal ? soisDe(planta.solReal) : [{ dir: V.norm(planta.sol ?? [1, 0.62, 0.3]) }];
   // ---------- cômodos ("zonas"): cada um tem sua faixa no atlas de luz, sua sonda de reflexo e suas luzes
@@ -60,13 +63,14 @@ export function montarCasa(planta) {
   const lights = [], reach = (z) => [z, ...near[z]], index = new Map(circuitos.map((c, i) => [c.id, i]));
   for (const [i, k] of circuitos.entries()) {
     const uses = zones.flatMap((q) => q.itens.filter((c) => shines(c) && c.item.circuito === k.id).map((c) => [q, c])), first = uses[0]?.[1].def, L = first?.luz;
-    Object.assign(k, { grupo: FIRST + i, tv: !!first?.tv, nome: k.nome ?? L?.nome ?? 'TV', alvo: k.alvo ?? L?.alvo ?? 'TV', cor: k.cor ?? L?.cor, forca: uses[0]?.[1].item.forca ?? L?.forca, brilho: { ...L?.brilho, ...k.brilho }, comodos: [...new Set(uses.map(([q]) => q.z))] });
+    Object.assign(k, { grupo: FIRST + i, tv: !!first?.tv, nome: k.nome ?? L?.nome ?? 'TV', alvo: k.alvo ?? L?.alvo ?? 'TV', cor: k.cor ?? (k.kelvin ? corDe(k.kelvin) : L?.cor), forca: uses[0]?.[1].item.forca ?? L?.forca, brilho: { ...L?.brilho, ...(k.kelvin && { cor: corDe(k.kelvin) }), ...k.brilho }, comodos: [...new Set(uses.map(([q]) => q.z))] });
     for (const [q, c] of uses) {
       c.grupo = k.grupo; if (c.item.luz === false) continue;
       for (const l of c.def.luzes?.(c.p, { frente: c.front }) ?? []) { // a força de cada luminária é relativa à do circuito
         const flat = Math.abs((l.d ?? [0, -1, 0])[1]) > 0.9 && c.rot % 180 === 90, e = c.escala, own = l.forca ?? c.item.forca ?? c.def.luz?.forca, r = { ...l, g: k.grupo, p: c.ponto(l.p), zones: reach(q.z), k: (l.k ?? 1) * (k.tv ? 1 : own / k.forca) }; delete r.forca;
-        if (l.d) r.d = c.dir(l.d); if (l.r) r.r = l.r * e; if (l.w) [r.w, r.h] = flat ? [l.h * e, l.w * e] : [l.w * e, l.h * e];
+        if (l.d) r.d = c.dir(l.d); if (l.eixo) r.eixo = c.dir(l.eixo); if (l.r) r.r = l.r * e; if (l.w) [r.w, r.h] = flat ? [l.h * e, l.w * e] : [l.w * e, l.h * e];
         if (l.shade) r.shade = { ...l.shade, r0: l.shade.r0 * e, r1: l.shade.r1 * e, y0: c.pos[1] + l.shade.y0 * e, y1: c.pos[1] + l.shade.y1 * e }; lights.push(r);
+        origens?.set(r, c);
       }
     }
   }
@@ -110,6 +114,7 @@ export function montarCasa(planta) {
     for (const g of c.def.vidros?.(c.p) ?? []) {
       const ax = g.eixo === 'x' ? 0 : 2, at = (a, y) => { const v = [a, y, a]; v[ax] = g.c; return c.ponto(v); }, p = at(g.a[0], g.y[0]), r = at(g.a[1], g.y[1]), n = c.rot % 180 === 90 ? 2 - ax : ax;
       glass.push({ n, c: p[n], a: [p[2 - n], r[2 - n]].sort((x, y) => x - y), y: [p[1], r[1]], lo: q.z, hi: q.z, k: g.k });
+      origens?.set(glass.at(-1), c);
     }
   }
   for (const [i, o] of aberturas.entries()) for (const g of vidrosDe(o)) {
@@ -139,8 +144,8 @@ export function montarCasa(planta) {
   const grupos = FIRST + circuitos.length + extras.length, inicio = planta.inicio ?? { em: [(zones[0].lo[0] + zones[0].hi[0]) / 2, (zones[0].lo[2] + zones[0].hi[2]) / 2], giro: 180, inclina: -6 };
   const away = (p, q) => Math.hypot(Math.max(q.lo[0] - p[0], 0, p[0] - q.hi[0]), Math.max(q.lo[2] - p[2], 0, p[2] - q.hi[2]));
   return {
-    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sois, momentos: momentosDe(planta), frente: fachada ? [fachada.eixo ? 0 : fachada.s, fachada.eixo ? fachada.s : 0] : [0, -1], solReal: planta.solReal ?? null, zones, aberturas, portals, near, circuitos, grupos, layers, lights, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
-    noite: planta.noite ?? circuitos.filter((k) => !k.tv && k.brilho?.cor?.[2] < 0.5).map((k) => k.id), acesas: planta.acesas ?? [],
+    planta, id: planta.id, nome: planta.nome, tipo: planta.tipo ?? 'imóvel', piso: planta.alturaDaRua ?? null, wall, sois, momentos: momentosDe(planta), frente: fachada ? [fachada.eixo ? 0 : fachada.s, fachada.eixo ? fachada.s : 0] : [0, -1], solReal: planta.solReal ?? null, zones, aberturas, portals, near, circuitos, grupos, camadas: camadasDe(modelosDe(planta)), layers, lights, skylights, abertos, ar, solido, mirrors, glass, colliders, hotspots, inicio,
+    noite: planta.noite ?? circuitos.filter((k) => !k.tv && k.brilho?.cor?.[2] < 0.5).map((k) => k.id), acesas: planta.acesas ?? [], cenas: planta.cenas ?? [],
     // cômodo de um ponto; no meio de uma parede vale o mais próximo
     zoneAt(p) { let best = 0, d = Infinity; for (const q of zones) { const e = away(p, q); if (e < d) { d = e; best = q.z; } } return best; },
   };

@@ -1,9 +1,9 @@
 {
  "planta": "apartamento",
- "assinatura": 2437606363,
- "cena": 1450488004,
+ "assinatura": 494100861,
+ "cena": 2164804807,
  "largura": 2048,
- "altura": 1824,
+ "altura": 1808,
  "camadas": 10,
  "qualidade": 1,
  "rebatimentos": 7,
@@ -19,7 +19,7 @@
     "sala",
     "jantar",
     "luminaria",
-    "cozinha",
+    "varanda",
     "tv"
    ]
   },
@@ -32,9 +32,9 @@
     "luminaria",
     "jantar",
     "cozinha",
-    "teto",
+    "bancada",
+    "varanda",
     "abajures",
-    "banheiro",
     "tv-sala"
    ]
   },
@@ -47,8 +47,8 @@
     "sala",
     "jantar",
     "cozinha",
+    "bancada",
     "luminaria",
-    "teto",
     "abajures",
     "tv-sala"
    ]
@@ -62,9 +62,9 @@
     "luminaria",
     "jantar",
     "cozinha",
-    "teto",
+    "bancada",
+    "varanda",
     "abajures",
-    "banheiro",
     "tv-sala"
    ]
   }

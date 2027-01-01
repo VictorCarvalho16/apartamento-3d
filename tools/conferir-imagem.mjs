@@ -22,6 +22,7 @@ export const POSES = {
   academia: [['chegada', null, null], ['pesos', [6.2, 1.6, 2.6], [4.1, 0.8, 0.2]], ['estacao', [7.2, 1.6, 4.4], [9.7, 1.1, 2.2]], ['espelho', [3.2, 1.6, 3.0], [1.6, 1.3, 0.1]]],
   garagem: [['chegada', null, null], ['carro-frente', [2.2, 1.5, 8.4], [1.8, 0.7, 3.4]], ['carro-lado', [6.4, 1.4, 6.0], [4.0, 0.7, 3.0]], ['pilar', [10.4, 1.6, 7.6], [8, 1.6, 4.3]], ['pilar-lado', [12.6, 1.6, 6.4], [8, 2.2, 4.3]]],
   lazer: [['chegada', null, null], ['mesa', [3.6, 1.6, 1.3], [6.6, 0.9, 4.0]], ['estar', [5.0, 1.6, 5.2], [1.6, 0.9, 1.4]]],
+  'sol-real': [['sala', [3.9, 1.6, 3.1], [0.5, 1.25, 1.3]], ['varanda', [2.2, 1.6, 2.9], [2.2, 1.4, -3]]],
   modelo: [['chegada', null, null], ['sala', [3.9, 1.6, 0.7], [0.8, 0.9, 2.6]]],
 };
 export const HORAS = { dia: 0, tarde: 1, noite: 2 };
@@ -37,7 +38,10 @@ if (opt.fotos) {
   const pasta = resolve(opt.fotos), W = 800, H = 500; mkdirSync(pasta, { recursive: true });
   for (const id of ids) {
     const p = await abrir(RAIZ, id, opt.qualidade ?? 'alta'); try {
-      await tela(p, 1280, 800); await espera(300); for (const [nome, h] of Object.entries(HORAS)) {
+      await tela(p, 1280, 800); await espera(300);
+      // No sol real, a terceira posição ainda é dia. Use os horários da planta.
+      const horarios = await p.js('casa.dados.solReal ? casa.dados.momentos.map((m,i)=>[m.nome.toLowerCase(),i]) : null');
+      for (const [nome, h] of horarios ?? Object.entries(HORAS)) {
         const l = POSES[id]; await p.js(`(()=>{const f=window.folha=document.createElement('canvas');f.width=${W * 2};f.height=${Math.ceil(l.length / 2) * H};window.lapis=f.getContext('2d');lapis.font='600 18px sans-serif';return 1})()`);
         for (const [i, [t, de, para]] of l.entries()) await p.js(`(async()=>{await posar(${JSON.stringify(de)},${JSON.stringify(para)},${h});const c=document.querySelector('#c'),x=${(i % 2) * W},y=${Math.floor(i / 2) * H};lapis.drawImage(c,x,y,${W},${H});lapis.fillStyle='rgba(0,0,0,.6)';lapis.fillRect(x,y,150,28);lapis.fillStyle='#fff';lapis.fillText('${t}',x+8,y+20);return 1})()`);
         const jpg = await p.js(`folha.toDataURL('image/jpeg',.9)`), arq = join(pasta, `${id}-${nome}.jpg`); writeFileSync(arq, Buffer.from(jpg.split(',')[1], 'base64')); console.log(arq);

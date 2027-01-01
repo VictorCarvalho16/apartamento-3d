@@ -1,6 +1,7 @@
 import { assentar } from '../tecido.js';
 // Peças do banheiro: bancada com cuba, espelho, louças, box de vidro, chuveiro e acessórios.
 import { T, noise2, lerp } from '../geometry.js';
+import { arejador, baseTorneira, basesPuxador, fitaBorda, parafuso } from '../ferragens.js';
 import { M } from '../materials.js';
 import { C, loft, subdivBox } from '../parts.js';
 import { peca, medida, numero, cor, liga } from './campos.js';
@@ -15,14 +16,29 @@ const metalico = (c) => (Math.max(...c) < 0.12 ? M.plastic : M.metal);
 function cuba(b, x, y, z, k, louca, metal) { // k encolhe a cuba quando a bancada é pequena
   const s = (dy, rx, rz, n) => [y + dy, x, z, rx * k, rz * k, n], q = { dens: 70 };
   loft(b, [s(0, 0.12, 0.17, 2.6), s(0.02, 0.14, 0.195, 2.7), s(0.07, 0.16, 0.225, 2.8), s(0.12, 0.17, 0.24, 2.9)], 48, 10, M.louca, louca, q);
+  // Filete de silicone na junção da porcelana com a pedra.
+  b.detalhe(d => loft(d, [s(0, .125, .175, 2.6), s(.0015, .123, .173, 2.6), s(.003, .121, .171, 2.6)], 48, 2, M.borracha, [.41, .39, .35]));
   loft(b, [s(0.12, 0.17, 0.24, 2.9), s(0.124, 0.166, 0.236, 2.9), s(0.12, 0.161, 0.231, 2.9)], 48, 4, M.louca, louca, q);
   loft(b, [s(0.12, 0.161, 0.231, 2.9), s(0.075, 0.15, 0.215, 2.8), s(0.035, 0.12, 0.175, 2.6), s(0.02, 0.06, 0.09, 2.2), s(0.018, 0.002, 0.002, 2)], 48, 14, M.louca, louca, q);
   b.with(T.move(x, y + 0.019, z), () => b.lathe([[0.024, 0], [0.022, 0.004], [0.0005, 0.005]], 18, M.metal, C.steel));
+  // A flange toca o fundo da cuba por baixo do obturador.
+  b.detalhe(d => d.with(T.move(x, y + .018, z), () => {
+    d.lathe([[.031, 0], [.029, .0025], [.025, .003], [.021, .001]], 32, M.escovado, C.steel);
+    d.lathe([[.0255, .0025], [.024, .003], [.021, .003]], 32, M.borracha, C.black);
+  }));
   const mt = metalico(metal), arco = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
   b.with(T.move(0.055, y, z), () => { // base, corpo com anel, bica em curva com arejador e alavanca
     b.lathe([[0.027, 0], [0.027, 0.005], [0.024, 0.009], [0.018, 0.012], [0.0165, 0.02], [0.0165, 0.243], [0.018, 0.245], [0.018, 0.249], [0.0165, 0.251], [0.0165, 0.268], [0.0145, 0.272], [0.0005, 0.273]], 24, mt, metal, { crease: 1 });
+    b.detalhe(d => {
+      baseTorneira(d, mt, metal);
+      d.lathe([[.017, .241], [.017, .244]], 24, M.borracha, C.black);
+      // Luva de encaixe da bica na coluna.
+      d.with([T.move(.01, .222, 0), T.rotZ(-Math.PI / 2 + .065)], () =>
+        d.lathe([[.015, 0], [.015, .011], [.013, .014], [.0114, .014]], 24, mt, metal));
+    });
     b.tube([[0.008, 0.222, 0], ...arco(9, (t) => { const a = t * Math.PI / 2; return [0.1 + 0.037 * Math.sin(a), 0.228 + 0.012 * Math.sin(t * Math.PI) * (1 - t) - 0.028 * (1 - Math.cos(a)), 0]; }), [0.137, 0.19, 0]], 0.0115, 14, mt, metal);
     b.with(T.move(0.137, 0.178, 0), () => b.lathe([[0.0005, 0.003], [0.0095, 0.002], [0.0125, 0], [0.0135, 0.002], [0.0135, 0.013], [0.0115, 0.015]], 18, mt, metal, { crease: 1 }));
+    b.detalhe(d => arejador(d, [.137, .178, 0], mt, metal));
     b.tube([[0, 0.262, 0.01], [0, 0.268, 0.03], [0, 0.277, 0.056]], (t) => 0.0062 - 0.0016 * t, 10, mt, metal, { caps: true });
   });
 }
@@ -41,6 +57,10 @@ const gabinete = peca('Gabinete com cuba', 'Banheiro', {
     for (let i = 0; i < p.gavetas; i++) {
       const a = y0 + g * i + 0.002, c = y0 + g * (i + 1) - 0.002;
       b.box([x, a, 0.002 - v], [x + 0.018, c, v - 0.002], M.wood, p.madeira, { ...o, grain: 2 });
+      b.detalhe(d => {
+        fitaBorda(d, x + .018, a, c, .002 - v, v - .002, M.wood, p.madeira);
+        basesPuxador(d, x + .018, c - .0405, [-.12, .12], p.metal, metalico(p.metal));
+      }, b.patches.at(-5));
       b.box([x + 0.034, c - 0.045, -0.14], [x + 0.043, c - 0.036, 0.14], M.matte, p.metal, { r: 0.003 });
       for (const z of [-0.12, 0.12]) b.box([x + 0.017, c - 0.044, z - 0.004], [x + 0.036, c - 0.037, z + 0.004], M.matte, p.metal);
     }
@@ -102,7 +122,7 @@ const vaso = peca('Vaso sanitário', 'Banheiro', {
     loft(b, [s(0.39, 0.42, 0.182, 0.265, 2.3), s(0.396, 0.42, 0.18, 0.263, 2.3), s(0.396, 0.42, 0.13, 0.2, 2.2)], 48, 6, M.louca, p.louca, q);
     // assento e tampa fechados
     loft(b, [s(0.398, 0.42, 0.18, 0.262, 2.3), s(0.404, 0.42, 0.185, 0.267, 2.3), s(0.414, 0.42, 0.185, 0.267, 2.3)], 48, 5, M.louca, p.assento, q);
-    loft(b, [s(0.417, 0.42, 0.184, 0.266, 2.3), s(0.428, 0.42, 0.184, 0.266, 2.3), s(0.437, 0.42, 0.172, 0.25, 2.3), s(0.441, 0.42, 0.1, 0.15, 2.2), s(0.442, 0.42, 0.002, 0.002, 2)], 48, 14, M.louca, p.assento, q);
+    loft(b, [s(0.417, 0.42, 0.184, 0.266, 2.3), s(0.428, 0.42, 0.184, 0.266, 2.3), s(0.437, 0.42, 0.172, 0.25, 2.3), s(0.441, 0.42, 0.1, 0.15, 2.2), s(0.442, 0.42, 0.0002, 0.0002, 2)], 48, 14, M.louca, p.assento, q);
     subdivBox(b, [-0.185, 0.38, 0.012], [0.185, H - 0.03, 0.18], 0.03, M.louca, p.louca, 10); subdivBox(b, [-0.192, H - 0.028, 0.008], [0.192, H, 0.188], 0.011, M.louca, p.louca, 10);
     b.box([-0.1, 0.1, 0.012], [0.1, 0.38, 0.2], M.louca, p.louca, { r: 0.03, k: 3 });
     b.with(T.move(0, H, 0.095), () => b.lathe([[0.024, 0], [0.024, 0.004], [0.0005, 0.005]], 22, M.metal, p.metal));
@@ -133,6 +153,28 @@ const box = peca('Box de vidro', 'Banheiro', {
     const mt = metalico(p.metal), o = { r: 0.0015, k: 1 }; b.box([x0, 0, -0.008], [x, 0.014, 0.008], mt, p.metal, { ...o, skip: '-y-x' }); b.box([x0, h, -0.008], [x + 0.004, h + 0.016, 0.008], mt, p.metal, { ...o, skip: '-x' });
     b.box([x - 0.003, 0.014, -0.004], [x, h, 0.004], M.gloss, VIDRO, { skip: '-y+y' }); b.box([x0, 0.014, -0.008], [x0 + 0.012, h, 0.008], mt, p.metal, { ...o, skip: '-x-y+y' });
     b.tube([[x, h + 0.008, 0], [x1, h + 0.008, 0]], 0.0075, 10, mt, p.metal); b.with([T.move(x1, h + 0.008, 0), T.rotZ(Math.PI / 2)], () => b.lathe([[0.02, 0], [0.02, 0.004], [0.008, 0.007]], 18, mt, p.metal));
+    // O reforço abraça o vidro de 8 mm. Não avança sobre o vão da porta.
+    b.detalhe(d => {
+      const vedacao = [.07, .078, .075], inicio = x0 + .012;
+      for (const lado of [-1, 1]) {
+        const z = lado * .006;
+        for (const y of [.014, h - .003]) {
+          d.box([inicio, y, z - .002], [x, y + .003, z + .002], M.borracha, vedacao, { r: .0007, k: 1 });
+        }
+        d.box([inicio, .017, z - .002], [inicio + .003, h - .003, z + .002], M.borracha, vedacao);
+        // Presilhas com cabeça sextavada nos cantos superior e inferior.
+        for (const y of [.019, h - .020]) {
+          d.with([T.move(x - .035, y, 0), T.rotX(lado * Math.PI / 2)], () => {
+            d.box([-.028, .004, -.018], [.028, .0105, .018], mt, p.metal, { r: .002, k: 2 });
+            for (const u of [-.015, .015]) parafuso(d, [u, .0105, 0]);
+          });
+        }
+      }
+      d.with([T.move(x, h + .008, 0), T.rotZ(-Math.PI / 2)], () => {
+        d.lathe([[.011, 0], [.011, .024], [.009, .027], [.0074, .027]], 20, mt, p.metal);
+        d.lathe([[.0111, .019], [.0111, .021]], 20, M.borracha, vedacao);
+      });
+    });
     if (p.soleira) b.box([x + 0.01, 0, -0.03], [x1, 0.012, 0.03], M.stone, p.pedra, { r: 0.002, k: 1, skip: '-y' });
   },
 });

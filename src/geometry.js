@@ -63,15 +63,34 @@ export const temVeio = (mat) => MATS[mat]?.layer === LAYER.GRAIN;
 
 export const corByte = (v) => Math.round(Math.sqrt(Math.min(1, v)) * 255); // como a cor vai no vértice
 
+function medidas(P, nu, nv, dens) {
+  const d = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+  const w = nu + 1, midV = nv >> 1, midU = nu >> 1;
+  // usa a linha/coluna mais longa entre 3 amostras para lidar com polos
+  let su, lu = -1, sv, lv = -1;
+  for (const j of [0, midV, nv]) { const [s, l] = cumulative(nu, (a, b) => d(j * w + a, j * w + b)); if (l > lu) { su = s; lu = l; } }
+  for (const i of [0, midU, nu]) { const [s, l] = cumulative(nv, (a, b) => d(a * w + i, b * w + i)); if (l > lv) { sv = s; lv = l; } }
+  const q = (l) => Math.max(2, Math.ceil(Math.round(l * dens * 100) / 100) + 1);
+  return { su, sv, lu, lv, w: q(lu), h: q(lv) };
+}
+
 export class Builder {
-  constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; this.group = 0; this.part = -1; }
+  constructor(density = 80) { this.patches = []; this.stack = []; this.density = density; this.seed = 1; this.zone = 0; this.group = 0; this.part = -1; this.camadas = []; }
   rnd() { return hash(this.seed++); }
   marca(k = 0) { return hash(Math.imul(this.seed, 7919) ^ Math.imul(this.patches.length, 104729) ^ k); } // sorteio de textura: não mexe na sequência de rnd()
   with(fns, body) { const k = Array.isArray(fns) ? fns : [fns]; this.stack.push(...k); body(); this.stack.length -= k.length; }
 
-  // P/N/UV: grade (nu+1)x(nv+1). fns da pilha: a última empilhada é aplicada primeiro.
-  emit(nu, nv, P, N, UV, mat, tint, dens = this.density) {
-    const st = this.stack, n = (nu + 1) * (nv + 1);
+  // Relevos menores que a malha de iluminação compartilham a amostra do apoio.
+  // O construtor separado também isola a sequência de sorteios das peças.
+  detalhe(montar, apoio = this.patches.at(-1)) {
+    const d = Object.assign(new Builder(this.density), { stack: this.stack.slice(), part: this.part, zone: this.zone, group: this.group, seed: this.seed });
+    montar(d);
+    (apoio.detalhes ??= []).push(...d.patches);
+  }
+
+  // P/N/UV: grade (nu+1)x(nv+1) em emit. fns da pilha: a última empilhada é aplicada primeiro.
+  _mover(P, N) { // leva pontos e normais para onde a pilha manda
+    const st = this.stack, n = P.length / 3;
     if (st.length) {
       const f = (p) => { for (let i = st.length - 1; i >= 0; i--) p = st[i](p); return p; };
       const e = 1e-4, solid = st.every((t) => t.n);
@@ -88,14 +107,20 @@ export class Builder {
         P.set(q, i * 3); N.set(m, i * 3);
       }
     }
-    const d = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
-    const w = nu + 1, midV = nv >> 1, midU = nu >> 1;
-    // usa a linha/coluna mais longa entre 3 amostras para lidar com polos
-    let su, lu = -1, sv, lv = -1;
-    for (const j of [0, midV, nv]) { const [s, l] = cumulative(nu, (a, b) => d(j * w + a, j * w + b)); if (l > lu) { su = s; lu = l; } }
-    for (const i of [0, midU, nu]) { const [s, l] = cumulative(nv, (a, b) => d(a * w + i, b * w + i)); if (l > lv) { sv = s; lv = l; } }
-    const q = (l) => Math.max(2, Math.ceil(Math.round(l * dens * 100) / 100) + 1);
-    this.patches.push({ nu, nv, P, N, UV, su, sv, w: q(lu), h: q(lv), lu, lv, mat, tint, zone: this.zone, group: this.group, part: this.part });
+  }
+
+  // Malha importada (ver modelos.js): triângulos soltos em vez de grade. ST é o lugar de cada ponto no retângulo de luz; lu e lv, o tamanho dele em metros.
+  // camada: conjunto de texturas, no lugar do circuito · marca: código do conteúdo, para a luz calculada perceber que o modelo mudou
+  mesh({ P, N, UV, ST, I, lu, lv }, mat, tint, camada, marca, dens = this.density) {
+    const p = Float32Array.from(P), n = Float32Array.from(N); this._mover(p, n); const k = p.length > 5 ? V.len(V.sub([p[3], p[4], p[5]], [p[0], p[1], p[2]])) / (Math.hypot(P[3] - P[0], P[4] - P[1], P[5] - P[2]) || 1) : 1; // k: escala da peça na planta
+    const q = (l) => Math.max(2, Math.ceil(Math.round(l * k * dens * 100) / 100) + 1);
+    this.patches.push({ P: p, N: n, UV, st: ST, tri: I, marca, w: q(lu), h: q(lv), lu: lu * k, lv: lv * k, mat, tint, zone: this.zone, group: camada, part: this.part });
+  }
+
+  emit(nu, nv, P, N, UV, mat, tint, dens = this.density) {
+    this._mover(P, N);
+    const { su, sv, lu, lv, w, h } = medidas(P, nu, nv, dens);
+    this.patches.push({ nu, nv, P, N, UV, su, sv, w, h, lu, lv, mat, tint, zone: this.zone, group: this.group, part: this.part });
   }
 
   quad(o, eu, ev, mat, tint, { nu = 1, nv = 1, uv01 = false, uv0 = [0, 0], dens } = {}) {
@@ -144,8 +169,18 @@ export class Builder {
     }
   }
 
+  // Mede a grade de referência do atlas antes das dobras e subdivisões.
+  molde(fn, nu, nv, dens = this.density) {
+    const P = new Float32Array((nu + 1) * (nv + 1) * 3);
+    for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) {
+      const ponto = Array.from(Float32Array.from(fn(i / nu, j / nv)));
+      P.set(this.stack.reduceRight((p, f) => f(p), ponto), k * 3);
+    }
+    return medidas(P, nu, nv, dens);
+  }
+
   // Superfície paramétrica fn(u,v)->[x,y,z], u,v em [0,1].
-  surface(fn, nu, nv, mat, tint, { uv, uv01 = false, dens, flip = false, eps = 1e-3 } = {}) {
+  surface(fn, nu, nv, mat, tint, { uv, uv01 = false, dens, molde, flip = false, eps = 1e-3 } = {}) {
     const n = (nu + 1) * (nv + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3), UV = new Float32Array(n * 2);
     for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) {
       const s = i / nu, t = j / nv, cl = (x) => Math.min(1, Math.max(0, x));
@@ -164,6 +199,7 @@ export class Builder {
       UV.set(uv ? uv(s, t) : uv01 ? [s, t] : [s * lu, t * lv], k * 2);
     }
     this.emit(nu, nv, P, N, UV, mat, tint, dens);
+    if (molde) Object.assign(this.patches.at(-1), { w: molde.w, h: molde.h });
   }
 
   // Sólido de revolução em torno de Y. profile: [[raio, y], ...] de baixo para cima (lado externo).
@@ -233,7 +269,7 @@ export class Builder {
 
   // zone: cômodo · group: circuito de luz de quem brilha · part: elemento da planta a que a superfície pertence
   // Empacota os retângulos no atlas (uma faixa horizontal por zona) e gera buffers finais.
-  finish(atlasW, matList, zones, codes) {
+  finish(atlasW, matList, zones, codes, incluirDetalhes = false) {
     // pode ser chamado de novo com outros códigos (ver luz.js): parte sempre das medidas originais e devolve retângulos novos
     if (codes && codes.length !== this.patches.length) throw new Error('A cena mudou depois do pré-cálculo da luz. Rode "npm run bake".');
     const patches = this.patches.map((p, i) => (codes ? { ...p, w: shrink(p.w, codes[i][0]), h: shrink(p.h, codes[i][1]) } : { ...p }));
@@ -256,21 +292,27 @@ export class Builder {
     }
     while (zone < zones) close();
     const atlasH = Math.ceil(bands[zones - 1] / 16) * 16;
+    const desenho = patches.slice();
+    for (const p of patches) if (p.detalhes) {
+      for (const d of p.detalhes) desenho.push({ ...d, x: p.x + (p.w - 1) / 2, y: p.y + (p.h - 1) / 2, w: 1, h: 1, compartilhado: true });
+    }
     let nv = 0, ni = 0;
-    for (const p of patches) { nv += (p.nu + 1) * (p.nv + 1); ni += p.nu * p.nv * 6; }
+    for (const p of desenho) { p.n = p.P.length / 3; nv += p.n; ni += p.tri ? p.tri.length : p.nu * p.nv * 6; }
     const STRIDE = 40, buf = new ArrayBuffer(nv * STRIDE), f = new Float32Array(buf), b = new Uint8Array(buf), idx = new Uint32Array(ni);
     let v0 = 0, k = 0, hashv = 2166136261;
-    // passes[zona] = [faces simples, tecidos e folhas], cada um [início, quantidade]
-    const passes = Array.from({ length: zones }, (_, z) => [0, 1].map((two) => {
+    // passes[zona] = [faces simples, tecidos e folhas, vidro curvo], cada um [início, quantidade]
+    const grupo = (m) => (m.vidro ? 2 : m.two ? 1 : 0);
+    const passes = Array.from({ length: zones }, (_, z) => [0, 1, 2].map((two) => {
       const start = k;
-      for (const p of patches) {
-        if (p.zone !== z || !!matList[p.mat].two !== !!two) continue;
+      for (const p of desenho) {
+        if (p.zone !== z || grupo(matList[p.mat]) !== two) continue;
         p.v0 = v0; p.i0 = k;
         const w = p.nu + 1; let base = 1e9; for (let q = 1; q < p.P.length; q += 3) base = Math.min(base, p.P[q]);
-        for (let j = 0, q = 0; j <= p.nv; j++) for (let i = 0; i <= p.nu; i++, q++) {
+        for (let q = 0; q < p.n; q++) {
+          const i = q % w, j = (q / w) | 0, s = p.tri ? p.st[q * 2] : p.su[i], t = p.tri ? p.st[q * 2 + 1] : p.sv[j]; // malha solta não tem linhas nem colunas
           const o = (v0 + q) * 10;
           f.set([p.P[q * 3], p.P[q * 3 + 1], p.P[q * 3 + 2]], o);
-          f.set([p.UV[q * 2], p.UV[q * 2 + 1], (p.x + 0.5 + p.su[i] * (p.w - 1)) / atlasW, (p.y + 0.5 + p.sv[j] * (p.h - 1)) / atlasH], o + 3);
+          f.set([p.UV[q * 2], p.UV[q * 2 + 1], (p.x + 0.5 + s * (p.w - 1)) / atlasW, (p.y + 0.5 + t * (p.h - 1)) / atlasH], o + 3);
           const by = (v0 + q) * STRIDE + 28;
           for (let c = 0; c < 3; c++) {
             const n16 = Math.round(p.N[q * 3 + c] * 32767); b[by + c * 2] = n16 & 255; b[by + c * 2 + 1] = (n16 >> 8) & 255;
@@ -280,6 +322,12 @@ export class Builder {
         }
         // orienta os triângulos de acordo com as normais
         let s = 0;
+        if (p.tri) { // o importador já orientou cada face; só o espelhamento da peça inverte todas
+          const g = (n) => [p.P[n * 3], p.P[n * 3 + 1], p.P[n * 3 + 2]];
+          for (let t = 0; t < p.tri.length; t += 3) { const a = p.tri[t], o = g(a); s += V.dot(V.cross(V.sub(g(p.tri[t + 1]), o), V.sub(g(p.tri[t + 2]), o)), [p.N[a * 3], p.N[a * 3 + 1], p.N[a * 3 + 2]]); }
+          for (let t = 0; t < p.tri.length; t += 3) { const [a, c, d] = [p.tri[t], p.tri[t + 1], p.tri[t + 2]]; idx[k++] = v0 + a; idx[k++] = v0 + (s >= 0 ? c : d); idx[k++] = v0 + (s >= 0 ? d : c); }
+          hashv = Math.imul(hashv ^ p.marca, 16777619);
+        } else {
         for (let j = 0; j < p.nv; j++) for (let i = 0; i < p.nu; i++) {
           const g = (n) => [p.P[n * 3], p.P[n * 3 + 1], p.P[n * 3 + 2]], a = j * w + i, o = g(a);
           s += V.dot(V.cross(V.sub(g(a + w + 1), o), V.sub(g(a + w), g(a + 1))), [p.N[a * 3], p.N[a * 3 + 1], p.N[a * 3 + 2]]);
@@ -288,11 +336,13 @@ export class Builder {
           const a = v0 + j * w + i;
           idx.set(s >= 0 ? [a, a + 1, a + w + 1, a, a + w + 1, a + w] : [a, a + w + 1, a + 1, a, a + w, a + w + 1], k); k += 6;
         }
-        v0 += w * (p.nv + 1);
-        for (const n of [p.x, p.y, p.w, p.h, matList[p.mat].baseLuz ?? p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
+        }
+        v0 += p.n;
+        // A assinatura descreve somente os retângulos alocados no atlas.
+        if (!p.compartilhado) for (const n of [p.x, p.y, p.w, p.h, matList[p.mat].baseLuz ?? p.mat, p.group]) hashv = Math.imul(hashv ^ n, 16777619);
       }
       return [start, k - start];
     }));
-    return { vertices: buf, indices: idx, stride: STRIDE, passes, bands, atlasW, atlasH, hash: hashv >>> 0, patches: patches, numVerts: nv, numTris: ni / 3 };
+    return { vertices: buf, indices: idx, stride: STRIDE, passes, bands, atlasW, atlasH, hash: hashv >>> 0, patches: incluirDetalhes ? desenho : patches, numVerts: nv, numTris: ni / 3 };
   }
 }

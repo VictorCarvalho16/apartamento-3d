@@ -10,7 +10,9 @@ tools/luz/academia.*
 tools/luz/garagem.*
 tools/luz/lazer.*
 tools/luz/sol-real.*
+tools/luz/ensaio-modelos.*
 
 # Intermediários do bake direcional, reamostrados para a qualidade Alta
 tools/luz/*.direcoes
 tools/luz/*.contatos
+/exportados/

@@ -11,8 +11,15 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+17.1;
 // ---------------------------------------------------------------- programa principal
 export const MAIN_VS = `#version 300 es
 layout(location=0) in vec3 aP;layout(location=1) in vec2 aUV;layout(location=2) in vec2 aLM;layout(location=3) in vec3 aN;layout(location=4) in uvec2 aM;layout(location=5) in vec4 aT; // aM: material e circuito de luz; aT: cor e altura relativa
-uniform mat4 uVP;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
-void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=vec4(aT.rgb*aT.rgb,aT.a);vM=int(aM.x);vG=int(aM.y);gl_Position=uVP*vec4(aP,1);}`;
+uniform mat4 uVP;uniform float uBrisa;uniform vec2 uLMY;out vec3 vP;out vec3 vN;out vec2 vUV;centroid out vec2 vLM;out vec4 vT;flat out int vM;flat out int vG;
+void main(){vP=aP;vN=aN;vUV=aUV;vLM=vec2(aLM.x,aLM.y*uLMY.x+uLMY.y);vT=vec4(aT.rgb*aT.rgb,aT.a);vM=int(aM.x);vG=int(aM.y);gl_Position=uVP*vec4(aP,1);
+ if(vM==${M.leaf} && uBrisa>0.){
+  float fase=dot(aP,vec3(3.,4.,2.))+aT.g*9.;
+  float onda=sin(uBrisa*1.72+fase)+.32*sin(3.9*uBrisa+fase*1.7);
+  vP+=vec3(.003,.001,.002)*onda*aUV.y*aUV.y;
+  gl_Position=uVP*vec4(vP,1);
+ }
+}`;
 
 const ENV = `
 uniform samplerCube uEnv;uniform vec3 uEye,uB0,uB1,uPR; // caixa e sonda do cômodo
@@ -37,9 +44,10 @@ vec3 tvPic(vec2 u,float t){ // mar ao pôr do sol
 // q: nível de qualidade (taps, bumps); casa: número de circuitos e de camadas de luz e direção do sol
 export const MAIN_FS = (q, casa) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
-in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
+in vec3 vP;in vec3 vN;in vec2 vUV;centroid in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir,uCon;uniform vec4 uConR;uniform mat4 uSunM;uniform vec2 uRes;
 uniform vec3 uSunC,uTVG;uniform vec2 uSunS;uniform float uSunL;uniform vec3 uE[${casa.grupos}];uniform float uTime;uniform int uMirOn;
+${casa.camadas.length ? `uniform sampler2DArray uModCor,uModRel;const float MO[${casa.camadas.length}]=float[](${casa.camadas.map((c) => f(c.metal)).join(',')});` : ''}
 ${ENV}${OUTPUT}${NOISE}${TV_GLSL}
 const vec4 MA[${MATS.length}]=vec4[](${MATS.map((m) => vec([m.layer, 1 / comFoto(m).tile, m.rough, m.metal])).join(',')});
 const vec4 MB[${MATS.length}]=vec4[](${MATS.map((m) => vec([comFoto(m).nrm, m.special, m.emit, m.sheen])).join(',')});
@@ -136,7 +144,7 @@ float contato(vec3 P,vec3 N,vec3 D){
 const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec2(-.203,.621),vec2(.962,-.195),vec2(.473,-.48),vec2(.519,.767),vec2(.185,-.893),vec2(.507,.064),vec2(.896,.412),vec2(-.322,-.933),vec2(-.792,-.598));
 // rente à parede (rodapé, moldura) a folga do mapa deixa o sol vazar: testa um pouco mais para dentro. Com vários sóis, vale para as quatro paredes
 // rente ao teto também: sem moldura, o canto de cima ficava com um ponto de sol
-float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
+float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
  if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;
  // Busca bloqueadores no mapa ortográfico. O raio aparente do sol é de 0,27 grau.
  float penumbra=1.;
@@ -154,9 +162,9 @@ float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;
  return a/${q.taps}.*c;}
 void main(){
  vec4 A=MA[vM],B=MB[vM];int sp=int(B.y+.5);vec3 V=normalize(uEye-vP),Ng=normalize(vN);
- if(sp==${SP.MIRROR}&&uMirOn==1&&!uGravarDifusa){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),1);return;}
+ if(sp==${SP.MIRROR}&&uMirOn==1&&!uGravarDifusa){vec3 m=dec(texture(uMir,gl_FragCoord.xy/uRes).rgb)/uExp;oC=vec4(enc(m*vec3(.9,.93,.915)),0);return;} // o zero avisa a soma dos quadros que ali o que se move é o reflexo
  if(dot(Ng,V)<0.&&!gl_FrontFacing)Ng=-Ng;
- vec2 sentido=vec2(1),inclina=vec2(0),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
+ vec2 sentido=vec2(1),inclina=vec2(0),uv=vUV*A.y;vec3 tint=vT.rgb;float bevel=1.,layer=A.x,gap=0.,espalha=0.;vec2 gN=vec2(0);vec2 dx=dFdx(uv),dy=dFdy(uv);
  if(sp==${SP.FLOOR}){ // réguas de madeira: cada uma com veio, tom e desgaste próprios
   const vec2 S=vec2(1.32,.192);vec2 p=vP.xz+7.;float row=floor(p.y/S.y);p.x+=h21(vec2(row,3.))*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=vec2(p.x-id.x*S.x,p.y-row*S.y);
   float r=h21(id),r2=h21(id+37.);uv=(l+vec2(r*13.,r2*17.))*A.y;if(r2>.5){uv.x=-uv.x;sentido.x=-1.;}
@@ -165,7 +173,12 @@ void main(){
  if(sp==${SP.TILE}){ // cerâmica: rejunte rebaixado, tom e desenho próprios por peça
   vec4 t=MC[vM];vec2 S=t.xy,p=vUV;float row=floor(p.y/S.y);p.x+=fract(row*.5)*2.*t.z*S.x;vec2 id=vec2(floor(p.x/S.x),row),l=p-id*S;float r=h21(id+3.),r2=h21(id+41.);
   uv=(l+vec2(r*11.,r2*13.))*A.y;if(r>.5){uv=-uv;sentido=-sentido;}vec2 e=min(l,S-l),w=max(fwidth(vUV),vec2(.0003));vec2 gp=smoothstep(vec2(t.w)+w,vec2(t.w*.4),e)*min(vec2(1),t.w*2./w);gap=max(gp.x,gp.y);
-  gN=(smoothstep(vec2(t.w*3.5),vec2(t.w),e)*sign(S*.5-l))*.3*smoothstep(.006,.001,max(w.x,w.y));tint*=mix(.94,1.05,r2);
+  // O chanfro tem poucos milímetros. O que não cabe no pixel deixa de inclinar a normal e vira aspereza (espalha):
+  // com uma amostra só, o reflexo da lâmpada saía em pontos soltos junto ao rejunte.
+  vec2 c0=smoothstep(vec2(t.w*3.5),vec2(t.w),e-w),c1=smoothstep(vec2(t.w*3.5),vec2(t.w),e),c2=smoothstep(vec2(t.w*3.5),vec2(t.w),e+w);
+  vec2 media=.25*c0+.5*c1+.25*c2,quadrado=.25*c0*c0+.5*c1*c1+.25*c2*c2,nitido=1.-smoothstep(.12,.5,w/(t.w*2.5));
+  float some=.3*smoothstep(.006,.001,max(w.x,w.y));gN=media*nitido*sign(S*.5-l)*some;
+  vec2 sobra=max(quadrado-media*media*nitido*nitido,0.);espalha=(sobra.x+sobra.y)*some*some;tint*=mix(.94,1.05,r2);
   inclina=(vec2(r,r2)-.5)*(vM==${M.subway}?.03:.01)*(1.-gap);} // nenhuma peça assenta no mesmo plano: cada uma pega a luz de um jeito
  // O relevo e os gradientes acompanham o espelhamento da foto, sem inverter o chanfro.
  dx*=sentido;dy*=sentido;
@@ -176,7 +189,20 @@ void main(){
   vec2 desvio=vec2(vn(localFelpa*18.),vn(localFelpa*21.+11.))-.5;
   uv+=A.y*.009*desvio;
  }
- vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
+ vec4 ta=textureGrad(uAlb,vec3(uv,layer),dx,dy);
+ ${casa.camadas.length ? `bool modelo=sp==${SP.MODELO};vec3 rel=vec3(.5);if(modelo){vec3 k=vec3(vUV,float(vG));rel=textureGrad(uModRel,k,dx,dy).xyz;ta=vec4(textureGrad(uModCor,k,dx,dy).rgb,rel.z);}` : ''}
+ vec3 alb=clamp(tint*ta.rgb*2.*bevel,0.,.92);float rough=clamp(A.z*ta.a*2.,.04,1.);
+ float transmissao=.39;
+ if(vM==${M.leaf}){
+  float idade=fract(dot(tint,vec3(31.,27.,17.)));
+  float x=abs(vUV.x*2.-1.);
+  float pinta=vn(vUV*vec2(17.,37.)+idade*83.);
+  float seca=smoothstep(.71,.98,idade)*smoothstep(.82,1.,vUV.y+.09*pinta);
+  seca+=smoothstep(.86,.98,pinta)*smoothstep(.62,1.,x)*idade;
+  alb=mix(alb,vec3(.27,.119,.029),clamp(seca,0.,1.));
+  rough=clamp(rough+.12+.12*idade+.1*seca,.42,.83);
+  transmissao*=mix(1.24,.76,idade)*(1.-.4*(1.-smoothstep(0.,.06,x)));
+ }
  if(sp==${SP.TILE}){alb=mix(alb,mix(vec3(.42,.41,.39),tint,.35)*.8,gap);rough=mix(max(rough,min(max(abs(gN.x),abs(gN.y))*2.2,.5)),.9,gap);}
  // A bainha é tecida rente, com um pesponto e duas nervuras antes da felpa.
  // Todas as larguras estão em metros. Filtrar os pontos quando ficam subpixel.
@@ -221,7 +247,7 @@ void main(){
  if(madeira)rough=mix(clamp(A.z+(ta.a-.5)*.52,.27,.64),.78,gap);
  vec3 N=Ng,escova=vec3(0);vec2 lustro=vec2(0); // lustro: força e desfoque da camada polida da pedra e do cimento
  ${q.bumps ? `if(B.x>0.){vec3 px=dFdx(vP),py=dFdy(vP);vec2 ux=dFdx(vUV),uy=dFdy(vUV);vec3 a=cross(py,Ng),b=cross(Ng,px);vec3 T=a*ux.x+b*uy.x,Bt=a*ux.y+b*uy.y;float m=inversesqrt(max(max(dot(T,T),dot(Bt,Bt)),1e-20));
-  vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6*sentido;
+  vec2 n=(textureGrad(uNrm,vec3(uv,layer),dx,dy).xy*2.-1.)*B.x*1.6*sentido;${casa.camadas.length ? 'if(modelo)n=rel.xy*2.-1.;' : ''}
   // A trama desaparece antes de ficar menor que dois pixels. UV em metros.
   vec2 largura=abs(ux)+abs(uy);
   if(vM==${M.toalhaBarra}){
@@ -288,12 +314,13 @@ void main(){
   n+=inclina;
   if(madeira)n*=.76*(1.-gap);
   if(sp==${SP.FLOOR}){N=normalize(Ng+vec3(n.x-gN.x,0.,n.y-gN.y));}else if(sp==${SP.TILE})N=normalize(Ng+(T*(n.x-gN.x)+Bt*(n.y-gN.y))*m);else N=normalize(Ng+(T*n.x+Bt*n.y)*m);}` : `if(sp==${SP.FLOOR})N=normalize(Ng-vec3(gN.x,0.,gN.y));`}
- float metal=A.w;if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
- float dk=A.z>.3&&A.z<.78&&B.w==0.?smoothstep(.075,.02,lum(alb)):0.;rough=mix(rough,min(rough,.5),dk);alb+=.014*dk; // tinta preta tem um brilho largo e fraco: sem ele torneira e perfis viram silhueta
+ float metal=A.w;${casa.camadas.length ? 'if(modelo)metal=MO[vG];' : ''}if(sp==${SP.MIRROR}){alb=vec3(.88,.91,.9);rough=.05;metal=1.;} // sem o espelho de verdade, reflete a sonda do cômodo
+ float dk=A.z>.3&&A.z<.78&&B.w==0.${casa.camadas.length ? '&&!modelo' : ''}?smoothstep(.075,.02,lum(alb)):0.;rough=mix(rough,min(rough,.5),dk);alb+=.014*dk; // tinta preta tem um brilho largo e fraco: sem ele torneira e perfis viram silhueta
  // O polarizador escurece o painel, mas o vidro continua refletindo com a TV ligada.
  if(sp==${SP.TV}){rough=.072;alb*=.22;}
  if(vM==${M.metal})rough=clamp(rough*.68,.135,.32);
  vec3 dN=fwidth(Ng);rough=sqrt(clamp(rough*rough+min(dot(dN,dN)*.5,.18),0.,1.));
+ ${q.bumps ? 'if(espalha>0.)rough=sqrt(sqrt(min(rough*rough*rough*rough+2.*espalha,1.)));' : ''}
  float NV=max(dot(N,V),.02);
  vec3 L=texture(uSum,vLM).rgb;if(uTVG.x>0.)L+=texture(uLM,vec3(vLM,${casa.layers - 1}.)).rgb*uTVG;
  // Reforça só a parcela da luminária que alcançou o receptor no cálculo.
@@ -315,7 +342,7 @@ void main(){
   L+=reforco*uCargaCupula*(1.-smoothstep(.08,.25,abs(Ng.y)));
  }
  // relevo fino reage à direção da luz usando a sonda da sala
- vec2 cq=(vP.xz-uConR.xy)*uConR.zw,cx=dFdx(cq),cy=dFdy(cq);if(Ng.y>.9&&vP.y<(B.w>.3?.036:.002))L*=1.-.72*textureGrad(uCon,cq,cx,cy).r; // pés finos: a luz calculada não tem pontos para eles
+ vec2 cq=(vP.xz-uConR.xy)*uConR.zw,cx=dFdx(cq),cy=dFdy(cq);if(Ng.y>.9&&vP.y<(B.w>.3?.036:.002))L*=1.-.8*textureGrad(uCon,cq,cx,cy).r; // pés finos: a luz calculada não tem pontos para eles
  vec3 eg=textureLod(uEnv,Ng,5.).rgb;float le=lum(eg)+1e-5,occ=clamp(lum(L)/le,0.,1.);${q.bumps ? 'vec3 en=textureLod(uEnv,N,5.).rgb;L*=clamp(pow((lum(en)+1e-5)/le,1.25),.55,1.6);' : ''}
  L+=vec3(1.,1.13,1.35)*1.6e-3*(.75+.25*N.y); // resto de luz a que o olho se acostuma: com tudo apagado ainda dá para se orientar
  float sombraLocal=0.;
@@ -370,7 +397,7 @@ void main(){
   }
  }
  if(sv>0.&&dot(Ng,SD)<=0.){ // só material fino chega aqui: o que atravessa sai com a cor dele, e sem brilho direto
-  vec3 filtro=mix(vec3(1),alb/max(max(alb.r,max(alb.g,alb.b)),1e-3),.5);L+=uSunC*sv*.39*filtro/3.14159;sv=0.;} // .39 = .28/.72, a mesma proporção do bake
+  vec3 filtro=mix(vec3(1),alb/max(max(alb.r,max(alb.g,alb.b)),1e-3),.5);L+=uSunC*sv*transmissao*filtro/3.14159;sv=0.;} // .39 = .28/.72, a mesma proporção do bake
  if(sv>0.){float r=clamp(snl/max(dot(Ng,SD),.08),.3,1.7);sunL=uSunC*sv*r;L+=sunL/3.14159;}
  if(uGravarDifusa){oC=vec4(alb*L*(1.-metal),1.);return;}
  vec3 F0=mix(vec3(.04),alb,metal)+.04*dk;vec3 R=reflect(-V,N);R=mix(R,N,rough*rough*.5);
@@ -383,7 +410,7 @@ void main(){
  }
  // A sonda distante não capta a iluminação de perto sob os armários.
  // A luz local entra na parcela larga do reflexo, tingida pelo metal em FE.
- if(inox||vM==${M.metal}||vM==${M.cromo}){
+ if(inox||vM==${M.metal}||vM==${M.escovado}||vM==${M.cromo}){
   // A projeção na caixa do cômodo comprime o reflexo junto à parede.
   // Recupera parte da variação angular da sonda, em especial nas curvas.
   vec3 angular=textureLod(uEnv,R,rough*4.).rgb*sqrt(occ);
@@ -463,7 +490,7 @@ void main(){bool dentro=!gl_FrontFacing&&!FO[vM];if(vY<.036&&(!gl_FrontFacing||S
 export const CON_BLUR = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT;uniform vec2 uS;
 void main(){float m=0.; // lê a média de 2 × 2 pontos, que é um ponto do resultado: fresta de um ponto só, entre duas chapas, não é pé
- for(int i=0;i<128;i++){float r=sqrt((float(i)+.5)/128.),a=float(i)*2.399963;m=max(m,smoothstep(.12,.5,textureLod(uT,vUV+vec2(cos(a),sin(a))*r*uS,1.).r)*(1.-r)*(1.-r));}oC=vec4(m);}`;
+ for(int i=0;i<128;i++){float r=sqrt((float(i)+.5)/128.),a=float(i)*2.399963;m=max(m,smoothstep(.12,.5,textureLod(uT,vUV+vec2(cos(a),sin(a))*r*uS,1.).r)*pow(1.-r,3.));}oC=vec4(m);}`;
 
 export const SKY_VS = `#version 300 es
 out vec2 vN;void main(){vN=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(vN,1,1);}`;
@@ -490,6 +517,15 @@ void main(){vec3 V=normalize(uEye-vP),N=uC.y<.5?vec3(1,0,0):vec3(0,0,1);if(dot(N
  vec3 transmissao=exp(-k*vec3(1.5,.52,.92));
  vec3 cor=mix(fundo*transmissao,r,F);
  oC=vec4(enc(mix(cor,g*vec3(.62,.95,.8),b*.42)),1.);}`;
+
+// vidro curvo, como o dos carros: a película escurece o que está atrás, e o reflexo cresce de raspão
+export const CURVO_VS = `#version 300 es
+layout(location=0) in vec3 aP;layout(location=3) in vec3 aN;layout(location=5) in vec4 aT;uniform mat4 uVP;out vec3 vP;out vec3 vN;out float vK;void main(){vP=aP;vN=aN;vK=aT.r*aT.r;gl_Position=uVP*vec4(aP,1);}`;
+export const CURVO_FS = `#version 300 es
+precision highp float;in vec3 vP;in vec3 vN;in float vK;out vec4 oC;${ENV}${OUTPUT}
+void main(){vec3 V=normalize(uEye-vP),N=normalize(vN);float c=max(dot(N,V),.02),f=.04+.96*pow(1.-c,5.),F=2.*f/(1.+f);
+ vec3 r=textureLod(uEnv,boxDir(vP,reflect(-V,N)),.9).rgb;float k=1.-pow(1.-vK,.55+.45/max(c,.3));
+ oC=vec4(enc(r)*F,F+k*(1.-F));}`;
 
 // soma as camadas de luz em uma só textura; só roda quando alguma luz muda (a TV pisca, então fica à parte)
 export const SUM_FS = (layers) => `#version 300 es
@@ -519,6 +555,34 @@ void main(){vec3 c=vec3(0);c+=texture(uT,vUV+vec2(-2,0)*uPx).rgb+texture(uT,vUV+
 export const LUM_FS = `#version 300 es
 precision highp float;out vec4 oC;uniform sampler2D uT;
 void main(){float s=0.,w=0.;for(int y=0;y<12;y++)for(int x=0;x<16;x++){vec2 p=(vec2(x,y)+.5)/vec2(16,12);float k=1.-.6*length(p-.5);s+=k*log(dot(texture(uT,p).rgb,vec3(.2126,.7152,.0722))+1e-3);w+=k;}oC=vec4(exp(s/w));}`;
+// Antialiasing temporal. Cada quadro é desenhado com um desvio menor que um pixel e somado aos anteriores,
+// levados para a posição de agora pela profundidade. A cor antiga só vale perto do que a vizinhança mostra hoje: é isso que evita rastros.
+// Trabalha na cor codificada por enc(), em que um reflexo forte não domina a média.
+export const TAA_FS = `#version 300 es
+precision highp float;precision highp sampler2D;in vec2 vUV;out vec4 oC;
+uniform sampler2D uT,uH,uZ,uZe;uniform mat4 uInv,uVPn,uVPa,uInvE,uVPnE,uVPaE;uniform vec2 uPx; // E: a cena vista pelo espelho
+uniform float uPeso,uFolga,uGanho; // parte do quadro novo; folga da cor antiga, em desvios; exposição de agora sobre a anterior
+vec3 ycocg(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),.5*(c.r-c.b),-.25*c.r+.5*c.g-.25*c.b);}
+vec3 rgb(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
+// Catmull-Rom em cinco leituras: a bilinear borraria um pouco mais a cada quadro
+vec3 historico(vec2 uv){
+ vec2 p=uv/uPx,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),m=w1+w2;
+ vec2 a=(c-1.)*uPx,b=(c+w2/m)*uPx,d=(c+2.)*uPx;
+ vec4 s=vec4(textureLod(uH,b,0.).rgb,1.)*m.x*m.y
+  +vec4(textureLod(uH,vec2(b.x,a.y),0.).rgb,1.)*m.x*w0.y+vec4(textureLod(uH,vec2(b.x,d.y),0.).rgb,1.)*m.x*w3.y
+  +vec4(textureLod(uH,vec2(a.x,b.y),0.).rgb,1.)*w0.x*m.y+vec4(textureLod(uH,vec2(d.x,b.y),0.).rgb,1.)*w3.x*m.y;
+ vec3 v=clamp(s.rgb/s.a,0.,.998);if(abs(uGanho-1.)<1e-4)return v;
+ v*=v;v=v/(1.-max(v.r,max(v.g,v.b)))*uGanho;return sqrt(v/(1.+max(v.r,max(v.g,v.b))));}
+void main(){
+ ivec2 p=ivec2(gl_FragCoord.xy),fim=textureSize(uT,0)-1;vec4 ponto=texelFetch(uT,p,0);vec3 cor=ponto.rgb;oC=vec4(cor,1);if(uPeso>=1.)return;
+ vec3 m=vec3(0),q=vec3(0);float z=1.;vec2 perto=vec2(0);
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 k=clamp(p+ivec2(x,y),ivec2(0),fim);vec3 v=ycocg(texelFetch(uT,k,0).rgb);m+=v;q+=v*v;float d=texelFetch(uZ,k,0).r;if(d<z){z=d;perto=vec2(x,y);}}
+ // o movimento é o do ponto mais próximo ao redor: a borda do móvel anda com o móvel, e não com o fundo
+ bool espelho=ponto.a<.5;vec4 P=espelho?uInvE*vec4(vUV*2.-1.,textureLod(uZe,vUV,0.).r*2.-1.,1):uInv*vec4((vUV+perto*uPx)*2.-1.,z*2.-1.,1);P/=P.w;
+ vec4 a=(espelho?uVPnE:uVPn)*P,b=(espelho?uVPaE:uVPa)*P;vec2 uv=vUV+.5*(b.xy/b.w-a.xy/a.w);
+ if(b.w<=0.||any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1))))return;
+ m/=9.;vec3 e=sqrt(max(q/9.-m*m,0.))*uFolga+.002,d=ycocg(historico(uv))-m,u=abs(d/e);
+ oC=vec4(max(rgb(mix(m+d/max(1.,max(u.x,max(u.y,u.z))),ycocg(cor),uPeso)),0.),1);}`;
 // ajustes da imagem final. branco: quanto a câmera se adapta à cor da luz do cômodo (0 = nada, 1 = branco puro)
 export const IMAGEM = { branco: 0.5, contraste: 1.06, saturacao: 1.05 };
 // Apenas na saída da imagem. Não altera a luminância usada na adaptação da câmera.
@@ -548,7 +612,7 @@ export const TRATAMENTOS = Object.freeze(['atual', 'agx', 'aces']);
  */
 export const POST_FS = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT,uBl,uLoc;uniform float uSeed;uniform float uAsp;uniform vec3 uWB;
-uniform int uTratamento;
+uniform int uTratamento;uniform float uNitidez;uniform vec2 uPx;
 const vec3 pesosY = vec3(.2126,.7152,.0722);
 vec3 agx(vec3 rgb) {
  // sRGB linear para Rec.2020, compressão de gama e distribuição em 16,5 pontos.
@@ -564,16 +628,14 @@ vec3 agx(vec3 rgb) {
 }
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
-// Nitidez adaptativa discreta, fora do histórico. Limita o resultado aos vizinhos.
-uniform bool uCAS;
-vec3 nitidez(vec3 c){
- vec3 n=textureLodOffset(uT,vUV,0.,ivec2(0,1)).rgb, s=textureLodOffset(uT,vUV,0.,ivec2(0,-1)).rgb;
- vec3 e=textureLodOffset(uT,vUV,0.,ivec2(1,0)).rgb, w=textureLodOffset(uT,vUV,0.,ivec2(-1,0)).rgb;
- vec3 lo=min(c,min(min(n,s),min(e,w))), hi=max(c,max(max(n,s),max(e,w)));
- float k=.105*sqrt(max(0.,min(lo.g,1.-hi.g))/max(.001,hi.g));
- return clamp((c-k*(n+s+e+w))/(1.-4.*k),lo,hi);
-}
-void main(){vec4 amostra=texture(uT,vUV);vec3 c=amostra.rgb;if(uCAS && amostra.a<59.)c=nitidez(c);c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
+// Nitidez que se adapta ao contraste (método CAS, da AMD): realça o detalhe fraco e poupa a borda forte, para não criar halo.
+// O resultado nunca passa dos valores vizinhos.
+vec3 nitida(vec3 c){if(uNitidez<=0.)return c;
+ vec3 a=texture(uT,vUV+vec2(0,uPx.y)).rgb,b=texture(uT,vUV-vec2(0,uPx.y)).rgb,d=texture(uT,vUV+vec2(uPx.x,0)).rgb,e=texture(uT,vUV-vec2(uPx.x,0)).rgb;
+ vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
+ float w=-uNitidez*sqrt(clamp(min(lo.g,1.-hi.g)/max(hi.g,1e-3),0.,1.));
+ return clamp((c+(a+b+d+e)*w)/(1.+4.*w),lo,hi);}
+void main(){vec3 c=nitida(texture(uT,vUV).rgb);c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
  vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-.32*smoothstep(.25,1.15,length(q));
  float l=dot(texture(uLoc,vUV).rgb,vec3(.236,.795,.08));c*=pow(1.+l*l*l,-.24); // a região clara desce inteira, como em uma foto bem exposta: as dobras dentro dela mantêm o contraste
  if(uTratamento==0){
@@ -598,44 +660,3 @@ void main(){vec4 amostra=texture(uT,vUV);vec3 c=amostra.rgb;if(uCAS && amostra.a
   c=clamp(c,0.,1.);
  }
  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));float n=h(gl_FragCoord.xy+uSeed)+h(gl_FragCoord.yx+uSeed+7.)-1.;c+=n*(1.6/255.);oC=vec4(c,1);}`;
-
-// Histórico em RGB comprimido, como a cena. Alfa guarda distância axial em metros.
-export const TAA_FS = `#version 300 es
-precision highp float;
-in vec2 vUV;
-out vec4 oC;
-uniform highp sampler2D uCena, uZ, uAnterior;
-uniform mat4 uVolta;
-uniform float uPeso;
-uniform bool uParado;
-void main(){
- vec2 px=1./vec2(textureSize(uCena,0));
- float z=texture(uZ,vUV).r;
- vec3 c=texture(uCena,vUV).rgb;
- oC=vec4(c, .04/(1.-z*(1.-.04/60.)));
- // A paisagem não tem profundidade de superfície. Conserva a amostra panorâmica.
- if(uPeso==0. || z==1.) return;
- // Com a câmera fixa, uma borda subpixel pode alternar entre duas profundidades.
- // Mantém a média nessa borda sem misturar mudanças grandes, como a imagem da TV.
- if(uParado){
-   vec3 h=textureLod(uAnterior,vUV,0.).rgb;
-   oC.rgb=mix(c,h,uPeso*(1.-smoothstep(.18,.5,length(c-h))));
-   return;
- }
- // Reprojeta entre câmeras sem deslocamento subpixel para acumular no centro do pixel.
- vec4 p=uVolta*vec4(vec3(vUV,z)*2.-1.,1.);
- if(p.w<=0.) return;
- vec3 q=p.xyz/p.w*.5+.5;
- if(any(lessThan(q,vec3(px*.5,0.))) || any(greaterThan(q,vec3(1.-px*.5,1.00001)))) return;
- vec4 a=textureLod(uAnterior,q.xy,0.);
- float esperado=.04/(1.-min(q.z,1.)*(1.-.04/60.));
- float erro=abs(a.a-esperado)/max(.2,esperado);
- if(erro>.06) return;
- vec3 n=textureLodOffset(uCena,vUV,0.,ivec2(0,1)).rgb, s=textureLodOffset(uCena,vUV,0.,ivec2(0,-1)).rgb;
- vec3 e=textureLodOffset(uCena,vUV,0.,ivec2(1,0)).rgb, w=textureLodOffset(uCena,vUV,0.,ivec2(-1,0)).rgb;
- vec3 lo=min(c,min(min(n,s),min(e,w))), hi=max(c,max(max(n,s),max(e,w)));
- vec3 h=clamp(a.rgb,lo,hi);
- float delta=length(a.rgb-c);
- float peso=uPeso*(1.-smoothstep(.015,.06,erro))*(1.-.9*smoothstep(.13,.48,delta));
- oC.rgb=mix(c,h,peso);
-}`;

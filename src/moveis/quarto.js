@@ -1,4 +1,4 @@
-import { assentar, topoAssento } from '../tecido.js';
+import { assentar, topoAssento, apoiosPerto, relaxar, encostar, fiosDaGrade, normaisDaGrade, separarAlmofadas } from '../tecido.js';
 // Peças do quarto: cama, criado-mudo, guarda-roupa, painel ripado, TV, rack, ar-condicionado e miudezas.
 import { T, V, noise2, fbm, smooth, lerp } from '../geometry.js';
 import { M } from '../materials.js';
@@ -32,6 +32,37 @@ function drape({ hw, zf, top }, a, z, lift, { hem = 1, flare = 1, barra = 0.016 
   return [sg * (ax + ux * out), Math.max(0.03, top + lift - down), az + uz * out - Z0];
 }
 
+// Queda do edredom. O que está sobre o colchão fica como foi desenhado; a parte pendurada é pano solto, com sobra perto da barra,
+// que procura as próprias dobras contra a lateral da cama. Devolve o quanto cada ponto (a, z) sai do desenho.
+function quedaDoEdredom(B, A, z0, zMax, lift, passo = 0.036) {
+  const nu = 2 * Math.round(A / passo), nv = Math.round((zMax - z0) / passo), w = nu + 1, n = w * (nv + 1), P = new Float64Array(n * 3), livre = new Uint8Array(n), solto = new Float64Array(n), r0 = 0.05, W = B.hw - r0, Zf = B.zf - r0;
+  const da = 2 * A / nu, dz = (zMax - z0) / nv;
+  for (let j = 0, k = 0; j <= nv; j++) for (let i = 0; i <= nu; i++, k++) {
+    const a = lerp(-A, A, i / nu), z = lerp(z0, zMax, j / nv); P.set(drape(B, a, z, lift, { hem: 1 }), k * 3);
+    solto[k] = Math.max(Math.abs(a) - W, z - Zf) - (r0 + lift) * 0.9; livre[k] = solto[k] > 0 ? 1 : 0;
+  }
+  const R = Float64Array.from(P);
+  // sobra: o pano pendurado é mais largo do que a cama, e não por igual
+  const fios = fiosDaGrade(nu, nv, (i, j, di, dj) => {
+    const k = j * w + i, a = lerp(-A, A, i / nu), z = lerp(z0, zMax, j / nv), q = smooth(0, 0.22, solto[k]), lado = Math.abs(a) - W > z - Zf, ao = lado ? z : a;
+    const s = 1 + q * (0.1 + 0.12 * noise2(ao * 1.9, lado ? 3.1 + Math.sign(a) : 8.3, 41)), x = di * da * (lado ? 1 : s), y = dj * dz * (lado ? s : 1), canto = smooth(0.02, 0.16, Math.min(Math.abs(a) - W, z - Zf)), c = ((j + dj) * w + i + di) * 3;
+    return lerp(Math.hypot(x, y), Math.hypot(R[k * 3] - R[c], R[k * 3 + 1] - R[c + 1], R[k * 3 + 2] - R[c + 2]), canto); // no canto o edredom é arredondado: com a ponta inteira, ele vira do avesso e a luz calculada sai errada na dobra
+  }, { trama: 0.002, vies: 0.05, dobra: 0.12 });
+  const saida = B.hw + 0.1, pe = B.zf + 0.078 - Z0;
+  relaxar(P, livre, fios, { passos: 36, voltas: 6, inercia: 0.9, cada(P) { for (let k = 0; k < n; k++) if (livre[k]) { const a = lerp(-A, A, (k % w) / nu), z = lerp(z0, zMax, (k / w | 0) / nv), f = 0.4 * smooth(0.02, 0.1, Math.min(Math.abs(a) - W, z - Zf)); if (f) for (let e = k * 3; e < k * 3 + 3; e++) P[e] += (R[e] - P[e]) * f; } }, contato(k, P, antes) {
+    const i = k * 3, x = P[i], sg = Math.sign(x) || 1, qx = Math.abs(x) - W, qz = P[i + 2] - (Zf - Z0), fora = 0.024 + r0;
+    // lateral da cama em planta: retângulo de cantos redondos
+    if (qx > 0 && qz > 0) { const l = Math.hypot(qx, qz); if (l < fora) encostar(P, antes, i, sg * qx / l, 0, qz / l, fora - l, 0.35); } else if (qx > qz) { if (qx < fora) encostar(P, antes, i, sg, 0, 0, fora - qx, 0.35); } else if (qz < fora) encostar(P, antes, i, 0, 0, 1, fora - qz, 0.35);
+    if (Math.abs(P[i]) > saida) P[i] = sg * saida; if (P[i + 2] > pe) P[i + 2] = pe; if (P[i + 1] < 0.03) P[i + 1] = 0.03;
+  } });
+  const D = P.map((v, i) => v - R[i]), cubo = (p, q, r, s, f) => q + 0.5 * f * (r - p + f * (2 * p - 5 * q + 4 * r - s + f * (3 * (q - r) + s - p)));
+  return (a, z) => {
+    const x = Math.min(nu, Math.max(0, (a + A) / (2 * A) * nu)), y = Math.min(nv, Math.max(0, (z - z0) / (zMax - z0) * nv)), i = Math.min(nu - 1, Math.floor(x)), j = Math.min(nv - 1, Math.floor(y)), fx = x - i, fy = y - j;
+    const g = (u, v, e) => D[(Math.min(nv, Math.max(0, v)) * w + Math.min(nu, Math.max(0, u))) * 3 + e];
+    return [0, 1, 2].map((e) => { const l = (v) => cubo(g(i - 1, v, e), g(i, v, e), g(i + 1, v, e), g(i + 2, v, e), fx); return cubo(l(j - 1), l(j), l(j + 1), l(j + 2), fy); });
+  };
+}
+
 const cama = peca('Cama', 'Quarto', {
   frente: 'sul',
   campos: {
@@ -57,9 +88,10 @@ const cama = peca('Cama', 'Quarto', {
     // edredom
     const z0 = 0.8 + Z0, A = hw + p.caimento - 0.05, zMax = B.zf + p.caimento - 0.05, nu = Math.round(150 * A / 1.1), kv = (zMax - z0) / 1.59;
     const nv = Math.round(110 * kv);
+    const queda = quedaDoEdredom(B, A, z0, zMax, 0.028), pano = (a, z, lift, o) => V.add(drape(B, a, z, lift, o), queda(a, z)); // lençol e tricô acompanham a mesma queda
     const edredom = (u, v) => {
       const a = lerp(-A, A, u), z = lerp(z0, zMax, v);
-      return drape(B, a, z, .028, { hem: Math.min(A - Math.abs(a), zMax - z) });
+      return pano(a, z, .028, { hem: Math.min(A - Math.abs(a), zMax - z) });
     };
     b.surface(edredom, nu, nv, M.duvet, p.edredom, { dens: 95, flip: true, uv: (u, v) => [u * 2 * A, v * 1.8 * kv] });
     const malhaEdredom = b.patches.at(-1);
@@ -68,10 +100,10 @@ const cama = peca('Cama', 'Quarto', {
     b.surface((u, v) => {
       const a = lerp(-Af, Af, u), s = v * (len + roll); let lift, z;
       if (s < roll) { const t = (s / roll) * Math.PI; lift = 0.034 - 0.022 * Math.cos(t); z = z0 - 0.028 * Math.sin(t); } else { lift = 0.056; z = z0 + (s - roll); }
-      return drape(B, a, z + 0.018 * noise2(a * 2.3, 1.7, 5), lift, { hem: s < roll ? 1 : Math.min(len + roll - s, Af - Math.abs(a)), flare: 1.12, barra: 0.022 });
+      return pano(a, z + 0.018 * noise2(a * 2.3, 1.7, 5), lift, { hem: s < roll ? 1 : Math.min(len + roll - s, Af - Math.abs(a)), flare: 1.12, barra: 0.022 });
     }, nu, 34, M.duvet, p.lencol, { dens: 95, flip: true, uv: (u, v) => [u * 2 * A, v * 0.45] });
     if (p.manta) { // tricô jogado no pé da cama: bordas tortas, um lado mais recolhido e pregas soltas, sempre por cima do edredom
-      const t0 = B.zf - 0.61, t1 = B.zf - 0.1, At = hw + 0.27, dobras = [[0.12, 0.022, 0.8, -0.7], [0.34, 0.032, 1.1, -0.1], [0.55, 0.02, 0.7, 0.35], [0.8, 0.03, 0.9, -0.35]];
+      const t0 = B.zf - 0.61, t1 = B.zf - 0.1, At = Math.min(hw + 0.27, A - 0.03), dobras = [[0.12, 0.022, 0.8, -0.7], [0.34, 0.032, 1.1, -0.1], [0.55, 0.02, 0.7, 0.35], [0.8, 0.03, 0.9, -0.35]];
       const nx = Math.round(130 * At / 1.06);
       // Reavaliar a altura depois do deslizamento, inclusive sobre a quina curva.
       // A consulta usa os triângulos já emitidos na posição final do edredom.
@@ -88,10 +120,15 @@ const cama = peca('Cama', 'Quarto', {
         const folga = Math.max(.00445,Math.min(.00495,p[1]-altura));
         p[1] = lerp(p[1],altura+folga,smooth(-.01,.004,borda));
       }
+      // Na lateral, o tricô encosta nas dobras que o edredom formou.
+      const du = Math.round(nu / 2), dv = Math.round(nv / 2), dobrado = { P: new Float64Array((du + 1) * (dv + 1) * 3), nu: du, nv: dv, zone: b.zone }; for (let j = 0, k = 0; j <= dv; j++) for (let i = 0; i <= du; i++, k += 3) dobrado.P.set(edredom(i / du, j / dv), k);
+      dobrado.N = new Float64Array(dobrado.P.length).fill(0); for (let k = 1; k < dobrado.N.length; k += 3) dobrado.N[k] = 1; normaisDaGrade(dobrado);
+      const lateral = apoiosPerto({ patches: [dobrado], zone: b.zone }, [-A - .1, 0, t0 - Z0 - .15], [A + .1, y + .15, B.zf - Z0 + .15], .045);
+      const superficie = (p) => { const c = lateral.perto(...p); return c && c[0] < .0065 ? [.0065 - c[0], c[1]] : null; };
       const tecido = assentar(nx, 34, (u, v) => {
         const a = lerp(-At, At, u), j = smooth(-0.1, 1, a / At), z = lerp(t0 + 0.13 * j, t1 - 0.03 * j, v) + 0.045 * noise2(a * 1.3, 2.2 + v * 0.6, 8) + a * 0.05;
         const g = dobras.reduce((s, [c, l, k, n], i) => s + k * smooth(n - 0.25, n + 0.3, a / hw * (i % 2 ? 1 : -1)) * Math.exp(-(((v - c - 0.09 * noise2(a * 1.9, i * 2.7, 6)) * 0.5 / l) ** 2)), 0);
-        const base = drape(B,a,z,.028,{hem:Math.min(A-Math.abs(a),zMax-z)});
+        const base = pano(a,z,.028,{hem:Math.min(A-Math.abs(a),zMax-z)});
         const ang = Math.min(Math.PI/2, Math.max(0,Math.abs(a)-hw+.05)/.078);
         const n = [Math.sign(a)*Math.sin(ang), Math.cos(ang), 0];
         const limite = V.dot(base,n)+.0046;
@@ -99,8 +136,8 @@ const cama = peca('Cama', 'Quarto', {
         const crista = .6*g + .4*Math.exp(-(((v-.36-.06*j)/.085)**2));
         const ponto = V.add(base,V.mul(n,.018+.013*g+.055*livre*crista));
         ponto[1] += livre*(.035*crista+.012*noise2(v*4,j,32));
-        return {p:ponto, n, limite};
-      }, {gramatura:390,atrito:.96,acomodar});
+        return {p:ponto, n, limite, solto: Math.abs(a) > hw+.03};
+      }, {gramatura:390,atrito:.96,acomodar,superficie});
       b.surface(tecido, nx, 34, M.knit, p.corManta, { dens: 95, flip: true, uv: (u, v) => [u * 2.1 * At / 1.06, v * 0.52] });
     }
     // travesseiros: duas colunas de casal para cima, uma no solteiro
@@ -109,9 +146,9 @@ const cama = peca('Cama', 'Quarto', {
     const liso = (d, k = 0.01) => (d >= k ? d : d <= -k ? 0 : (d + k) ** 2 / (4 * k));
     const colchao = ([px, py, pz]) => { const d = py - y - 0.002, q = liso(d); return [px, y + 0.002 + q, pz + 0.3 * (q - d) * (pz > 0.3 ? 1 : 0)]; }; // o que o peso achata sai um pouco para a frente
     const cabeceira = ([px, py, pz]) => [px, py, 0.125 + liso(pz - 0.125)];
-    const trav = (w, h, t, tint, seed, em, ry, rx, rz, apoios, mat = M.cotton) => {
+    const feitos = [], trav = (w, h, t, tint, seed, em, ry, rx, rz, apoios, mat = M.cotton) => {
       const poe = [T.move(em[0], y + em[1], em[2]), T.rotY(ry), T.rotX(rx), T.rotZ(rz)], tira = [T.move(-em[0], -y - em[1], -em[2]), T.rotY(-ry), T.rotX(-rx), T.rotZ(-rz)];
-      const face = pillow(b, w, h, t, mat, tint, seed, [colchao, ...apoios, ...poe], mat === M.cotton ? { desigual: 0.16, vinco: 2 } : { desigual: 0.1 });
+      const inicio = b.patches.length, face = pillow(b, w, h, t, mat, tint, seed, [colchao, ...apoios, ...poe], mat === M.cotton ? { desigual: 0.16, vinco: 2 } : { desigual: 0.1 }); feitos.push(b.patches.slice(inicio));
       return (p0) => { // encostar neste travesseiro: quem chega de trás é empurrado para a frente da face
         const l = tira.reduce((q, f) => f(q), p0), f = face(l[0], l[1]); if (!f) return p0;
         const d = l[2] - f[0] - 0.007; if (d >= 0.01 || d < -0.16) return p0;
@@ -121,6 +158,8 @@ const cama = peca('Cama', 'Quarto', {
     const atras = [trav(W, 0.48, 0.21, p.lencol, 3, [par ? -x - 0.04 : 0, 0.215, 0.27], 0.03, -0.42, 0, [cabeceira])]; if (par) atras.push(trav(W, 0.48, 0.2, p.lencol, 11, [x + 0.04, 0.215, 0.27], -0.05, -0.42, 0, [cabeceira]));
     const frente = [trav(W - 0.04, 0.45, 0.195, p.travesseiros, 23, [par ? -x - 0.01 : 0.01, 0.189, 0.47], 0.1, -0.62, 0.03, atras)]; if (par) frente.push(trav(W - 0.04, 0.45, 0.185, p.travesseiros, 37, [x + 0.02, 0.193, 0.462], -0.07, -0.6, -0.04, atras));
     if (p.almofada) trav(0.5, 0.3, 0.14, p.corAlmofada, 51, [0.03, 0.14, 0.615], 0.06, -0.66, 0.05, frente, M.uphol);
+    const para = V.sub(...[[0, 0, 1], [0, 0, 0]].map((o) => b.stack.reduceRight((q, f) => f(q), o))); // os cantos livres ainda podiam se cruzar
+    for (const [i, f] of feitos.entries()) for (const t of feitos.slice(0, i)) separarAlmofadas(f, t, para);
   },
 });
 

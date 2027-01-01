@@ -4,10 +4,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { abrir, listar, livre, revisar } from './conferir.mjs';
+import { abrir, listar, livre, piso, revisar } from './conferir.mjs';
 import { conferir } from '../src/conferir.js';
 import { montarCasa, trocar } from '../src/planta.js';
 import { buildScene, repintar } from '../src/scene.js';
+import './modelos.mjs';
 import { abrirNavegador } from './navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), args = process.argv.slice(2), fotos = args.includes('--fotos'), id = args.find((a) => !a.startsWith('--')) ?? 'apartamento';
@@ -35,8 +36,9 @@ await meta('V10 Sem regressão', () => { for (const p of listar()) { const r = r
 
 const pag = await abrirNavegador(RAIZ, imovel.planta, 'baixa'), { js, pedir, falhas } = pag;
 const ate = async (expr, o, ms = 30000) => { const fim = Date.now() + ms; while (Date.now() < fim) { if (await js(expr).catch(() => false)) return true; await espera(100); } throw new Error(`esperei ${ms / 1000} s e não aconteceu: ${o}`); };
+// a página pode estar rolando sozinha até uma ficha: clicar só mira depois de o botão ficar 6 quadros parado
 const q = (s) => `document.querySelector(${JSON.stringify(s)})`, clicar = async (s) => { // clique de mouse no meio do elemento: algo por cima dele faz a prova falhar, como faria com a pessoa
-  const r = await js(`(async()=>{const e=${q(s)};if(!e)return'não existe';e.scrollIntoView({block:'nearest',inline:'nearest'});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,t=document.elementFromPoint(x,y);return t&&(e===t||e.contains(t))?[x,y]:'está coberto ou fora da tela:'})()`); if (typeof r === 'string') throw new Error(`${r} ${s}`);
+  const r = await js(`(async()=>{const e=${q(s)};if(!e)return'não existe';const quadro=()=>new Promise(r=>requestAnimationFrame(r)),lugar=()=>{const b=e.getBoundingClientRect();return b.x+','+b.y};for(let i=0,k=0,l='';i<120&&k<6;i++){e.scrollIntoView({block:'nearest',inline:'nearest'});await quadro();const m=lugar();k=m===l?k+1:0;l=m}const b=e.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2,t=document.elementFromPoint(x,y);return t&&(e===t||e.contains(t))?[x,y]:'está coberto ou fora da tela:'})()`); if (typeof r === 'string') throw new Error(`${r} ${s}`);
   for (const type of ['mousePressed', 'mouseReleased']) await pedir('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 }); await espera(120);
 };
 const tela = (w, h, movel) => pedir('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: movel });
@@ -59,6 +61,24 @@ try {
       exige(livre(casa, ...c.em), `${c.nome}: a câmera para em cima de um móvel`); if (c.retrato) exige(livre(casa, ...c.retrato.em) && casa.zones[casa.zoneAt([c.retrato.em[0], 1.6, c.retrato.em[1]])]?.id === c.comodo, `${c.nome}: a câmera em pé para em cima de um móvel ou fora do cômodo`); await clicar(`[data-comodo=${c.id}]`); await espera(700); await pronto3d('apartamento');
       const onde = await js(`(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa,p=c.cam.p;return{id:c.dados.zones[c.dados.zoneAt(p)]?.id,p:[p[0],p[2]]}})()`); exige(onde.id === c.comodo && Math.hypot(onde.p[0] - c.em[0], onde.p[1] - c.em[1]) < 0.3, `${c.nome}: a câmera foi para ${onde.id} em ${onde.p}`); await foto(`comodo-${c.id}`);
     }
+    // Os atalhos mudam de vista com a tela coberta. Verifique também se é
+    // possível chegar andando desde a entrada sem cruzar obstáculos.
+    const {g,w,x0,z0,passo} = piso(casa);
+    for (const c of imovel.comodos) for (const vista of [c,c.retrato].filter(Boolean)) {
+      const [x,z] = vista.em;
+      exige(g[Math.round((z-z0)/passo)*w + Math.round((x-x0)/passo)] === 1, c.nome+' sem caminho livre desde a entrada');
+    }
+    await pedir('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    try {
+      for (const [i,c] of imovel.comodos.entries()) {
+        await clicar('.ap-mini');
+        await clicar(`.ap-lista button:nth-child(${i+1})`);
+        const r = await js(`(()=>{const {cam}=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa;
+          return {p:cam.p,yaw:cam.yaw,pitch:cam.pitch,fechado:!document.querySelector('.ap-mapa').open}})()`);
+        exige(r.fechado && Math.hypot(r.p[0]-c.em[0],r.p[1]-1.60,r.p[2]-c.em[1]) < .01, c.nome+' não chegou imediatamente pela planta');
+        exige(Math.abs(r.yaw-Math.PI+(c.giro??180)*Math.PI/180)<.001 && Math.abs(r.pitch-(c.inclina??-6)*Math.PI/180)<.001, c.nome+' com orientação incorreta');
+      }
+    } finally { await pedir('Emulation.setEmulatedMedia',{features:[]}); }
   });
   await meta('V8 Desempenho', async () => {
     const cont = `(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa;if(!c.R.__n){const f=c.R.render.bind(c.R);c.R.__n=1;c.R.render=(...a)=>{c.R.__n++;return f(...a)}}return c.R.__n})()`;
@@ -124,7 +144,8 @@ try {
         const nome = `${g.nome}, ${o.nome}`, nova = trocar(planta, o.trocas ?? {}), erros = conferir(nova); exige(!erros.length, `${nome}: ${erros.join('; ')}`); const casa = montarCasa(planta); repintar(casa, montarCasa(nova)); const pintada = Buffer.from(buildScene(casa).vertices); // com material ou medida diferente, repintar para com erro
         exige(pintada.equals(Buffer.from(buildScene(montarCasa(nova)).vertices)), `${nome}: repintar não dá o mesmo que montar de novo`); exige(pintada.equals(original) === !o.trocas, `${nome}: as cores ${o.trocas ? 'não mudam' : 'não voltam às da planta'}`);
         await clicar(`[data-acabamento=${g.id}-${o.id}]`); exige(await js(`[...document.querySelectorAll('[data-acabamento^=${g.id}-][aria-pressed=true]')].map(e=>e.dataset.acabamento).join()`) === `${g.id}-${o.id}`, `${nome}: não ficou marcada sozinha`); await espera(2500); const d = difere(base, await imagem());
-        exige(o.trocas ? d > 1.5 : d < 1, `${nome}: a imagem da sala mudou ${d.toFixed(2)} de 255`); exige(await js(`${janela3d}.__mesma===1`) && await onde() === antes, `${nome}: a troca recarregou o 3D ou moveu a câmera`); await foto(`cores-${g.id}-${o.id}`);
+        // 1,2: com a soma de quadros (TAA) o piso muda uns 1,4; voltar à cor da planta fica perto de 0,1
+        exige(o.trocas ? d > 1.2 : d < 1, `${nome}: a imagem da sala mudou ${d.toFixed(2)} de 255`); exige(await js(`${janela3d}.__mesma===1`) && await onde() === antes, `${nome}: a troca recarregou o 3D ou moveu a câmera`); await foto(`cores-${g.id}-${o.id}`);
       }
     }
     // a escolha volta depois de recarregar e chega à mensagem

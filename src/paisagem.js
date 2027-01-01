@@ -1,4 +1,4 @@
-// A paisagem vista das janelas: céu, serra, cidade e árvores. É ilustrativa: não mostra a vista real do endereço.
+// A paisagem das janelas usa uma captura cadastrada ou uma simulação de céu, serra, cidade e árvores.
 import { NOISE, OUTPUT } from './shaders.js';
 
 // número de 0 a 100, sempre o mesmo para o mesmo imóvel
@@ -19,6 +19,7 @@ uniform float uAlt; // altura do olho acima da rua
 uniform vec3 uMode; // dia, entardecer, noite
 uniform vec3 uSol; // direção do sol vista da fachada, quando a planta tem data e lugar; zero = a de cada horário
 uniform sampler2D uCeuDia,uCeuTarde;uniform vec2 uTemCeu; // foto do céu do dia e da tarde; 0 = sem ela
+uniform sampler2D uCopas;uniform float uTemCopa; // árvores fotografadas em 3D (tools/preparar-copas.py); 0 = copas por fórmula
 vec3 SOL,LS,LA,HZ; // direção do sol, luz do sol, luz do céu e cor da névoa
 float D,T,N; // peso de cada horário
 float faixa(float x,float a,float b,float e){return clamp((x-a)/e+.5,0.,1.)*clamp((b-x)/e+.5,0.,1.);}
@@ -109,6 +110,9 @@ vec3 predio(vec2 rd,float el,float px){
  else vidro=faixa(c.x,.34,.66,e.x)*faixa(c.y,.5,.76,e.y);
  if(t>.42&&t<.62&&r>.45&&cego<.5)cor=acento; // prumada de outra cor
  vidro*=alto;gr*=alto;sac*=alto;cor*=1.-(est>.55?.16:.05)*faixa(c.y,-.04,.05,e.y)*step(e.y,.6)-.1*step(alto,.5)*faixa(topo-y,.0,.16,fp);
+ if(tipo<.5&&est<=.9){float idade=h21(id+131.),perto1=1.-smoothstep(.12,.5,fp),risco=vn(vec2(u*5.+r*60.,v*.22))*.6+vn(vec2(u*15.,v*.5+r*9.))*.4;
+  cor*=1.-(.1+.3*idade)*smoothstep(.45,.85,risco)*perto1*(.45+.55*smoothstep(3.5,0.,topo-y)+.35*faixa(c.y,.02,.33,e.y));
+  cor*=.93+.14*vn(vec2(u*.11+r*30.,v*.05))-.16*idade*smoothstep(9.,0.,v);cor=mix(cor,vec3(dot(cor,vec3(.3,.6,.1))),.12+.22*idade);}
  vec2 ap=vec2(floor(col*.5)+lado*20.,an)+r*113.;float a=h21(ap),a2=h21(ap+7.7),jr=h21(vec2(col,an)+r*41.);
  // de dia o vidro devolve o céu; na sacada, fundo na sombra da laje
  vec3 vd=mix(vec3(.05,.065,.08)*(LA+.25*LS),HZ,.05+.2*jr*jr+(est>.9?.2:0.));vd=mix(vd,vec3(.5,.48,.44)*LA*.7,step(.72,jr)*.55);
@@ -173,6 +177,12 @@ vec3 folhas(vec2 q,vec2 pm,float R,float fp,vec3 S,float esp,float s){ // uma co
  float dif=max(dot(n,S)*.85+.15,0.),oc=mix(.8,smoothstep(.75,.05,dm)*.9+.22,viz)*smoothstep(-1.25,.35,q.y);
  vec3 c=esp<.38?vec3(.041,.087,.027):esp<.62?vec3(.096,.132,.043):esp<.84?vec3(.05,.087,.052):esp<.96?vec3(.124,.151,.051):s<.5?vec3(.34,.25,.045):vec3(.27,.145,.21); // às vezes, um ipê
  c*=(.85+.4*hv*viz)*(max(.28,1.+1.25*fol));return c*(LA*.62*oc+LS*1.25*dif*dif*mix(.35,1.,oc))+c*LS*.07*vec3(.9,1.,.3);}
+// Copa do atlas: cobertura, luz do céu e luz do sol, as duas já divididas pela cobertura. lin: 0 vista de cima, 1 quase de lado
+vec3 copaReal(vec2 q,float col,float lin,float lod){
+ vec2 u=(vec2(col,lin)+clamp(vec2(q.x,-q.y)*vec2(.37,.31)+vec2(.5,.47),.012,.988))/vec2(4.,6.);
+ vec3 m=vec3(textureLod(uCopas,u,lod).r,textureLod(uCopas,u+vec2(0.,1./3.),lod).r,textureLod(uCopas,u+vec2(0.,2./3.),lod).r);m*=m;
+ return vec3(m.x,m.yz/max(m.x,.04));}
+vec3 corDaCopa(float esp,float s){return esp<.34?vec3(.052,.092,.028):esp<.58?vec3(.086,.118,.038):esp<.8?vec3(.05,.084,.042):esp<.985?vec3(.108,.134,.05):s<.5?vec3(.3,.22,.05):vec3(.24,.14,.19);} // às vezes, um ipê
 // A e B: copas na frente e atrás do prédio que está a tb metros. Alfa = quanto cobrem
 void copas(float az,float el,float px,mat2 M,float tb,bool perto,out vec4 A,out vec4 B){
  A=B=vec4(0);float sob=ALT-16.;if(el>(sob>0.?-.0013*sob:-sob/22.))return;const float LR=${eco ? '.105' : '.078'};float k=sob>0.?max(0.,floor(log(sob/-el/22.)/LR)):0.; // começa onde o raio chega aos 16 m, a altura da maior copa; dos andares baixos, já está entre elas
@@ -190,6 +200,13 @@ void copas(float az,float el,float px,mat2 M,float tb,bool perto,out vec4 A,out 
     float l=.1+.045*R+.12*smoothstep(1.2,0.,pm.y+ALT),b=px*t+.02,x=pm.x-.12*sin(pm.y*.7+h*40.),a=smoothstep(l+b,l-b,abs(x))*smoothstep(-.45,-.8,q.y);vec3 c=ar(vec3(.13,.1,.07)*(.7+.6*vn(vec2(x*9.,pm.y*2.)+h*50.))*(LA*.5+LS*.3*clamp(.5+x/l*sign(S.z),0.,1.)+vec3(1.,.62,.26)*N*.045*smoothstep(12.,6.,min(g.x,g.y))),t);
     if(t<tb)A+=vec4(c,1)*a*(1.-A.a);else B+=vec4(c,1)*a*(1.-B.a);}
    if(dot(q,q)>1.8)continue;
+   if(uTemCopa>.5){ // o sol do atlas vem da esquerda: espelhar a copa o leva para o outro lado
+    vec2 qe=vec2(S.z>0.?-q.x:q.x,q.y)*mix(.94,1.1,h3);float lod=clamp(log2(px*t/R*.34*float(textureSize(uCopas,0).x)*.25)-.35,0.,4.5);
+    vec3 m=copaReal(qe,floor(h21(vec2(id+7.,k))*4.),step(t,ALT*2.6)<.5?1.:0.,lod);float al=smoothstep(.12,.8,m.x);if(al<.004)continue;
+    float contra=smoothstep(-.35,.65,S.x),base=smoothstep(.1,-.7,q.y);vec3 c=corDaCopa(fract(h2*7.7),h3)*(.78+.5*h);
+    c=mix(c,vec3(.07,.058,.042),.35*base*base)*(LA*(.18+1.1*m.y*m.y)*(1.-.45*base)+LS*(1.75*m.z*mix(1.,.3,contra)+.1*m.y*contra)*vec3(1.05,1.,.8));c=ar(c,t);
+    c+=c*vec3(1.,.62,.26)*N*3.5*smoothstep(.5,-1.,q.y)*smoothstep(13.,6.,min(g.x,g.y));
+    if(t<tb)A+=vec4(c,1)*al*(1.-A.a);else B+=vec4(c,1)*al*(1.-B.a);continue;}
    float dd=length(q)+.55*(vn(pm*.95+h*90.)-.5)+.3*(vn(pm*2.6+h2*50.)-.5),ff=px*t,e=ff/R*(1.+.8*N)+.02;if(ff<.2)dd+=.2*(vn(pm*6.3+h*31.)-.5);float al=smoothstep(1.+e,1.-e,dd);if(al<.004)continue;
    vec3 c=ar(folhas(q*.92,pm+h*30.,R,px*t,S,fract(h2*7.7),h3)*mix(1.,.8+.4*h,.8),t);
    c+=c*vec3(1.,.62,.26)*N*6.*smoothstep(.5,-1.,q.y)*smoothstep(13.,6.,min(g.x,g.y)); // a luz dos postes sobe pelas copas da rua
@@ -226,6 +243,8 @@ void main(){
 }`;
 export const SKY_FS = (momentos) => `#version 300 es
 precision highp float;precision highp sampler2DArray;in vec2 vN;out vec4 oC;uniform mat4 uInv;uniform vec3 uEye;uniform float uSkyK;uniform float uMode[${momentos}];uniform vec2 uDir;uniform sampler2DArray uPano;${OUTPUT} // uDir: para onde a fachada olha
+uniform sampler2D uFotoVista;
+uniform vec2 uCalibracao; // coluna do norte e linha do horizonte. Zero na linha indica simulação.
 // Duas projeções rígidas evitam interpolar profundidades na silhueta dos prédios.
 vec2 coord(vec3 d,bool perto){
  vec2 q=vec2(d.z/max(d.x,.001),d.y/max(length(d.xz),.001));
@@ -237,6 +256,15 @@ vec2 coord(vec3 d,bool perto){
 }
 void main(){
  vec4 p=uInv*vec4(vN,1,1);vec3 d=p.xyz/p.w-uEye;
+ // Foto equiretangular em coordenadas do mundo, contínua entre fachadas.
+ if(uCalibracao.y>0.){
+  vec2 uv=uCalibracao+vec2(atan(d.x,-d.z)/6.28318531,-atan(d.y,length(d.xz))/3.14159265);
+  // Evita que a costura no sul pareça um salto de uma volta inteira no cálculo do mip.
+  vec2 dx=dFdx(uv),dy=dFdy(uv);
+  dx.x-=round(dx.x);dy.x-=round(dy.x);
+  oC=vec4(enc(textureGrad(uFotoVista,uv,dx,dy).rgb*uSkyK),1);
+  return;
+ }
  vec2 lateral=vec2(-uDir.y,uDir.x);
  d=vec3(dot(d.xz,uDir),d.y,dot(d.xz,lateral))/max(length(d.xz),1e-3*length(d));
  vec3 olho=vec3(dot(uEye.xz,uDir),uEye.y-1.6,dot(uEye.xz,lateral));

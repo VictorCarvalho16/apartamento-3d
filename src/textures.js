@@ -9,8 +9,9 @@ export const ceus = {};
 // rel: relevo em x e y, aspereza relativa em z. Sem elas, vale a versão gerada por fórmula.
 // Abaixo de 1024 vêm as versões menores, <nome>-<cor|rel>-<lado>.webp (tools/reduzir-texturas.mjs): menos download para o mesmo desenho na tela.
 const FOTOS = { [LAYER.GRAIN]: 'madeira', [LAYER.UPHOL]: 'estofado', [LAYER.RUG]: 'juta', [LAYER.PERCAL]: 'percal', [LAYER.LINHO]: 'linho', [LAYER.FELPA]: 'felpa', [LAYER.COURO]: 'couro', [LAYER.STONE]: 'marmore', [LAYER.CONCRETE]: 'cimento', [LAYER.KNIT]: 'trico' };
+const EXTRAS = { [LAYER.BORRACHA]: 'borracha-piso', [LAYER.GARAGEM]: 'concreto-garagem' }, pedidosExtras = new Map();
 const fotos = new Map(), pedidos = new Map(); let pedidoCeu = null; // fotos: camada -> [cor, rel] do maior lado que chegou; pedidos: lado -> promessa
-const baixar = async (n) => { const r = await fetch(`assets/texturas/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+const baixar = async (n, pasta = 'texturas') => { const r = await fetch(`assets/${pasta}/${n}.webp`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
 const baixarPar = async (camada, n, lado) => {
   try {
     const par = await Promise.all(['cor', 'rel'].map((p) => baixar(`${n}-${p}${lado < 1024 ? `-${lado}` : ''}`)));
@@ -19,11 +20,28 @@ const baixarPar = async (camada, n, lado) => {
 };
 // lado: o das texturas do nível (quality.js). Um conjunto maior já pedido serve, porque o motor reduz; subir de nível baixa o que falta
 export const carregarFotos = (lado) => {
-  pedidoCeu ??= Promise.all(['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } }));
+  pedidoCeu ??= Promise.all([(async () => { try { ceus.copas = await baixar(lado < 1024 ? 'copas-512' : 'copas'); } catch (e) { console.warn(`Sem as copas: ${e.message}`); } })(), ...['dia', 'tarde'].map(async (h) => { try { ceus[h] = await baixar(`ceu-${h}`); } catch (e) { console.warn(`Sem o céu ${h}: ${e.message}`); } })]);
   let serve = [...pedidos.keys()].find((l) => l >= lado);
   if (!serve) pedidos.set(serve = lado, Promise.all(Object.entries(FOTOS).map(([camada, n]) => baixarPar(Number(camada), n, lado))));
   return Promise.all([pedidos.get(serve), pedidoCeu]);
 };
+// fotos que só alguns imóveis usam; camadas: extrasDe(planta)
+export const carregarExtras = (camadas, lado) => Promise.all(camadas.map((l) => { const id = `${l}-${lado}`; if (!pedidosExtras.has(id)) pedidosExtras.set(id, baixarPar(l, EXTRAS[l], lado)); return pedidosExtras.get(id); }));
+// Texturas dos modelos importados que a planta usa (ver modelos.js), cada uma no tamanho do nível. Se uma falhar, a peça fica lisa, na cor média dela
+const modelos = new Map();
+export const carregarTexturasDosModelos = (camadas, lado) => Promise.all(camadas.map(async ({ chave }) => {
+  const id = `${chave}-${lado}`; if (modelos.has(id)) return; const fim = lado < 1024 ? `-${lado}` : '';
+  try { modelos.set(id, await Promise.all(['cor', 'rel'].map((p) => baixar(`${chave}-${p}${fim}`, 'modelos')))); } catch (e) { console.warn(`Sem a textura do modelo ${chave}: ${e.message}`); }
+}));
+export function makeModelos(gl, camadas, lado, aniso = 4) { // null na planta sem modelos: nada é criado e o sombreado nem tem esse trecho
+  if (!camadas.length) return null; const T = gl.TEXTURE_2D_ARRAY, an = gl.getExtension('EXT_texture_filter_anisotropic'), liso = [[188, 188, 188, 255], [128, 128, 150, 255]];
+  const [cor, rel] = [0, 1].map((i) => {
+    const t = gl.createTexture(); gl.bindTexture(T, t); gl.texStorage3D(T, Math.log2(lado) + 1, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, lado, lado, camadas.length);
+    for (const [k, { chave }] of camadas.entries()) { const im = modelos.get(`${chave}-${lado}`)?.[i]; gl.texSubImage3D(T, 0, 0, 0, k, lado, lado, 1, gl.RGBA, gl.UNSIGNED_BYTE, im ?? Uint8Array.from({ length: lado * lado * 4 }, (_, j) => liso[i][j % 4])); }
+    gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); if (an) gl.texParameterf(T, an.TEXTURE_MAX_ANISOTROPY_EXT, aniso); return t;
+  });
+  return { cor, rel };
+}
 export const comFoto = (m) => (m.foto && fotos.has(m.layer) ? { ...m, ...m.foto } : m);
 // A foto da madeira é um laminado: dez faixas de uns 20 cm com o mesmo desenho, lado a lado, e os nós na mesma posição. Aqui cada faixa
 // desliza, espelha e estica por conta própria. A emenda fica entre dois nós, onde o veio é reto, e a textura continua sem fim nos dois sentidos.
@@ -55,6 +73,11 @@ vec2 cell(vec2 u,float n){vec2 p=u*n,i=floor(p),f=p-i;float d=9.,id=0.;for(int y
 vec3 mat(vec2 u,out float h,out float r){
  h=0.;r=1.;vec3 c=vec3(1);
  if(uL==${LAYER.PLAIN}){h=.25*fb(u,vec2(48),4);r=1.+.12*fb(u,vec2(6),4);c*=1.+.02*fb(u,vec2(8),4);}
+ // Grava os sulcos no mapa de normais uma vez, junto com a rugosidade.
+ else if(uL==${LAYER.ESCOVADO}){
+  float riscos=fb(u,vec2(5.,128.),3), manchas=fb(u,vec2(9.,12.),3);
+  h=.62*riscos+.08*manchas;r=1.+.24*riscos+.15*manchas;c*=1.+.055*riscos;
+ }
  else if(uL==${LAYER.PLASTER}||uL==${LAYER.COURO})h=.9*smoothstep(-.35,.5,fb(u,vec2(70),3)); // rolo de pintura: só grão fino, porque variação larga parece sujeira
  else if(uL==${LAYER.GRAIN}){
   float w=fb(u,vec2(1,4),2),w2=fb(u,vec2(3,14),3);
@@ -75,8 +98,15 @@ vec3 mat(vec2 u,out float h,out float r){
  else if(uL==${LAYER.UPHOL}){float n=84.;vec2 p=u*n+.35*vec2(pn(u*vec2(12,60),vec2(12,60)),pn(u*vec2(60,12),vec2(60,12)));vec2 i=mod(floor(p),n),f=fract(p)-.5;float ch=mod(i.x+i.y,2.);
   float t=mix(cos(f.x*PI)*(.55+.45*cos(f.y*PI)),cos(f.y*PI)*(.55+.45*cos(f.x*PI)),ch);float id=mix(hs(vec2(i.x,floor(i.y/3.))),hs(vec2(floor(i.x/3.)+300.,i.y)),ch);
   h=1.6*t+.4*fb(u,vec2(140),2);c*=(.62+.42*t)*(.78+.44*id);}
- else if(uL==${LAYER.LEAF}){float x=abs(u.x-.5)*2.;float mid=1.-smoothstep(0.,.06,x);float v=fract(u.y*9.-x*1.7);float ve=smoothstep(.09,0.,min(v,1.-v))*(1.-x);
-  float n=fb(u,vec2(6),4);h=9.*mid*-1.-3.*ve+2.*n;c=mix(vec3(1.),vec3(1.9,1.7,1.5),clamp(mid*.8+ve*.35,0.,1.));c*=1.+.35*n;c*=mix(1.,.8,x*x);r=1.+.3*n;}
+ else if(uL==${LAYER.LEAF}){
+  float x=abs(u.x-.5)*2., n=fb(u,vec2(5.,11.),4);
+  float mid=1.-smoothstep(.0,.036*(1.-.68*u.y),x);
+  float linha=u.y*8.6-1.18*x-.54*x*x+.15*n+.18*step(.5,u.x);
+  float veia=(1.-smoothstep(.0,.064,abs(fract(linha+.5)-.5)))*(1.-x*x);
+  float rede=fb(u,vec2(41.,73.),3);
+  h=-5.*mid-1.6*veia+1.5*n+.42*rede;
+  c=vec3(.91,.97,.83)+vec3(.78,.54,.29)*(mid+.42*veia);
+  c*=(1.+.46*n+.18*rede)*(1.-.18*x*x);r=1.+.27*n+.14*rede-.11*mid;}
  else if(uL==${LAYER.STONE}){ // mármore: veios diagonais que afinam e somem
   float w1=fb(u,vec2(2),5),w2=fb(u+.43,vec2(4),5),cl=fb(u+.2,vec2(3),4);
   float a=abs(sin(PI*(u.x+2.*u.y+1.15*w1+.3*w2))),b2=abs(sin(PI*(3.*u.x+2.*u.y+1.5*w2+.7*w1)));
@@ -129,15 +159,19 @@ function screen(ctx, S) { // editor de código, 0.604 x 0.349
   ctx.restore();
 }
 
-export function makeTextures(gl, size = 1024, aniso = 4) {
-  const levels = Math.log2(size) + 1, mk = (fmt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, fmt, size, size, NUM_LAYERS); return t; };
+export function makeTextures(gl, size = 1024, aniso = 4, extras = []) {
+  const total = Math.max(NUM_LAYERS, ...extras.map((l) => l + 1));
+  const levels = Math.log2(size) + 1, mk = (fmt) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, levels, fmt, size, size, total); return t; };
   const alb = mk(gl.SRGB8_ALPHA8), nrm = mk(gl.RGBA8), fb = gl.createFramebuffer(), p = program(gl, FULL_VS, FS);
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, size, size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(p.id); gl.uniform1f(p.u.uSize, size);
   gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   for (let l = 0; l < NUM_LAYERS; l++) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.uniform1i(p.u.uL, l); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  // sem a foto, a camada extra fica lisa
+  for (const l of extras) { gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.clearBufferfv(gl.COLOR, 0, [0.5, 0.5, 0.5, 0.5]); gl.clearBufferfv(gl.COLOR, 1, [0.5, 0.5, 0.5, 1]); }
   if (fotos.size) {
     const f = program(gl, FULL_VS, FOTO_FS), t = [gl.createTexture(), gl.createTexture()]; gl.useProgram(f.id); gl.uniform1i(f.u.uC, 0); gl.uniform1i(f.u.uR, 1);
     for (const [l, im] of fotos) {
+      if (l >= NUM_LAYERS && !extras.includes(l)) continue; // de outro imóvel aberto antes
       gl.uniform1f(f.u.uLod, Math.max(0, Math.log2(im[0].width / size))); gl.uniform1i(f.u.uFaixas, l === LAYER.GRAIN ? 1 : 0);
       for (const i of [0, 1]) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t[i]); gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, im[i]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, alb, 0, l); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, nrm, 0, l); gl.drawArrays(gl.TRIANGLES, 0, 3);

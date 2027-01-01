@@ -1,54 +1,43 @@
 # Exportar para Blender, Unity e outros
 
-Análise de 21/12/2026, para decidir no futuro. Nada disto foi implementado.
+O comando gera um arquivo GLB (glTF binário 2.0) por planta. As malhas, os materiais, as imagens e as luzes ficam no mesmo arquivo. A exportação é de mão única. As edições no Blender ou Unity ficam no programa de destino.
 
-## Resumo
+## Gerar os arquivos
 
-Um único arquivo **GLB** (glTF binário, formato aberto) atende os dois. O Blender importa direto e o Unity importa com o pacote oficial glTFast. O mesmo arquivo serve para Unreal, Godot e Three.js.
+Na raiz do projeto, use Node.js 22 ou mais recente com WebSocket disponível e um navegador da família Chromium com WebGL2. A ferramenta abre o servidor local e o navegador em segundo plano, gera as imagens e fecha os dois. Não há pacotes npm para instalar.
 
-A recomendação é fazer as etapas 1 e 2, com um comando `npm run exportar` que gera o `apartamento.glb`.
+```sh
+npm run exportar
+npm run exportar -- apartamento estudio
+npm run exportar -- --saida meus-arquivos estudio
+```
 
-## O que passa e o que dá trabalho
+Sem argumentos, o comando grava `exportados/apartamento.glb`. A segunda chamada cria os dois arquivos em `exportados/`, pasta ignorada pelo Git. A terceira grava `meus-arquivos/estudio.glb`. Se repetir a chamada, o arquivo de mesmo nome será substituído.
 
-| Parte | Situação |
-| --- | --- |
-| Formas e medidas | Quase direto: 324 mil triângulos, já em metros e com Y para cima, como no glTF |
-| Cores, brilho e metal | Quase direto: `src/materials.js` vira material padrão |
-| Nomes dos objetos | Falta criar: `src/geometry.js` junta tudo por cômodo, sem "cama" ou "geladeira" separadas |
-| Texturas | `src/textures.js` gera na placa de vídeo; precisam ser salvas como imagem, pelo navegador |
-| Piso de tábuas e azulejos | O desenho é feito em `src/shaders.js` e precisa virar imagem |
-| Espelhos, vidros e TVs | Vão como material simples, com ajuste final no destino |
-| Luz pré-calculada | O glTF não tem um padrão para isso |
-| Andar, colisão e botões | Não vão; precisam ser refeitos no destino |
+O navegador é procurado nos locais de instalação habituais. Se necessário, defina `CHROME` com o caminho do executável. No macOS, por exemplo, use `export CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Em Linux sem GPU, a variável pode apontar para um script que invoque o Chromium com SwiftShader e repasse os argumentos.
 
-## A luz em cada programa
+## Usar a cena
 
-- **Blender:** não levar a luz pronta. O arquivo leva o sol e as lâmpadas, e o Cycles recalcula.
-- **Unity, caminho simples:** levar as lâmpadas e recalcular a luz lá dentro. O segundo mapa de coordenadas, usado para isso, já existe no projeto.
-- **Unity, caminho fiel:** exportar a nossa luz em imagens e criar um shader próprio. Mantém o visual e o liga e desliga de cada lâmpada, mas é mais trabalhoso.
+No Blender, escolha **Arquivo → Importar → glTF 2.0**. No Unity, instale o pacote glTFast e importe o GLB para o projeto. Confira o suporte do importador a cores de vértice e à extensão `KHR_lights_punctual`.
 
-## Esforço
+- **Organização.** A raiz leva o nome da planta. Cada cômodo tem sua malha estrutural e agrupa os móveis por identificador. Procure `cama` ou `geladeira` na árvore. Os objetos apoiados são filhos do móvel de base. Ao mover uma mesa, seus objetos acompanham o movimento.
+- **Escala.** Uma unidade equivale a um metro. O glTF usa Y para cima. O Blender converte (x, y, z) para (x, −z, y). O pivô é o ponto de inserção definido na planta. Giros, escalas e espelhamentos já estão aplicados aos vértices.
+- **Materiais.** A cor final combina a imagem em sRGB com a tinta linear em `COLOR_0`. As imagens comuns têm 1024 × 1024 pixels. As tábuas e os azulejos usam padrões repetíveis de 2048 × 2048 com as medidas de `src/materials.js` e do shader. A repetição pode mudar a distribuição dos veios. Metal e rugosidade são valores do material. O relevo fino do shader, o reflexo dos espelhos, os vidros e as telas têm representação simplificada.
+- **Iluminação.** O arquivo inclui o primeiro sol da planta e as luminárias, com cor, posição e direção. Lâmpadas pontuais permanecem pontuais. Discos e fitas direcionais usam cones. A intensidade é aproximada e todos os circuitos de iluminação são exportados ligados. Ajuste as potências e recalcule a luz no destino. A TV não entra como luminária.
 
-As estimativas são do tempo de trabalho do Claude, sem contar as revisões.
+As etapas 1 e 2 da [issue #24](https://github.com/VictorCarvalho16/apartamento-3d/issues/24) cobrem a cena estática. A paisagem do navegador, a luz pré-calculada, o controle de circuitos, as colisões e a navegação da visita ficam fora do GLB. A ferramenta não altera a planta nem recalcula o bake.
 
-| Etapa | Tempo |
-| --- | --- |
-| 1. GLB com objetos separados e nomeados, cores e lâmpadas | 20 a 40 min |
-| 2. Texturas, piso e azulejos como imagem | 30 a 60 min |
-| 3. Luz fiel no Unity, com shader próprio | 1 a 2 h |
-| 4. Andar e colisão no Unity | cerca de 30 min |
+## Conferir
 
-O arquivo deve ficar entre 30 e 60 MB com texturas (estimativa). Só a geometria dá uns 12 MB.
+Gere os dois arquivos e execute os testes na raiz do repositório.
 
-## O que pesa na decisão
+```sh
+npm run exportar -- apartamento estudio
+node tools/testar-glb.mjs
+node tools/conferir-imagem.mjs --so F7
+blender -b --factory-startup --python-exit-code 1 -P tools/conferir-glb.py -- exportados/apartamento.glb exportados/estudio.glb
+```
 
-- **As etapas 1 e 2** resolvem o Blender e dão uma boa base no Unity.
-- **As etapas 3 e 4** só valem se o destino for mesmo um aplicativo em Unity.
-- **Ajuda a engine:** separar e nomear os objetos é parte do que a biblioteca de móveis precisa.
-- **É só de ida:** mudanças feitas no Blender ou no Unity não voltam para este projeto.
+No macOS, se o Blender não estiver no PATH, use `/Applications/Blender.app/Contents/MacOS/Blender` no lugar de `blender`. O teste Node compara hierarquia, limites, pivôs, triângulos, imagens, luzes e assinatura da cena com as plantas. O teste Blender abre cada arquivo em uma cena vazia e verifica a importação e a conversão de eixos.
 
-## Decisão em aberto
-
-Para que será a exportação: imagens e vídeos no Blender, um aplicativo em Unity ou os dois? Isso define se as etapas 3 e 4 entram.
-
-Veja também: [transformar o projeto em engine](engine.md) e [uso de rede e escala](rede-e-escala.md).
+Para a validação independente do formato, abra os arquivos no [glTF Validator da Khronos](https://github.khronos.org/glTF-Validator/). A ferramenta de validação é externa ao exportador.

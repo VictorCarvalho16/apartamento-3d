@@ -20,6 +20,7 @@
   <div id="bar">
     <p id="origem" hidden></p>
     <button id="fotografar" title="Fotografia (F)"><kbd>F</kbd>Foto</button>
+    <button data-act="cena" id="cena" hidden><kbd>L</kbd><span id="cenaLabel">Cena</span></button>
     <button data-act="time"><kbd>T</kbd><span id="timeLabel">Dia</span></button>
   </div>
 </div>
@@ -74,6 +75,7 @@
 </div>
 <!-- baixa os módulos todos de uma vez, em vez de um chamar o outro -->
 <link rel="modulepreload" href="src/fotografia.js">
+<link rel="modulepreload" href="src/fotometria.js">
 <link rel="modulepreload" href="src/casca.js">
 <link rel="modulepreload" href="src/catalogo.js">
 <link rel="modulepreload" href="src/conferir.js">
@@ -95,6 +97,8 @@
 <link rel="modulepreload" href="src/moveis/sala.js">
 <link rel="modulepreload" href="src/moveis/varanda.js">
 <link rel="modulepreload" href="src/paisagem.js">
+<link rel="modulepreload" href="src/panoramas.js">
+<link rel="modulepreload" href="src/ferragens.js">
 <link rel="modulepreload" href="src/parts.js">
 <link rel="modulepreload" href="src/tecido.js">
 <link rel="modulepreload" href="src/pecas.js">
@@ -106,6 +110,9 @@
 <link rel="modulepreload" href="src/shaders.js">
 <link rel="modulepreload" href="src/sol.js">
 <link rel="modulepreload" href="src/textures.js">
+<link rel="modulepreload" href="src/modelos.js">
+<link rel="modulepreload" href="src/moveis/importados.js">
+<link rel="modulepreload" href="src/moveis/modelos-indice.js">
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

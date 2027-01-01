@@ -4,6 +4,29 @@
   "aviso": "Demonstração: o prédio é fictício e o endereço serve só para mostrar um bairro real.",
   "planta": "apartamento",
   "telefone": "",
+  "panoramas": [
+    {
+      "andar": 1, "altura": 8, "hora": "Dia", "azimute": 108, "horizonte": 0.5,
+      "data": null, "horario": null, "autoria": "Sergej Majboroda",
+      "autorizacao": "CC0", "privacidadeRevisada": true, "amostra": true,
+      "arquivo": "assets/panoramas/urban_courtyard_02.jpg"
+    },
+    {
+      "andar": 12, "altura": 41, "hora": "Dia", "azimute": 315, "horizonte": 0.5,
+      "data": null, "horario": null, "autoria": "Dimitrios Savva e Jarod Guest",
+      "autorizacao": "CC0", "privacidadeRevisada": true, "amostra": true,
+      "arquivo": "assets/panoramas/hotel_rooftop_balcony.jpg"
+    }
+  ],
+  "pontos": [
+    { "nome": "Porta da varanda", "em": [2.43, 1.55, 5.69], "material": "Esquadria de alumínio escuro", "referencia": "porta-varanda", "entrega": "Incluído" },
+    { "nome": "Cortina da sala", "em": [2.13, 1.82, 6.78], "material": "Tecido bege com pregas", "referencia": "cortina-sala", "entrega": "Opcional" },
+    { "nome": "Quadro da sala", "em": [1.2, 1.62, 7.06], "material": "Gravura com moldura em nogueira", "referencia": "quadro-sala-2", "entrega": "Ilustrativo" },
+    { "nome": "Parede da sala", "em": [0.8, 2.24, 7.149], "material": "Pintura", "grupo": "paredes", "referencia": "sala · sul", "entrega": "Incluído" },
+    { "nome": "Parede do quarto", "em": [1.1, 1.85, -2.399], "material": "Pintura", "referencia": "quarto · norte", "entrega": "Incluído" },
+    { "nome": "Revestimento do banheiro", "em": [-4.899, 1.85, 0.85], "material": "Azulejo claro", "referencia": "banheiro · oeste", "entrega": "Incluído" },
+    { "nome": "Parede da varanda", "em": [3.15, 1.5, 2.551], "material": "Pintura externa", "referencia": "varanda · norte", "entrega": "Incluído" }
+  ],
   "resumo": [
     { "rotulo": "Área, com a varanda", "valor": "cerca de 68 m²" },
     { "rotulo": "Quarto", "valor": "1" },

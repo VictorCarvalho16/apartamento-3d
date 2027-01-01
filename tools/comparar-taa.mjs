@@ -1,4 +1,5 @@
-// node tools/comparar-taa.mjs antes|depois — quadros PNG a 30 Hz para a #66.
+// node tools/comparar-taa.mjs antes|depois: quadros PNG do mesmo giro, sem (antes) e com (depois) a soma de quadros (#66).
+// Rode primeiro o antes: ele grava a exposição e o balanço de branco que o depois reaproveita. Meça com medir-taa.mjs.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { abrirNavegador, fotografar } from './navegador.mjs';
@@ -22,7 +23,7 @@ try {
       return {time: ${time}, ...Object.fromEntries(c.circuitos.map(k => [k.id, +ligadas.includes(k.id)]))};
     })()`);
     await fotografar(p.js, { de, yaw, pitch }, luz);
-    if (await p.js('!!casa.R.taa') !== (lado === 'depois')) throw Error('Modo de antialiasing incorreto');
+    if (await p.js('!!casa.R.Q.taa') !== (lado === 'depois')) throw Error('Modo de antialiasing incorreto');
     const ref = pasta + nome + '.json';
     if (lado === 'antes') writeFileSync(ref, await p.js('JSON.stringify({exposure:casa.R.exposure, wb:casa.R.wb})'));
     await p.js(`Object.assign(casa.R, ${readFileSync(ref, 'utf8')}); 1`);
@@ -40,7 +41,7 @@ try {
       })()`);
       if (png) writeFileSync(pasta + lado + '/' + nome + '-' + i + '.png', Buffer.from(png.split(',')[1], 'base64'));
     }
-    console.log(nome, await p.js('[casa.R.W,casa.R.H,!!casa.R.taa]'));
+    console.log(nome, await p.js('[casa.R.W,casa.R.H,!!casa.R.Q.taa]'));
   }
   if (p.falhas.length) throw Error(p.falhas.join('\n'));
 } finally { await p.fechar(); }

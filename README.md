@@ -22,6 +22,7 @@ Depois abra o endereço que aparece no terminal (http://localhost:5173, ou a pr�
 | E ou clique | acender ou apagar o que está na mira |
 | 1 a 9 | luzes e TV do cômodo onde você está; os botões embaixo e a tela inicial mostram quais |
 | T | dia, entardecer, noite (ou as horas da planta, com [sol real](docs/planta.md#sol-real)) |
+| L | próxima cena de luz, nas plantas que têm [cenas](docs/planta.md) |
 | + e − | aproximar e afastar, até 3× (a roda do mouse também) |
 | H | esconder a interface |
 | Esc ou botão Menu | pausar e trocar a qualidade |
@@ -35,7 +36,7 @@ Na tela inicial e no Menu há cinco opções: Automática, Alta, Média, Baixa e
 ## Como funciona
 
 - **Planta:** cada imóvel é um arquivo em `plantas/`, com cômodos, portas, janelas, luzes e móveis. `src/planta.js` deduz dele colisão, reflexos, botões e entrada de luz, `src/conferir.js` aponta erros e `src/casca.js` constrói paredes e aberturas.
-- **Móveis:** `src/moveis/` tem 95 peças com medidas e cores ajustáveis, reunidas em `src/catalogo.js`. `src/pecas.js` coloca cada uma no lugar, `src/parts.js` tem as formas comuns, `src/geometry.js` gera as malhas e `src/scene.js` junta tudo.
+- **Móveis:** `src/moveis/` tem 96 peças com medidas e cores ajustáveis, reunidas em `src/catalogo.js`. `src/pecas.js` coloca cada uma no lugar, `src/parts.js` tem as formas comuns, `src/geometry.js` gera as malhas e `src/scene.js` junta tudo.
 - `tools/bake.mjs` calcula a iluminação global com ray tracing na CPU e grava em `tools/luz/`. Depois, `tools/luz.mjs` divide o resultado em arquivos por cômodo e por qualidade, em `assets/luz/`. Cada circuito de luz é calculado em separado, e por isso liga e desliga em tempo real.
 - `src/renderer.js` e `src/shaders.js` desenham a cena: sombra do sol, reflexos por cômodo, espelhos, vidros, sombra de contato, bloom e exposição automática. Só os cômodos visíveis pelas portas são desenhados. `src/paisagem.js` cria a vista das janelas, uma cidade ilustrativa diferente para cada imóvel.
 - `src/textures.js` cria madeira, mármore, cimento, tecidos e quadros ao carregar a página.
@@ -55,8 +56,8 @@ Tudo também está em página, em `/docs/`: https://victorcarvalho16.github.io/a
 - [Início](docs/inicio.md): como criar um imóvel e todos os comandos.
 - [O arquivo de planta](docs/planta.md): como criar um imóvel novo.
 - [Biblioteca de móveis](docs/moveis.md): como usar as peças e criar outras.
-- [Catálogo](docs/catalogo.md): as 95 peças, com tamanhos, limites, cores e materiais.
+- [Catálogo](docs/catalogo.md): as 96 peças, com tamanhos, limites, cores e materiais.
 - [Origem das texturas](docs/texturas.md): autor e licença de cada imagem.
 - [Uso de rede e escala](docs/rede-e-escala.md): quanto a página baixa, os níveis de qualidade e a estimativa para 400 m².
 - [Transformar em engine](docs/engine.md): esforço, ganho e plano para reaproveitar o projeto em outros imóveis.
-- [Exportar para Blender, Unity e outros](docs/exportacao.md): o que passa, o que dá trabalho e o esforço por etapa.
+- [Exportar para Blender, Unity e outros](docs/exportacao.md) com `npm run exportar` em GLB, com móveis editáveis e texturas incorporadas.

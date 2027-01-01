@@ -6,9 +6,12 @@ const minuscula = (t) => (/^\p{Lu}\p{Ll}/u.test(t) ? t[0].toLowerCase() + t.slic
 
 const chamar = (l) => (l.tipo === 'metro' && !/metr[ôo]|esta[çc][ãa]o/i.test(l.nome) ? `metrô ${l.nome}` : l.nome).replace(/\s+/g, ' '); // a estação costuma ter o nome do bairro
 
-export function redigir({ imovel, predio, bairro, estado, minutos }) {
+const trechoDaFoto = (foto) => `Quero saber mais sobre esta foto de ${foto.nome} (${foto.hora}). ${foto.origem ?? "Vista ilustrativa"}.\n${foto.link}`;
+
+export function redigir({ imovel, predio, bairro, estado, minutos, foto }) {
   const achar = (lista, ids) => ids.map((id) => lista.find((x) => x.id === id)).filter(Boolean), areas = achar(predio.areas, estado.interesses), lugares = achar(bairro.lugares, estado.rotina);
   const t = [`Olá! Fiz a visita online do ${imovel.nome} (${imovel.endereco}) e gostaria de saber mais sobre o apartamento.`];
+  if (foto) t.push(trechoDaFoto(foto));
   if (estado.andar !== null) t.push(`Prefiro um andar por volta do ${estado.andar}º.`);
   if (areas.length) t.push(`No prédio, o que mais me interessou foi: ${juntar(areas.map((a) => minuscula(a.nome)))}.`);
   if (lugares.length) t.push(`Pensando na minha rotina, olhei estas distâncias a pé: ${juntar(lugares.map((l) => `${chamar(l)} (cerca de ${minutos(l.metros)} min)`))}.`);
@@ -19,6 +22,7 @@ export function redigir({ imovel, predio, bairro, estado, minutos }) {
 
 export function montar(janela, ctx) {
   const numero = String(ctx.imovel.telefone ?? '').replace(/\D/g, ''), caixa = novo('div', 'ct'), topo = novo('div', 'ct-topo'), titulo = novo('h2', '', 'Mensagem para o corretor');
+  let fotoDoTexto = null, trecho = ''; // a vista considerada no último texto e o parágrafo dela que está no campo
   let gerado = null, aviso = 0; // gerado: o último texto escrito pela página; se o campo está diferente dele, a pessoa editou
   titulo.tabIndex = -1; titulo.autofocus = true; topo.append(titulo, botao('Fechar', () => janela.close()));
 
@@ -41,14 +45,29 @@ export function montar(janela, ctx) {
 
   function ligar() { const t = campo.value; enviar.href = `https://wa.me/${numero}?text=${encodeURIComponent(t.toWellFormed?.() ?? t)}`; editada.hidden = t === gerado; enviar.hidden = copiar.disabled = !t.trim();
     mantido.textContent = redigir(ctx) === gerado ? 'O texto que você mudou foi mantido. Refazer descarta a sua edição.' : 'Você marcou outras coisas depois de mudar o texto, e elas não entraram. Refazer inclui tudo, mas descarta a sua edição.'; }
-  function escrever() { campo.value = gerado = redigir(ctx); ligar(); }
+  function escrever() { campo.value = gerado = redigir(ctx); fotoDoTexto = ctx.foto; trecho = ctx.foto ? trechoDaFoto(ctx.foto) : ''; ligar(); }
+  // a pessoa editou: só o parágrafo da vista entra ou é trocado, o resto fica como ela escreveu
+  function incluirFoto() {
+    const emDia = redigir({ ...ctx, foto: fotoDoTexto }) === gerado; // nada mais mudou desde o último texto
+    if (ctx.foto) {
+      const novoTrecho = trechoDaFoto(ctx.foto), texto = campo.value;
+      if (!texto.includes(novoTrecho)) {
+        const corte = texto.indexOf('\n\n');
+        campo.value = trecho && texto.includes(trecho) ? texto.replace(trecho, () => novoTrecho)
+          : corte < 0 ? [texto.trimEnd(), novoTrecho].filter(Boolean).join('\n\n') : `${texto.slice(0, corte)}\n\n${novoTrecho}${texto.slice(corte)}`;
+      }
+      trecho = novoTrecho;
+    }
+    if (emDia) { gerado = redigir(ctx); fotoDoTexto = ctx.foto; }
+    ligar();
+  }
   campo.addEventListener('input', () => { limpar(); ligar(); });
 
   return {
     abrir() {
       const { interesses, rotina } = ctx.estado, semPredio = !interesses.length, semBairro = !rotina.length; limpar(); falta.hidden = !semPredio && !semBairro; noPredio.hidden = !semPredio; noBairro.hidden = !semBairro;
       dizer.textContent = semPredio && semBairro ? 'A mensagem já pode ir assim. Se você marcar o que gostou no prédio e os lugares da sua rotina, isso entra no texto.' : semPredio ? 'Dá para incluir também o que você gostou no prédio.' : 'Dá para incluir também os lugares da sua rotina.';
-      if (gerado === null || campo.value === gerado) escrever(); else ligar();
+      if (gerado === null || campo.value === gerado) escrever(); else incluirFoto();
     },
     fechar: limpar,
   };
