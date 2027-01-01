@@ -317,15 +317,19 @@ export function curtainRod(b, x, y, z0, z1, wallX) {
 
 // almofada: caixa macia e estufada
 // jeito(p, q): amassado próprio, com q de -1 a 1 em cada eixo · vivo: [eixo, lado] da face contornada por uma costura
-export function soft(b, min, max, r, mat, tint, puff = [0, 0.02, 0], N = 10, { jeito, vivo } = {}) {
+// costuras: mais contornos como o de vivo, mas que aproveitam a luz da face em que estão, sem ocupar o mapa de luz
+// reto: o relevo é pequeno, e cada face guarda no mapa de luz o tamanho da caixa reta
+export function soft(b, min, max, r, mat, tint, puff = [0, 0.02, 0], N = 10, { jeito, vivo, costuras = [], reto = false } = {}) {
+  const caixa = reto && Object.assign(new b.constructor(b.density), { stack: b.stack.slice() }); if (caixa) subdivBox(caixa, min, max, r, mat, tint, N);
   const c = V.mul(V.add(min, max), 0.5), h = V.mul(V.sub(max, min), 0.5);
   b.with((p) => { const q = [0, 1, 2].map((k) => (p[k] - c[k]) / h[k]), f = q.map((x) => Math.max(0, 1 - x * x)), m = [p[0] + puff[0] * q[0] * f[1] * f[2], p[1] + puff[1] * q[1] * f[0] * f[2], p[2] + puff[2] * q[2] * f[0] * f[1]]; return jeito ? jeito(m, q) : m; }, () => {
-    subdivBox(b, min, max, r, mat, tint, N); if (!vivo) return;
-    const [a, s] = vivo, u = (a + 1) % 3, v = (a + 2) % 3, e = r * 0.707, path = [], fora = [], reta = 7; // corre pelo meio da quina arredondada
+    const inicio = b.patches.length; subdivBox(b, min, max, r, mat, tint, N); if (caixa) for (const [i, { w, h }] of caixa.patches.entries()) Object.assign(b.patches[inicio + i], { w, h });
+    const costura = (b, [a, s]) => { const u = (a + 1) % 3, v = (a + 2) % 3, e = r * 0.707, path = [], fora = [], reta = 7; // corre pelo meio da quina arredondada
     for (let k = 0; k < 4; k++) { const cu = [1, -1, -1, 1][k] * (h[u] - r), cv = [1, 1, -1, -1][k] * (h[v] - r), nu = [-1, -1, 1, 1][k] * (h[u] - r), nv = [1, -1, -1, 1][k] * (h[v] - r), P = (x, y, g) => { const o = [0, 0, 0], f = [0, 0, 0]; o[a] = s * (h[a] - r + e); o[u] = x; o[v] = y; f[a] = s * 0.707; f[u] = 0.707 * Math.cos(g); f[v] = 0.707 * Math.sin(g); path.push(V.add(c, o)); fora.push(f); };
       for (let i = 0; i < 3; i++) { const g = (k + i / 3) * Math.PI / 2; P(cu + e * Math.cos(g), cv + e * Math.sin(g), g); }
       const g = (k + 1) * Math.PI / 2; for (let i = 0; i < reta; i++) P(lerp(cu, nu, i / reta) + e * Math.cos(g), lerp(cv, nv, i / reta) + e * Math.sin(g), g); }
-    path.push(path[0]); fora.push(fora[0]); b.tube(path, 0.0036, 4, mat, V.mul(tint, 0.94), { dens: 25, fora });
+    path.push(path[0]); fora.push(fora[0]); b.tube(path, 0.0036, 4, mat, V.mul(tint, 0.94), { dens: 25, fora }); };
+    if (vivo) costura(b, vivo); for (const c of costuras) b.detalhe((d) => costura(d, c), b.patches[inicio + 2 * c[0] + (c[1] > 0 ? 1 : 0)]);
   });
 }
 const catmull = (a, t) => { const n = a.length - 1, x = Math.min(n - 1e-9, Math.max(0, t * n)), i = Math.floor(x), f = x - i, g = (k) => a[Math.min(n, Math.max(0, k))];
