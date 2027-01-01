@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { abrir, listar, livre, revisar } from './conferir.mjs';
+import { abrir, listar, livre, piso, revisar } from './conferir.mjs';
 import { conferir } from '../src/conferir.js';
 import { montarCasa, trocar } from '../src/planta.js';
 import { buildScene, repintar } from '../src/scene.js';
@@ -61,6 +61,24 @@ try {
       exige(livre(casa, ...c.em), `${c.nome}: a câmera para em cima de um móvel`); if (c.retrato) exige(livre(casa, ...c.retrato.em) && casa.zones[casa.zoneAt([c.retrato.em[0], 1.6, c.retrato.em[1]])]?.id === c.comodo, `${c.nome}: a câmera em pé para em cima de um móvel ou fora do cômodo`); await clicar(`[data-comodo=${c.id}]`); await espera(700); await pronto3d('apartamento');
       const onde = await js(`(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa,p=c.cam.p;return{id:c.dados.zones[c.dados.zoneAt(p)]?.id,p:[p[0],p[2]]}})()`); exige(onde.id === c.comodo && Math.hypot(onde.p[0] - c.em[0], onde.p[1] - c.em[1]) < 0.3, `${c.nome}: a câmera foi para ${onde.id} em ${onde.p}`); await foto(`comodo-${c.id}`);
     }
+    // Os atalhos mudam de vista com a tela coberta. Verifique também se é
+    // possível chegar andando desde a entrada sem cruzar obstáculos.
+    const {g,w,x0,z0,passo} = piso(casa);
+    for (const c of imovel.comodos) for (const vista of [c,c.retrato].filter(Boolean)) {
+      const [x,z] = vista.em;
+      exige(g[Math.round((z-z0)/passo)*w + Math.round((x-x0)/passo)] === 1, c.nome+' sem caminho livre desde a entrada');
+    }
+    await pedir('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    try {
+      for (const [i,c] of imovel.comodos.entries()) {
+        await clicar('.ap-mini');
+        await clicar(`.ap-lista button:nth-child(${i+1})`);
+        const r = await js(`(()=>{const {cam}=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa;
+          return {p:cam.p,yaw:cam.yaw,pitch:cam.pitch,fechado:!document.querySelector('.ap-mapa').open}})()`);
+        exige(r.fechado && Math.hypot(r.p[0]-c.em[0],r.p[1]-1.60,r.p[2]-c.em[1]) < .01, c.nome+' não chegou imediatamente pela planta');
+        exige(Math.abs(r.yaw-Math.PI+(c.giro??180)*Math.PI/180)<.001 && Math.abs(r.pitch-(c.inclina??-6)*Math.PI/180)<.001, c.nome+' com orientação incorreta');
+      }
+    } finally { await pedir('Emulation.setEmulatedMedia',{features:[]}); }
   });
   await meta('V8 Desempenho', async () => {
     const cont = `(()=>{const c=document.querySelector('[data-painel=apartamento] iframe').contentWindow.casa;if(!c.R.__n){const f=c.R.render.bind(c.R);c.R.__n=1;c.R.render=(...a)=>{c.R.__n++;return f(...a)}}return c.R.__n})()`;
