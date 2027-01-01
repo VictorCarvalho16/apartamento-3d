@@ -342,7 +342,7 @@ void main(){
   L+=reforco*uCargaCupula*(1.-smoothstep(.08,.25,abs(Ng.y)));
  }
  // relevo fino reage à direção da luz usando a sonda da sala
- vec2 cq=(vP.xz-uConR.xy)*uConR.zw,cx=dFdx(cq),cy=dFdy(cq);if(Ng.y>.9&&vP.y<(B.w>.3?.036:.002))L*=1.-.72*textureGrad(uCon,cq,cx,cy).r; // pés finos: a luz calculada não tem pontos para eles
+ vec2 cq=(vP.xz-uConR.xy)*uConR.zw,cx=dFdx(cq),cy=dFdy(cq);if(Ng.y>.9&&vP.y<(B.w>.3?.036:.002))L*=1.-.8*textureGrad(uCon,cq,cx,cy).r; // pés finos: a luz calculada não tem pontos para eles
  vec3 eg=textureLod(uEnv,Ng,5.).rgb;float le=lum(eg)+1e-5,occ=clamp(lum(L)/le,0.,1.);${q.bumps ? 'vec3 en=textureLod(uEnv,N,5.).rgb;L*=clamp(pow((lum(en)+1e-5)/le,1.25),.55,1.6);' : ''}
  L+=vec3(1.,1.13,1.35)*1.6e-3*(.75+.25*N.y); // resto de luz a que o olho se acostuma: com tudo apagado ainda dá para se orientar
  float sombraLocal=0.;
@@ -490,7 +490,7 @@ void main(){bool dentro=!gl_FrontFacing&&!FO[vM];if(vY<.036&&(!gl_FrontFacing||S
 export const CON_BLUR = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT;uniform vec2 uS;
 void main(){float m=0.; // lê a média de 2 × 2 pontos, que é um ponto do resultado: fresta de um ponto só, entre duas chapas, não é pé
- for(int i=0;i<128;i++){float r=sqrt((float(i)+.5)/128.),a=float(i)*2.399963;m=max(m,smoothstep(.12,.5,textureLod(uT,vUV+vec2(cos(a),sin(a))*r*uS,1.).r)*(1.-r)*(1.-r));}oC=vec4(m);}`;
+ for(int i=0;i<128;i++){float r=sqrt((float(i)+.5)/128.),a=float(i)*2.399963;m=max(m,smoothstep(.12,.5,textureLod(uT,vUV+vec2(cos(a),sin(a))*r*uS,1.).r)*pow(1.-r,3.));}oC=vec4(m);}`;
 
 export const SKY_VS = `#version 300 es
 out vec2 vN;void main(){vN=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.;gl_Position=vec4(vN,1,1);}`;

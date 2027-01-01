@@ -133,7 +133,7 @@ export class Renderer {
   }
 
   _contato() { // sombra de contato no chão de cada cômodo, desenhada uma única vez
-    const gl = this.gl, { con, conBlur } = this.p, fb = gl.createFramebuffer(), M = 0.1, R = 0.055, tex = (w, h, n) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, gl.R8, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+    const gl = this.gl, { con, conBlur } = this.p, fb = gl.createFramebuffer(), M = 0.1, R = 0.045, tex = (w, h, n) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, gl.R8, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
     this.con = this.zones.map(({ lo, hi }, z) => {
       const x = lo[0] - M, y = lo[2] - M, sx = hi[0] + M - x, sy = hi[2] + M - y, k = Math.min(130, this.Q.sun * 0.75 / Math.max(sx, sy)), w = Math.ceil(sx * k), h = Math.ceil(sy * k), r = [x, y, 1 / sx, 1 / sy];
       const a = tex(w * 2, h * 2, 2), d = gl.createRenderbuffer(), t = tex(w, h, 5); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w * 2, h * 2); // desenha com o dobro dos pontos e guarda a metade

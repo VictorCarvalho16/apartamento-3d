@@ -83,7 +83,7 @@ const carro = peca('Carro', 'Garagem', { // a frente do carro olha para +z
     // peça redonda (lente, emblema) assentada na lataria: em t e s, com o eixo do torno para fora
     const cravar = (t, s, d, fn) => { const o = lataria(t, s, d), X = V.norm(V.sub(lataria(t + 0.02, s, d), lataria(t - 0.02, s, d))), Y0 = V.sub(lataria(t, s + 0.03, d), lataria(t, s - 0.03, d)), n = V.norm(V.cross(X, Y0)), Z = V.cross(X, n), g = (v) => V.add(V.mul(X, v[0]), V.add(V.mul(n, v[1]), V.mul(Z, v[2]))), f = (v) => V.add(o, g(v)); f.n = g; b.with(f, fn); };
 
-    b.box([-w + 0.29, F.chao - 0.03, -h + 0.16], [w - 0.29, 0.66, h - 0.24], M.matte, PRETO, { dens: 12 }); // assoalho e fundo das caixas de roda
+    b.box([-w + 0.29, F.chao - 0.03, -h + 0.16], [w - 0.29, Math.max(0.66, F.roda + arco + 0.02), h - 0.24], M.matte, PRETO, { dens: 12 }); // assoalho e fundo das caixas de roda
     // divisões das portas
     const z1 = capo - 0.1, z2 = cacamba ? cima.a + 0.06 : lerp(cima.f, cima.a, p.modelo === 'seda' ? 0.44 : 0.5), z3 = Math.max(eixos[1] + (p.modelo === 'seda' ? 0.22 : 0.3), F.vidro - h + 0.2), fimVidro = cacamba ? (k) => tCab(z2 + 0.03, k) : () => ({ hatch: 3.6, seda: 3.76, suv: 4.12 })[p.modelo];
     lados((lado) => b.with(lado < 0 ? [T.flip(0)] : [], () => {
