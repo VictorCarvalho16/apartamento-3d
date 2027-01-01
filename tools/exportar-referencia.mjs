@@ -45,6 +45,8 @@ try{
      gl.uniform3f(a.u.uEye,2.9,1.6,4.9);gl.uniform2f(a.u.uDir,1,0);
      gl.uniform1fv(a.u.uMode,st.mode);gl.uniform1f(a.u.uSkyK,st.skyK);
      R._bind(a,'uPano',0,gl.TEXTURE_2D_ARRAY,R.pano);
+     // Sem foto cadastrada, mas em unidade própria: o WebGL recusa dois tipos de textura na mesma.
+     R._bind(a,'uFotoVista',1,gl.TEXTURE_2D,null);
      gl.bindVertexArray(R.empty);gl.drawArrays(gl.TRIANGLES,0,3);
     }
     const erro=gl.getError();if(erro)throw Error('GL '+erro);
