@@ -564,7 +564,16 @@ vec3 agx(vec3 rgb) {
 }
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
-void main(){vec3 c=texture(uT,vUV).rgb;c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
+// Nitidez adaptativa discreta, fora do histórico. Limita o resultado aos vizinhos.
+uniform bool uCAS;
+vec3 nitidez(vec3 c){
+ vec3 n=textureLodOffset(uT,vUV,0.,ivec2(0,1)).rgb, s=textureLodOffset(uT,vUV,0.,ivec2(0,-1)).rgb;
+ vec3 e=textureLodOffset(uT,vUV,0.,ivec2(1,0)).rgb, w=textureLodOffset(uT,vUV,0.,ivec2(-1,0)).rgb;
+ vec3 lo=min(c,min(min(n,s),min(e,w))), hi=max(c,max(max(n,s),max(e,w)));
+ float k=.105*sqrt(max(0.,min(lo.g,1.-hi.g))/max(.001,hi.g));
+ return clamp((c-k*(n+s+e+w))/(1.-4.*k),lo,hi);
+}
+void main(){vec4 amostra=texture(uT,vUV);vec3 c=amostra.rgb;if(uCAS && amostra.a<59.)c=nitidez(c);c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
  vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-.32*smoothstep(.25,1.15,length(q));
  float l=dot(texture(uLoc,vUV).rgb,vec3(.236,.795,.08));c*=pow(1.+l*l*l,-.24); // a região clara desce inteira, como em uma foto bem exposta: as dobras dentro dela mantêm o contraste
  if(uTratamento==0){
@@ -589,3 +598,44 @@ void main(){vec3 c=texture(uT,vUV).rgb;c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004
   c=clamp(c,0.,1.);
  }
  c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));float n=h(gl_FragCoord.xy+uSeed)+h(gl_FragCoord.yx+uSeed+7.)-1.;c+=n*(1.6/255.);oC=vec4(c,1);}`;
+
+// Histórico em RGB comprimido, como a cena. Alfa guarda distância axial em metros.
+export const TAA_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+out vec4 oC;
+uniform highp sampler2D uCena, uZ, uAnterior;
+uniform mat4 uVolta;
+uniform float uPeso;
+uniform bool uParado;
+void main(){
+ vec2 px=1./vec2(textureSize(uCena,0));
+ float z=texture(uZ,vUV).r;
+ vec3 c=texture(uCena,vUV).rgb;
+ oC=vec4(c, .04/(1.-z*(1.-.04/60.)));
+ // A paisagem não tem profundidade de superfície. Conserva a amostra panorâmica.
+ if(uPeso==0. || z==1.) return;
+ // Com a câmera fixa, uma borda subpixel pode alternar entre duas profundidades.
+ // Mantém a média nessa borda sem misturar mudanças grandes, como a imagem da TV.
+ if(uParado){
+   vec3 h=textureLod(uAnterior,vUV,0.).rgb;
+   oC.rgb=mix(c,h,uPeso*(1.-smoothstep(.18,.5,length(c-h))));
+   return;
+ }
+ // Reprojeta entre câmeras sem deslocamento subpixel para acumular no centro do pixel.
+ vec4 p=uVolta*vec4(vec3(vUV,z)*2.-1.,1.);
+ if(p.w<=0.) return;
+ vec3 q=p.xyz/p.w*.5+.5;
+ if(any(lessThan(q,vec3(px*.5,0.))) || any(greaterThan(q,vec3(1.-px*.5,1.00001)))) return;
+ vec4 a=textureLod(uAnterior,q.xy,0.);
+ float esperado=.04/(1.-min(q.z,1.)*(1.-.04/60.));
+ float erro=abs(a.a-esperado)/max(.2,esperado);
+ if(erro>.06) return;
+ vec3 n=textureLodOffset(uCena,vUV,0.,ivec2(0,1)).rgb, s=textureLodOffset(uCena,vUV,0.,ivec2(0,-1)).rgb;
+ vec3 e=textureLodOffset(uCena,vUV,0.,ivec2(1,0)).rgb, w=textureLodOffset(uCena,vUV,0.,ivec2(-1,0)).rgb;
+ vec3 lo=min(c,min(min(n,s),min(e,w))), hi=max(c,max(max(n,s),max(e,w)));
+ vec3 h=clamp(a.rgb,lo,hi);
+ float delta=length(a.rgb-c);
+ float peso=uPeso*(1.-smoothstep(.015,.06,erro))*(1.-.9*smoothstep(.13,.48,delta));
+ oC.rgb=mix(c,h,peso);
+}`;
