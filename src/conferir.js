@@ -29,6 +29,8 @@ export function conferir(planta) {
   // circuitos (podem ter o mesmo id de um cômodo ou de uma peça)
   const circuits = new Map(); for (const c of planta.circuitos ?? []) uniq(c.id, `circuito ${c.id}`, circuits);
   for (const k of ['noite', 'acesas']) for (const c of planta[k] ?? []) if (!circuits.has(c)) say(k, `não existe o circuito "${c}"`);
+  for (const c of planta.circuitos ?? []) if (c.kelvin !== undefined && !(num(c.kelvin) && c.kelvin >= 2000 && c.kelvin <= 6500)) say(`circuito ${c.id}`, 'kelvin vai de 2000 a 6500');
+  const cenas = new Map(); if (planta.cenas !== undefined && !(Array.isArray(planta.cenas) && planta.cenas.every((c) => c && typeof c === 'object'))) say('cenas', 'precisa ser uma lista de objetos'); else for (const c of planta.cenas ?? []) { uniq(c.id, `cena ${c.id}`, cenas); if (!c.nome) say(`cena ${c.id}`, 'falta o nome'); if (!Array.isArray(c.acesas)) say(`cena ${c.id}`, 'falta a lista "acesas"'); else for (const k of c.acesas) if (!circuits.has(k)) say(`cena ${c.id}`, `não existe o circuito "${k}"`); }
 
   // acabamentos: { mat, cor, pontos }
   const finish = (a, onde) => { if (!a) return; if (a.mat !== undefined && !Object.hasOwn(M, a.mat)) say(onde, `não existe o material "${a.mat}"`); if (a.cor !== undefined && !rgb(a.cor)) say(onde, `não existe a cor "${a.cor}"`); };

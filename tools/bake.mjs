@@ -1,11 +1,12 @@
 // Pré-cálculo da iluminação global. Sem dependências: BVH + ray tracing em JS com worker_threads.
 // Uso: node tools/bake.mjs [planta] [qualidade]   (0.15 = rascunho, 1 = final). Usa metade dos núcleos; para mudar, NUCLEOS=2 node tools/bake.mjs ...
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { buildScene } from '../src/scene.js';
 import { montarCasa, assinatura } from '../src/planta.js';
 import { MATS, G } from '../src/materials.js';
+import { lerIES, naTabela, tabela } from '../src/fotometria.js';
 import { split, abrirPlanta, mestre, NUCLEOS } from './luz.mjs';
 
 // --direcional grava os momentos para o comparativo da qualidade Alta.
@@ -182,12 +183,13 @@ function workerMain() {
   const setT = (i, side) => { const o = i * 3; nx = nrm[o] * side; ny = nrm[o + 1] * side; nz = nrm[o + 2] * side; X = pos[o] + nx * EPS; Y = pos[o + 1] + ny * EPS; Z = pos[o + 2] + nz * EPS; basis(); };
 
   // base perpendicular à direção de cada luz, para sortear pontos na superfície dela
+  const perfis = new Map(), perfil = (nome) => { if (!perfis.has(nome)) perfis.set(nome, tabela(lerIES(readFileSync(new URL(`./ies/${nome}.ies`, import.meta.url), 'utf8')))); return perfis.get(nome); };
   const lights = casa.lights.map((L) => { const d = L.d ?? [0, -1, 0], u = Math.abs(d[1]) < 0.9 ? [-d[2], 0, d[0]] : [1, 0, 0], l = Math.hypot(...u); let U = u.map((x) => x / l); const k = U[0] * d[0] + U[1] * d[1] + U[2] * d[2]; U = U.map((x, i) => x - k * d[i]); const m = Math.hypot(...U); U = U.map((x) => x / m);
     // O atlas é multiplicado pela força do circuito na exibição. Converter
     // a radiância da peça para essa mesma unidade evita aplicar a força duas vezes.
     const circuito = casa.circuitos.find(c => c.grupo === L.g);
     const emissao = dispersao && circuito?.forca > 0 ? (circuito.brilho?.forca ?? 0) / circuito.forca : 0;
-    return { emissao, k: 1, ...L, d, U, W: [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], mask: L.zones.reduce((a, z) => a | (1 << z), 0) }; });
+    return { emissao, k: 1, ...L, tabela: L.perfil && perfil(L.perfil), d, U, W: [d[1] * U[2] - d[2] * U[1], d[2] * U[0] - d[0] * U[2], d[0] * U[1] - d[1] * U[0]], mask: L.zones.reduce((a, z) => a | (1 << z), 0) }; });
   // ponto ao ar livre: a abertura ou área aberta mais próxima, que diz para que lado fica o céu. Dentro de um cômodo devolve null
   const rooms = ZONES.filter((q) => !q.externo).map((q) => Float64Array.from([q.lo[0], -1, q.lo[2], q.hi[0], q.hi[1] + 1, q.hi[2]]));
   const away = ([p, r]) => Math.hypot(Math.max(p[0] - X, 0, X - r[0]), Math.max(p[1] - Y, 0, Y - r[1]), Math.max(p[2] - Z, 0, Z - r[2]));
@@ -267,7 +269,7 @@ function workerMain() {
         if ((X - p[0]) * d[0] + (Y - p[1]) * d[1] + (Z - p[2]) * d[2] <= 0) continue; const disk = L.type === 'disk';
         for (let k = 0; k < n; k++) {
           const s = fr((k + 0.5) / n + r1), t = fr(radical(k) + r2); let g, h; if (disk) { const r = L.r * Math.sqrt(s); g = r * Math.cos(2 * PI * t); h = r * Math.sin(2 * PI * t); } else { g = L.w * (t - 0.5); h = L.h * (s - 0.5); }
-          const c = vis(p[0] + U[0] * g + W[0] * h, p[1] + U[1] * g + W[1] * h, p[2] + U[2] * g + W[2] * h, 0.003); a += c * Math.max(0, -(dX * d[0] + dY * d[1] + dZ * d[2]));
+          const c = vis(p[0] + U[0] * g + W[0] * h, p[1] + U[1] * g + W[1] * h, p[2] + U[2] * g + W[2] * h, 0.003); a += c * (L.tabela ? naTabela(L.tabela, -(dX * d[0] + dY * d[1] + dZ * d[2]) <= 0 ? 0 : -(dX * L.eixo[0] + dY * L.eixo[1] + dZ * L.eixo[2])) : Math.max(0, -(dX * d[0] + dY * d[1] + dZ * d[2])));
         }
         a *= disk ? L.r * L.r / n : L.w * L.h / n / PI; if (L.type === 'strip') a *= PI;
         if (disk) a *= 1 + L.emissao;

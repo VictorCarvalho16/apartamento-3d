@@ -65,9 +65,11 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - Almofadas soltas afundadas no assento no salão, no modelo e no `sol-real`: subiram 2 cm nas plantas.
 - Luminária do estúdio encostada na janela: andou 15 cm. O F4 acusa essa mudança, que é intencional.
 - Almofadas soltas (#56): agora assentam no sofá e recostam no encosto, e o F4 acusa de 6 a 12 cm no apartamento, no estúdio e no modelo em relação à versão anterior. É intencional; a colisão não mudou, e `node tools/conferir-tecidos.mjs` confere o contato.
+- Sombra em dentes sob o sedã (#60): o carro era aberto por baixo e o cálculo descartava pontos do piso; o fundo foi fechado (`src/moveis/garagem.js`).
+- Pontos escuros nas molduras da porta branca e tracejado no rodapé do salão (#60): a leitura da luz saía do triângulo na borda (`src/shaders.js`).
+- Risco de sol no rodapé do estúdio (#60): a amostra do sol agora se afasta das paredes nos dois sentidos (`src/shaders.js`).
+- Fachos, temperatura de cor e cenas do apartamento (#61): em [luminarias.md](luminarias.md).
 
 Continuam:
 
-- Sombra em dentes no chão sob a lateral do sedã. Não sai sem a sombra de contato nem com 4× mais amostras na luminária.
-- Painéis da porta branca pontilhados: está na luz calculada; corrigir pede recalcular a do apartamento.
-- Almofadas afundam de 5 a 12 mm no apartamento: a correção é em `plantas/apartamento.json`.
+- Pontos claros junto ao rejunte do box, no banheiro do apartamento. A correção das bordas (#60) não os resolve; a causa ainda não foi investigada.

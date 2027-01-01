@@ -49,6 +49,25 @@
      "padrao": 0.05,
      "min": 0.03,
      "max": 0.2
+    },
+    "perfil": {
+     "nome": "Facho",
+     "tipo": "opcao",
+     "padrao": "difuso",
+     "opcoes": {
+      "difuso": "espalha por igual",
+      "spot-24": "spot de 24 graus",
+      "spot-36": "spot de 36 graus",
+      "downlight-60": "luz de teto de 60 graus",
+      "downlight-90": "luz de teto aberta, de 90 graus"
+     }
+    },
+    "mira": {
+     "nome": "Inclinação do facho para a frente, em graus (só com um facho escolhido)",
+     "tipo": "numero",
+     "padrao": 0,
+     "min": 0,
+     "max": 40
     }
    }
   },

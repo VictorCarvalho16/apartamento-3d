@@ -35,5 +35,5 @@ export async function abrirNavegador(raiz, id, qualidade) {
   } catch (e) { await fechar(); throw e; }
 }
 
-// enquadra e espera a luz do que está à vista; a imagem fica em #c
-export const fotografar = (js, { de, yaw, pitch, optica = null }, luzes) => js(`(async()=>{const foto=()=>casa.shot(${JSON.stringify(de)},${yaw},${pitch},${JSON.stringify(luzes)},${JSON.stringify(optica)});await foto();for(let i=0;casa.loader&&i<40&&!casa.loader.ready(casa.R.need);i++){await new Promise(r=>setTimeout(r,80));if(casa.loader.ready(casa.R.need))await foto();}casa.R.render(casa.st,casa.cam)})()`);
+// enquadra e espera a luz e os reflexos do que está à vista; a imagem fica em #c
+export const fotografar = (js, { de, yaw, pitch, optica = null }, luzes) => js(`(async()=>{const foto=()=>casa.shot(${JSON.stringify(de)},${yaw},${pitch},${JSON.stringify(luzes)},${JSON.stringify(optica)});await foto();for(let i=0;casa.loader&&i<40&&!casa.loader.ready(casa.R.need);i++){await new Promise(r=>setTimeout(r,80));if(casa.loader.ready(casa.R.need))await foto();}for(let i=0;i<600&&casa.R.need.some((z)=>casa.R.envDirty[z]>1);i++){if(i%8===0)await new Promise(requestAnimationFrame);casa.R.render(casa.st,casa.cam);}casa.R.render(casa.st,casa.cam)})()`);

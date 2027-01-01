@@ -88,6 +88,8 @@ const carro = peca('Carro', 'Garagem', { // a frente do carro olha para +z
     const z1 = capo - 0.1, z2 = cacamba ? cima.a + 0.06 : lerp(cima.f, cima.a, p.modelo === 'seda' ? 0.44 : 0.5), z3 = Math.max(eixos[1] + (p.modelo === 'seda' ? 0.22 : 0.3), F.vidro - h + 0.2), fimVidro = cacamba ? (k) => tCab(z2 + 0.03, k) : () => ({ hatch: 3.6, seda: 3.76, suv: 4.12 })[p.modelo];
     lados((lado) => b.with(lado < 0 ? [T.flip(0)] : [], () => {
       pele(b, lataria, col.map((c) => c[0]), (i) => [...passos(sDe(...col[i]), 1, 11), ...passos(1, 2, 5).slice(1)], meio, ...pint);
+      // fundo: fecha o vão entre a saia e o assoalho, senão o chão enxerga o verso da lataria
+      for (const [t0, t1, n] of [[0, tDe(eixos[0] + arco + g), 16], [tDe(eixos[0] - arco - g), tDe(eixos[1] + arco + g), 8], [tDe(eixos[1] - arco - g), 6, 16]]) pele(b, (u, v) => { const q = lataria(lerp(t0, t1, u), 0); return [lerp(q[0], Math.min(q[0], w - 0.3), v), q[1], lerp(q[2], Math.max(-h + 0.17, Math.min(h - 0.25, q[2])), v)]; }, passos(0, 1, n), () => [0, 1], meio, M.matte, PRETO, 12);
       // capô e tampa traseira: r vai do meio (0) à borda (1) e v, da ponta do carro até perto da cabine
       const chao = (q) => [q[0], 0, q[2]], tampo = (ponta, canto, zf, alto, vinco) => { // ponta: t no meio do carro; canto: t onde a borda vira lateral
         const E = lataria(canto, 2), tf = tDe(zf), Lz = E[2] - zf, tx = (x) => { let a = ponta, c = canto; for (let i = 0; i < 24; i++) { const m = (a + c) / 2; if (lataria(m, 2)[0] < x) a = m; else c = m; } return (a + c) / 2; };
