@@ -612,7 +612,7 @@ export const TRATAMENTOS = Object.freeze(['atual', 'agx', 'aces']);
  */
 export const POST_FS = `#version 300 es
 precision highp float;in vec2 vUV;out vec4 oC;uniform sampler2D uT,uBl,uLoc;uniform float uSeed;uniform float uAsp;uniform vec3 uWB;
-uniform int uTratamento;uniform float uNitidez;uniform vec2 uPx;
+uniform int uTratamento;uniform float uNitidez,uVinheta;uniform vec2 uPx;
 const vec3 pesosY = vec3(.2126,.7152,.0722);
 vec3 agx(vec3 rgb) {
  // sRGB linear para Rec.2020, compressão de gama e distribuição em 16,5 pontos.
@@ -636,7 +636,7 @@ vec3 nitida(vec3 c){if(uNitidez<=0.)return c;
  float w=-uNitidez*sqrt(clamp(min(lo.g,1.-hi.g)/max(hi.g,1e-3),0.,1.));
  return clamp((c+(a+b+d+e)*w)/(1.+4.*w),lo,hi);}
 void main(){vec3 c=nitida(texture(uT,vUV).rgb);c*=c;c/=max(1.-max(c.r,max(c.g,c.b)),.004);c=mix(c,texture(uBl,vUV).rgb,.055);
- vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-.32*smoothstep(.25,1.15,length(q));
+ vec2 q=(vUV-.5)*vec2(uAsp,1);c*=1.-uVinheta*smoothstep(.25,1.15,length(q));
  float l=dot(texture(uLoc,vUV).rgb,vec3(.236,.795,.08));c*=pow(1.+l*l*l,-.24); // a região clara desce inteira, como em uma foto bem exposta: as dobras dentro dela mantêm o contraste
  if(uTratamento==0){
   // Referência preservada para comparar a mesma entrada HDR.
@@ -651,9 +651,9 @@ void main(){vec3 c=nitida(texture(uT,vUV).rgb);c*=c;c/=max(1.-max(c.r,max(c.g,c.
    // ACES para interiores: abrir as sombras e comprimir suavemente os
    // claros antes da curva. O mesmo fator nos três canais mantém o matiz.
    float intensidade=dot(rgb,pesosY);
-   float ganho=1.+.33*exp(-intensidade*6.);
+   float ganho=1.+.2*exp(-intensidade*6.);
    float ombro=pow(1.+.15*intensidade,.39);
-   c=aces(rgb*(ganho/ombro));
+   c=min(aces(rgb*(ganho/ombro))*1.04,1.); // a curva sozinha para antes do branco: o ganho leva sol e lâmpadas até lá
    float y=dot(c,pesosY);
    c=mix(vec3(y),c,1.+.13*(1.-smoothstep(.35,.86,y)));
   }
