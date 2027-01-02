@@ -59,8 +59,9 @@ function updateLights(dt) {
   else for (const t of casa.circuitos) if (t.tv && cur[t.id] > 0) for (const z of t.comodos) if (R.seen?.includes(z)) R.envDirty[z] = Math.max(1, R.envDirty[z]);
 }
 // Cada sol calculado acende com os momentos que o usam. O direto, com sombra, é de um só por vez: apaga, troca de lado e volta
+// cores por horário: dia, tarde e noite. De dia, no piso da varanda do apartamento, o sol direto soma 3,6 vezes a luz que já chega à sombra
 function sol() {
-  const cor = [[7.5, 6.9, 6.0], [6.2, 2.7, 0.95], [0.02, 0.028, 0.045]], pesos = casa.sois.map(() => 0);
+  const cor = [[22.5, 20.7, 18], [18.6, 8.1, 2.85], [0.02, 0.028, 0.045]], pesos = casa.sois.map(() => 0);
   for (const [j, s] of casa.sois.entries()) { const c = [0, 0, 0]; for (const [i, m] of casa.momentos.entries()) if (m.sol === j) { pesos[j] += cur.mode[i]; for (let p = 0; p < 3; p++) for (let k = 0; k < 3; k++) c[k] += cor[p][k] * m.peso[p] * cur.mode[i]; } st.G.set(c, s.grupo * 3); }
   const j = pesos.indexOf(Math.max(...pesos)), g = casa.sois[j].grupo * 3; R.usarSol(j); st.sunC = st.G.subarray(g, g + 3); if (casa.sois.length > 1) st.sunC = st.sunC.map((v) => v * Math.max(0, 2 * pesos[j] - 1) / pesos[j]);
 }
@@ -330,12 +331,14 @@ function lost(e) {
 let paused = false, last = 0, acc = 0, cnt = 0, first = true;
 // exposição que o olho busca para o brilho médio do quadro
 function alvoExposicao() {
-  const want = Math.max(0.8, 0.38 * Math.pow(R.avgLum, -0.74));
+  const noite = casa.momentos.reduce((s, m, i) => s + cur.mode[i] * m.peso[2], 0); // à noite a imagem fica mais escura de propósito
+  const want = Math.max(0.8, 0.6 * (1 - 0.25 * noite) * Math.pow(R.avgLum, -0.74));
   return want > 16 ? Math.min(36, 4 * Math.sqrt(want)) : want; // no escuro o olho se adapta só em parte
 }
 function advance(dt, tempoLuz = dt) {
   st.brisa = permitirBrisa && !movimentoReduzido.matches && !foto?.ativa;
   st.time += dt; if (!foto?.ativa) stepZoom(dt); if (playing) move(dt); else if (!$('#start').classList.contains('off') && first) cam.yaw += Math.sin(st.time * 0.22) * dt * 0.02; orient(); updateLights(tempoLuz);
+  R.semVinheta = !!foto?.ativa;
   if (foto?.fixa) return;
   if (R.avgLum) { R.exposure *= Math.pow(alvoExposicao() / R.exposure, 1 - Math.exp(-tempoLuz * 2.2)); }
   const branco = R.alvoBranco(), k = 1 - Math.exp(-tempoLuz * 2.2); if (branco) R.wb = R.wb ? R.wb.map((v, i) => v + (branco[i] - v) * k) : branco; // a cor acompanha como a exposição, sem pular entre cômodos

@@ -6,6 +6,7 @@ import { V, corByte } from './geometry.js';
 import { extrasDe } from './materials.js';
 
 const NITIDEZ = 0.12; // realce da imagem acumulada, de 0 a 0,2
+const VINHETA = 0.08; // quanto os cantos escurecem, de 0 a 1; o modo de fotografia fica sem
 const ENV_LOD = 6, FADE = 0.7; // FADE: segundos da passagem da luz média para a detalhada quando um cômodo carrega
 // desvios menores que um pixel, bem espalhados (sequência de Halton, bases 2 e 3)
 const halton = (i, b) => { let f = 1, r = 0; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }, DESVIOS = Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]);
@@ -509,7 +510,7 @@ export class Renderer {
     reduz(quadro); if (!this.Q.taa && this._medeLuz()) this._lum(lum);
     gl.useProgram(up.id); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.6);
     for (let i = this.bloom.length - 1; i > 0; i--) { const s = this.bloom[i], d = this.bloom[i - 1]; gl.bindFramebuffer(gl.FRAMEBUFFER, d.fb); gl.viewport(0, 0, d.w, d.h); this._bind(up, 'uT', 0, gl.TEXTURE_2D, s.t); gl.uniform2f(up.u.uPx, 0.5 / s.w, 0.5 / s.h); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.W, this.H); gl.useProgram(post.id); this._bind(post, 'uT', 0, gl.TEXTURE_2D, quadro.t); gl.uniform1f(post.u.uNitidez, this.Q.taa ? this.nitidez ?? NITIDEZ : 0); gl.uniform2f(post.u.uPx, 1 / quadro.w, 1 / quadro.h); this._bind(post, 'uBl', 1, gl.TEXTURE_2D, this.bloom[0].t); this._bind(post, 'uLoc', 2, gl.TEXTURE_2D, this.bloom[Math.min(this.Q.bloom > 2 ? 1 : 2, this.bloom.length - 1)].t); gl.uniform1i(post.u.uTratamento, S.TRATAMENTOS.indexOf(S.TRATAMENTOS.includes(this.tratamento) ? this.tratamento : S.TRATAMENTO_PADRAO)); gl.uniform1f(post.u.uSeed, (st.time * 60 % 61) | 0); gl.uniform1f(post.u.uAsp, this.W / this.H); gl.uniform3fv(post.u.uWB, this.wb ?? this.alvoBranco() ?? [1, 1, 1]); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.W, this.H); gl.useProgram(post.id); this._bind(post, 'uT', 0, gl.TEXTURE_2D, quadro.t); gl.uniform1f(post.u.uNitidez, this.Q.taa ? this.nitidez ?? NITIDEZ : 0); gl.uniform1f(post.u.uVinheta, this.semVinheta ? 0 : VINHETA); gl.uniform2f(post.u.uPx, 1 / quadro.w, 1 / quadro.h); this._bind(post, 'uBl', 1, gl.TEXTURE_2D, this.bloom[0].t); this._bind(post, 'uLoc', 2, gl.TEXTURE_2D, this.bloom[Math.min(this.Q.bloom > 2 ? 1 : 2, this.bloom.length - 1)].t); gl.uniform1i(post.u.uTratamento, S.TRATAMENTOS.indexOf(S.TRATAMENTOS.includes(this.tratamento) ? this.tratamento : S.TRATAMENTO_PADRAO)); gl.uniform1f(post.u.uSeed, (st.time * 60 % 61) | 0); gl.uniform1f(post.u.uAsp, this.W / this.H); gl.uniform3fv(post.u.uWB, this.wb ?? this.alvoBranco() ?? [1, 1, 1]); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (q) { gl.endQuery(this.timer.TIME_ELAPSED_EXT); this.queries.push(q); }
     while (this.queries.length && gl.getQueryParameter(this.queries[0], gl.QUERY_RESULT_AVAILABLE)) { const r = this.queries.shift(), ns = gl.getQueryParameter(r, gl.QUERY_RESULT); if (!gl.getParameter(this.timer.GPU_DISJOINT_EXT) && ns > 0) this.gpuMs += (ns / 1e6 - this.gpuMs) * 0.1; gl.deleteQuery(r); }
   }

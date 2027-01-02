@@ -79,3 +79,10 @@ Cada arquivo tem um dono só. Quem precisa de algo em arquivo alheio pede no rel
 - Ponto preto na tampa do vaso sanitário: a superfície terminava em um furo de 2 mm de raio (`src/moveis/banheiro.js`).
 - Copas da vista: vêm de árvores 3D reais, e os prédios ganharam escorridos e pintura de idades diferentes (`src/paisagem.js`).
 - Garagem e academia: pisos com fotos de concreto e borracha, tubulação, placa de saída, espaldar e relógio. Os carros têm vidro com película e interior modelado. O vidro curvo é desenhado por cima do resto (`vidroCurvo`, em `src/materials.js`) e não entra no cálculo da luz.
+
+## Exposição e sol (02/01/2027, #102 e #103)
+
+- O sol do dia e o da tarde ficaram três vezes mais fortes, no direto e na luz rebatida (`sol`, em `src/main.js`). No piso da varanda, o sol direto soma 3,6 vezes a luz que chega à sombra; antes, 1,5. A luz calculada não mudou.
+- A exposição sobe de dia e menos à noite (`alvoExposicao`, em `src/main.js`), e a curva chega ao branco (`POST_FS`, em `src/shaders.js`). A mediana de L* de seis poses internas de dia passou de 44 a 49 para 61 a 65.
+- Os cantos escurecem 8% no máximo, em vez de 32%, e nada no modo de fotografia (`VINHETA`, em `src/renderer.js`).
+- F1 a F10 passam. Em uma RTX 4070 SUPER, o custo por quadro ficou igual. Falta medir em um Apple M1.
