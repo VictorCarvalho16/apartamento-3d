@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { abrirPlanta, mestre } from './luz.mjs';
 import { buildScene } from '../src/scene.js';
-import { unpackCodes } from '../src/luz.js';
+import { deltaVertical, unpackCodes } from '../src/luz.js';
 
 const id = process.argv[2];
 const pasta = new URL('../assets/luz/'+id+'/',import.meta.url);
@@ -41,11 +41,12 @@ for (const [i,p] of destino.patches.entries()) {
 }
 if (process.argv.includes('--empacotar')) {
   if (!contato) throw Error('Use --contatos para incluir oclusão e direções');
+  deltaVertical(pixels, destino.atlasW, true);
   const comprimido = gzipSync(pixels, {level: 9});
   const hash = createHash('sha256').update(comprimido).digest('hex').slice(0,10);
   const arquivo = 'natural-alta.'+hash+'.bin';
   writeFileSync(new URL(arquivo,pasta),comprimido);
-  alta.direcoes = {arquivo, bytes:comprimido.length};
+  alta.direcoes = {arquivo, bytes:comprimido.length, deltaVertical:true};
   writeFileSync(new URL('indice.json',pasta),JSON.stringify(indice));
 } else writeFileSync(new URL(contato?'natural-alta.bin':'direcoes-alta.bin',pasta),pixels);
 console.log(destino.atlasW,destino.atlasH,pixels.length);

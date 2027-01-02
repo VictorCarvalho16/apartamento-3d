@@ -53,6 +53,7 @@ export class Renderer {
       this.p.temporal = P(FULL_VS, S.TAA_FS);
     const curva = new URLSearchParams(globalThis.location?.search).get('tratamento');
     this.tratamento = S.TRATAMENTOS.includes(curva) ? curva : S.TRATAMENTO_PADRAO;
+    this.fontesPorZona = [];
     this.camadasCupula = casa.zones.map(z => Int32Array.from({length:casa.grupos}, (_,g) => z.slots.indexOf(g)));
     this.exposure = 4; this.scale = 0; this.envStep = 0; this.envZone = 0; this.envDirty = casa.zones.map(() => 2); this.eyeZone = 0; this.empty = gl.createVertexArray();
   }
@@ -300,12 +301,44 @@ export class Renderer {
     this.baseCamera=[0,1,2].flatMap(i=>[cam.x[i],cam.y[i],cam.z[i]]);
   }
 
+  // Só reordena as luminárias quando muda a potência de alguma delas.
+  _fontes(z, G) {
+    const grupo = this.fontesPorZona[z] ??= {
+      luzes: this.casa.lights.filter(l => l.zones.includes(z)).map(l => ({
+        pos: l.p, indice: l.g * 3 + 1,
+        fator: (l.type === 'bulb' ? 1 : l.r ? Math.PI * l.r * l.r : l.w * l.h) * l.k,
+        potencia: NaN
+      })),
+      dados: new Float32Array(64), total: 0
+    };
+    let mudou = false;
+    for (const luz of grupo.luzes) {
+      const valor = G[luz.indice];
+      if (valor !== luz.potencia) {
+        luz.potencia = valor;
+        luz.peso = luz.fator * valor;
+        mudou = true;
+      }
+    }
+    if (mudou) {
+      const ativas = grupo.luzes.filter(l => l.potencia > 0).sort((a, b) => b.peso - a.peso);
+      grupo.total = Math.min(16, ativas.length);
+      for (let i = 0; i < grupo.total; i++) {
+        grupo.dados.set(ativas[i].pos, i * 4);
+        grupo.dados[i * 4 + 3] = ativas[i].peso;
+      }
+    }
+    return grupo;
+  }
+
   _pass(st, vp, eye, w, h, { raw = 0, mirror = null, difusa = false, zones, skyVP = vp, clip = null } = {}) { // clip: recorte já em uso, em pontos [x0, y0, x1, y1]
-    const gl = this.gl, p = this.p.main; gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(p.id); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uEye, eye); gl.uniform1f(p.u.uExp, this.exposure); gl.uniform1i(p.u.uRaw, raw); gl.uniform2f(p.u.uRes, w, h); gl.uniform3fv(p.u.uE, st.E); gl.uniform1f(p.u.uTime, st.time);
-    this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
+    const gl = this.gl;
     const hibrida = !!(this.contato60 && !mirror && !raw && !difusa);
     const natural = hibrida && !!this.natural60;
+    const p = natural ? (this.p.natural ??= program(gl, S.MAIN_VS, S.MAIN_FS(this.Q, this.casa, true))) : this.p.main;
+    gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(p.id); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uEye, eye); gl.uniform1f(p.u.uExp, this.exposure); gl.uniform1i(p.u.uRaw, raw); gl.uniform2f(p.u.uRes, w, h); gl.uniform3fv(p.u.uE, st.E); gl.uniform1f(p.u.uTime, st.time);
+    this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
     if (p.u.uCupula) gl.uniform1i(p.u.uCupula, +(!!this.natural60 && this.cupula60 !== false));
     if (p.u.uPotencia) gl.uniform3fv(p.u.uPotencia, st.G);
     gl.uniform1i(p.u.uGravarDifusa,+difusa);
@@ -332,12 +365,9 @@ export class Renderer {
         gl.uniform1f(p.u.uCargaCupula, this.light[z].k);
       }
       if (natural) {
-        const ativas=this.casa.lights.filter(l=>l.zones.includes(z)&&st.G[l.g*3+1]>0).map(l=>{
-          const area=l.type==='bulb'?1:l.r?Math.PI*l.r*l.r:l.w*l.h;
-          return [...l.p,area*l.k*st.G[l.g*3+1]];
-        }).sort((a,b)=>b[3]-a[3]).slice(0,16);
-        gl.uniform1i(p.u.uTotalFontes,ativas.length);
-        if(ativas.length) gl.uniform4fv(p.u.uFontes,ativas.flat());
+        const { total, dados } = this._fontes(z, st.G);
+        gl.uniform1i(p.u.uTotalFontes, total);
+        if (total) gl.uniform4fv(p.u.uFontes, dados, 0, total * 4);
       } else if (hibrida) {
         let melhor=0, fonte=V.add(eye,[0,3,0]);
         for (const l of this.casa.lights) {
@@ -475,7 +505,7 @@ export class Renderer {
       const inv = mat4.inv(v2), n = [a, b, c, -(D + 0.012)], pl = [0, 1, 2, 3].map((c) => inv[c * 4] * n[0] + inv[c * 4 + 1] * n[1] + inv[c * 4 + 2] * n[2] + inv[c * 4 + 3] * n[3]);
       const Q = [(Math.sign(pl[0]) + P2[8]) / P2[0], (Math.sign(pl[1]) + P2[9]) / P2[5], -1, (1 + P2[10]) / P2[14]], s = 2 / (pl[0] * Q[0] + pl[1] * Q[1] + pl[2] * Q[2] + pl[3] * Q[3]);
       P2[2] = pl[0] * s; P2[6] = pl[1] * s; P2[10] = pl[2] * s + 1; P2[14] = pl[3] * s;
-      const M = this.mir, mz = this.visible(this.mirror.zone, mat4.mul(proj, v2), mr), x0 = Math.max(0, Math.floor(mr[0] * M.w) - 2), y0 = Math.max(0, Math.floor(mr[1] * M.h) - 2), skyVP = mat4.mul(proj, v2); this.need = [...new Set([...zones, ...mz])]; this.sumLights(st, mz);
+      const M = this.mir, skyVP = mat4.mul(proj, v2), mz = this.visible(this.mirror.zone, skyVP, mr), x0 = Math.max(0, Math.floor(mr[0] * M.w) - 2), y0 = Math.max(0, Math.floor(mr[1] * M.h) - 2); this.need = [...new Set([...zones, ...mz])]; this.sumLights(st, mz);
       gl.bindFramebuffer(gl.FRAMEBUFFER, M.ms); gl.enable(gl.SCISSOR_TEST); gl.scissor(x0, y0, Math.ceil(mr[2] * M.w) + 2 - x0, Math.ceil(mr[3] * M.h) + 2 - y0);
       this._pass(st, mat4.mul(P2, v2), V.sub(cam.p, V.mul(N, 2 * (V.dot(cam.p, N) - D))), M.w, M.h, { mirror: this.mirror, zones: mz, skyVP, clip: [x0, y0, Math.ceil(mr[2] * M.w) + 2, Math.ceil(mr[3] * M.h) + 2] }); gl.disable(gl.SCISSOR_TEST); this._resolve(M);
     }

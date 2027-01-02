@@ -62,6 +62,21 @@ MacBook com M1 (8 núcleos, 16 GB), macOS 27.3, Chrome 159 sem janela, 1920 × 1
 - **Condições:** na bateria, sem economia de energia, com outros programas abertos (carga entre 5 e 37). Em uma rodada anterior, com a carga menor, a GPU ficou entre 7 e 9 ms; o apartamento passou parte do passeio em 90% da resolução e não atrasou nenhum quadro.
 - **Com o computador disputado** a escolha muda: em um ensaio curto no estúdio, com o Steam e a indexação do macOS rodando (carga 21), a Automática escolheu a Média e a Alta caiu até metade da resolução.
 
+## Apartamento em 01/01/2027
+
+Apple M1 na tomada, sem economia de energia, macOS 27.3 e Chrome 159. Uma rodada de 40 s por configuração em janela de 1920 × 1080, com resolução adaptativa. A referência é `3155225`. Para repetir, use `node tools/medir.mjs apartamento --qualidade alta` e depois troque `alta` por `media`.
+
+| Nível e versão | Entrada a 10 Mbps | Download inicial | FPS | Quadros acima de 25 ms | Pior quadro | Quadros na resolução máxima |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Alta anterior | 22,4 s | 23,1 MB | 19,5 | 267 de 782 | 617 ms | 2,4% |
+| Alta otimizada | 16,2 s | 19,1 MB | 33,7 | 277 de 1.347 | 217 ms | 0% |
+| Média anterior | 8,8 s | 8,0 MB | 59,5 | 13 de 2.381 | 50 ms | 6,4% |
+| Média otimizada | 8,8 s | 8,0 MB | 59,8 | 6 de 2.391 | 100 ms | 1,6% |
+
+A Automática escolheu Baixa em todas essas rodadas. Os dois níveis manuais chegaram a 960 × 540. A carga inicial da máquina na Alta variou de 4,0 para 7,1. A medição isolada da câmera inicial a 960 × 535 passou de cerca de 60 para 40 ms por quadro com a GPU sincronizada. A Alta ainda tem pausas perceptíveis. A meta F6 da Média passou nas 21 vistas, com máximo de 25,9 ms a 1600 × 900.
+
+O atlas direcional da Alta passou de 9.248.474 para 5.181.130 bytes. O empacotador guarda a diferença vertical por canal antes do gzip. A descompressão recuperou os mesmos 26.214.400 bytes. Em três comparações a 800 × 450, com o estado da cena fixo, trocar o cálculo de horizonte pelo anterior produziu os mesmos pixels na sala de dia, no quarto à tarde e na sala à noite.
+
 ## O que foi testado, e o que falta
 
 - **Falhas:** erros do servidor, quedas no meio do download, perda da placa de vídeo e trocas rápidas de nível.
@@ -104,11 +119,11 @@ Medido com a mesma planta, com e sem as horas a mais de [`solReal`](planta.md#so
 - O aumento é menor onde já há muitos circuitos: cada hora é uma camada a mais ao lado das que existem.
 - A Leve é a luz da Baixa e da Mínima.
 - Fora dessa conta, a paisagem guarda uma camada por momento: três horas e a noite são quatro, uma a mais que sem `solReal`. São mais 21 MB na Alta, 13 na Média, 5 na Baixa e 3 na Mínima (contas pelo tamanho da textura).
-- A sombra direta não pesa mais: os mapas são de um sol por vez, refeitos quando a hora muda. O desempenho com `solReal` **ainda não foi medido em um M1**.
+- A sombra direta usa mapas de um sol por vez, refeitos quando a hora muda. Em 01/01/2027, no M1 em `3155225`, o passeio na Alta em `sol-real` chegou a 59,8 FPS, com 1,5% dos quadros na resolução máxima e mínimo de 960 × 540.
 
 ## Próximos passos possíveis
 
-1. Baixar fotos menores nos níveis abaixo da Alta: hoje todos recebem as de 1024 pontos. No apartamento na Baixa, baixa-se 7,5 MB para entrar (7,6 s a 10 Mbps), contra 3,5 MB em 22/12, e 4,0 MB são fotos.
+1. Medir a distribuição da resolução interna durante o passeio e a duração das pausas por cômodo.
 2. Em imóveis grandes, dividir também os móveis por cômodo. Hoje a geometria da casa inteira é montada ao abrir.
 
 Veja também: [transformar o projeto em engine](engine.md).

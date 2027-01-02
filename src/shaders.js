@@ -35,7 +35,7 @@ vec3 tvPic(vec2 u,float t){ // mar ao pôr do sol
  return c;}`;
 
 // q: nível de qualidade (taps, bumps); casa: número de circuitos e de camadas de luz e direção do sol
-export const MAIN_FS = (q, casa) => `#version 300 es
+export const MAIN_FS = (q, casa, natural = false) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir,uCon;uniform vec4 uConR;uniform mat4 uSunM;uniform vec2 uRes;
@@ -80,7 +80,8 @@ float horizonte(vec3 P,vec3 N,out vec3 retorno){
  float raio=uNatural?.21:.125, pixels=min(uNatural?320.:180.,uFocal*raio/-P.z);
  float soma=0.,total=0.;
  float giro=fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
- int fatias=uNatural?6:4, passos=uNatural?9:6;
+ // Limites constantes no programa de iluminação natural.
+ ${natural ? 'const int fatias=6, passos=9;' : 'int fatias=uNatural?6:4, passos=uNatural?9:6;'}
  for(int i=0;i<fatias;i++){
   float ang=(float(i)+giro)*3.14159265/float(fatias);
   vec2 eixo=vec2(cos(ang),sin(ang));
@@ -90,25 +91,34 @@ float horizonte(vec3 P,vec3 N,out vec3 retorno){
   vec2 h=vec2(-1.);
   for(int lado=0;lado<2;lado++){
    vec2 dir=lado==0?-eixo:eixo;
+   float limite=cos(min(3.14159,1.5707963+(lado==0?-a:a)));
+   float maximo=-1.;
    for(int j=1;j<=passos;j++){
     float t=(float(j)-.4*giro)/float(passos);
     vec2 pixel=floor(gl_FragCoord.xy+dir*(1.+t*t*pixels))+.5;
-    float z=profundidade(pixel);
+    // Fora da tela o peso é zero. Preserva a contribuição de horizonte
+    // sem consultar profundidade nem reconstruir um ponto distante.
+    if(any(lessThan(pixel,vec2(0)))||any(greaterThanEqual(pixel,uRes))){
+     maximo=max(maximo,limite);
+     continue;
+    }
+    float z=texelFetch(uProf,ivec2(pixel),0).r;
+    z=2.4/(60.-z*59.96);
     vec3 D=vec3((pixel-uCentro)*z/uFocal,-z)-P;
     float d=length(D);
     float c=dot(D,V)/max(d,.0001);
-    float limite=cos(min(3.14159,1.5707963+(lado==0?-a:a)));
     float peso=(1.-smoothstep(.035,raio,d))*smoothstep(.001,.005,d);
-    h[lado]=max(h[lado],mix(limite,c,peso));
+    maximo=max(maximo,mix(limite,c,peso));
     // A luz chega apenas de superfícies próximas, acima do plano tangente.
     // A janela de distâncias descarta autoiluminação e descontinuidades de fundo.
-    if(uNatural&&d>.009&&d<.34&&z<60.){
+    if(${natural ? "" : "uNatural&&"}d>.009&&d<.34&&z<60.){
      float coseno=max(0.,dot(N,D)/d-.05);
      float k=coseno*smoothstep(.009,.04,d)*(1.-smoothstep(.14,.34,d));
-     retorno+=texelFetch(uDifusa,ivec2(pixel),0).rgb*k;
+     if(k>0.)retorno+=texelFetch(uDifusa,ivec2(pixel),0).rgb*k;
      pesoTotal+=k;
     }
    }
+   h[lado]=maximo;
   }
   float l=max(-acos(clamp(h.x,-1.,1.)),a-1.5707963);
   float r=min(acos(clamp(h.y,-1.,1.)),a+1.5707963);

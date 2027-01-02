@@ -7,6 +7,20 @@ const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 export const packCodes = (list) => list.map(([u, v]) => ABC[u * 8 + v]).join('');
 export const unpackCodes = (s) => Array.from(s, (c) => { const k = ABC.indexOf(c); return [k >> 3, k & 7]; });
 
+// Cada canal RGBA guarda a diferença para a linha anterior, módulo 256.
+// A ordem inversa na escrita preserva a referência sem copiar o atlas.
+export function deltaVertical(bytes, largura, codificar) {
+  const passo = largura * 4;
+  if (!Number.isSafeInteger(passo) || passo <= 0 || bytes.length % passo)
+    throw Error('Dimensões inválidas do atlas direcional');
+  const dados = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (codificar) {
+    for (let i = dados.length - 1; i >= passo; i--) dados[i] -= dados[i - passo];
+  } else {
+    for (let i = passo; i < dados.length; i++) dados[i] += dados[i - passo];
+  }
+}
+
 // Cada ponto é expoente + 3 bytes (RGB9_E5 com o último bit zerado). Guarda a diferença para uma previsão feita com os
 // vizinhos da esquerda e de cima, dentro do mesmo retângulo, em 4 planos de bytes; o gzip faz o resto.
 const med = (a, b, c) => (c >= (a > b ? a : b) ? (a < b ? a : b) : c <= (a < b ? a : b) ? (a > b ? a : b) : a + b - c);

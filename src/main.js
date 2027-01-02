@@ -5,7 +5,7 @@ import { montarCasa, assinatura, trocar } from './planta.js';
 import { G } from './materials.js';
 import { LEVELS, ORDER, below, choice, setChoice, rememberAuto, guess } from './quality.js';
 import { LightLoader } from './loader.js';
-import { unpackCodes } from './luz.js';
+import { deltaVertical, unpackCodes } from './luz.js';
 import { luzProvisoria } from './provisoria.js';
 import { carregarFotos } from './textures.js';
 
@@ -238,9 +238,28 @@ function build(id) { // monta tudo para um nível; o que havia na placa de víde
 // tempo por quadro com a GPU sincronizada
 function bench(n = 30, scale = scaleNow()) { const g = R.gl, b = new Uint8Array(4), fin = () => { g.bindFramebuffer(g.FRAMEBUFFER, null); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); }; R.resize(R.W, R.H, scale); R.render(st, cam); fin(); const t = performance.now(); let k = 0; while (k < n && (k < 2 || performance.now() - t < 1500)) { R.render(st, cam); fin(); k++; } return +((performance.now() - t) / k).toFixed(2); }
 const FITS = 18; // ms na posição inicial; um pouco acima de 16,7 ainda serve, porque a resolução automática cobre a diferença
+// Na escolha manual, a luz já pode chegar enquanto as texturas carregam.
+// Na automática, esperamos a medição para não baixar um nível descartado.
+async function baixarDirecoes(nivel) {
+  const atlas = nivel?.direcoes;
+  if (!atlas) return null;
+  try {
+    const url = new URL(`../assets/luz/${casa.id}/${atlas.arquivo}`, import.meta.url);
+    const resposta = await fetch(url);
+    if (!resposta.ok) throw Error('HTTP ' + resposta.status);
+    const fluxo = resposta.body.pipeThrough(new DecompressionStream('gzip'));
+    const dados = new Uint8Array(await new Response(fluxo).arrayBuffer());
+    if (atlas.deltaVertical) deltaVertical(dados, nivel.largura, false);
+    return dados;
+  } catch (erro) {
+    console.warn('Luz direcional indisponível. Mantida a iluminação difusa.', erro);
+    return null;
+  }
+}
 async function apply(quality) {
   const me = ++turn, pause = async (t) => { status.textContent = t; await new Promise((r) => setTimeout(r, 30)); return me === turn; }; picked = quality; ready = false; showQuality();
   if (!(await pause('Montando os móveis…'))) return; let id = picked === 'auto' ? autoLevel || guess(openGL(canvas)) : picked;
+  const antecipada = picked !== 'auto' || autoLevel ? baixarDirecoes(index.niveis?.[LEVELS[id].light]) : null;
   await carregarFotos(LEVELS[id].tex); if (me !== turn) return;
   for (;;) {
     build(id); showQuality(); if (picked !== 'auto' || autoLevel) break; if (!(await pause('Medindo este aparelho…'))) return;
@@ -251,14 +270,12 @@ async function apply(quality) {
   if (atlas) {
     status.textContent = 'Carregando a luz direcional…';
     try {
-      const url = new URL(`../assets/luz/${casa.id}/${atlas.arquivo}`, import.meta.url);
-      const resposta = await fetch(url);
-      if (!resposta.ok) throw Error('HTTP ' + resposta.status);
-      const fluxo = resposta.body.pipeThrough(new DecompressionStream('gzip'));
-      const dados = new Uint8Array(await new Response(fluxo).arrayBuffer());
+      const dados = await (antecipada ?? baixarDirecoes(index.niveis[Q.light]));
       if (me !== turn) return;
-      R.direcoes(dados);
-      R.contato60 = R.natural60 = true;
+      if (dados) {
+        R.direcoes(dados);
+        R.contato60 = R.natural60 = true;
+      }
     } catch (erro) {
       if (me !== turn) return;
       console.warn('Luz direcional indisponível. Mantida a iluminação difusa.', erro);
