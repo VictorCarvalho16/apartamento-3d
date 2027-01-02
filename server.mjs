@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { readFile, stat } from 'node:fs/promises';
-import { extname, normalize, join } from 'node:path';
+import { extname, posix, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -20,7 +20,8 @@ async function load(path) {
 const accepts = (h) => /(^|,)\s*gzip\s*(?!;\s*q=0(\.0*)?\s*(,|$))/.test(h ?? '');
 const server = createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { allow: 'GET, HEAD' }).end(); return; }
-  let path; try { path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
+  // A URL usa barras normais também no Windows. Só o caminho do disco usa join nativo.
+  let path; try { path = posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); } catch { res.writeHead(400).end(); return; }
   if (path === '/docs' || path === '/visita') { res.writeHead(301, { location: `${path}/${new URL(req.url, 'http://x').search}` }).end(); return; }
   if (path.endsWith('/')) path += 'index.html';
   if (!/^\/(index\.html|llms\.txt|(AGENTS|README)\.md|docs\/([\w-]+\.(html|css|js|md|json)|pecas\/[\w-]+\.webp)|src\/(moveis\/)?[\w.-]+|plantas\/(fotografias\/)?[\w-]+\.json|visita\/[\w-]+\.(html|css|js|json)|assets\/luz\/[\w-]+\/[\w.-]+|assets\/texturas\/[\w-]+\.webp)$/.test(path)) { res.writeHead(404).end('404'); return; }

@@ -1,5 +1,5 @@
 // Mede o desempenho neste computador, em 1080p: o que a Automática escolhe, a espera até o botão Entrar e um passeio no nível escolhido.
-// Uso: node tools/medir.mjs [planta ...] [--qualidade alta|media|baixa|minima] [--segundos 40] [--saida resultado.json]
+// Uso: node tools/medir.mjs [planta ...] [--qualidade alta|media|baixa|minima] [--sombras webgl|webgpu] [--segundos 40] [--saida resultado.json]
 //   Rode com o computador livre e na tomada: outro programa pesado muda o resultado.
 //   a espera é medida duas vezes: sem limite de rede (só o trabalho do aparelho) e a 10 Mbps
 //   passeio: todas as luzes acesas, andando por todos os cômodos a 1,5 m/s enquanto gira, a partir do botão Entrar
@@ -16,8 +16,8 @@ import { revisar, livre } from './conferir.mjs';
 import { abrirNavegador } from './navegador.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url)), comprimir = promisify(gzip);
-const opt = { segundos: '40', qualidade: 'alta' }, plantas = []; for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) opt[a.slice(2)] = process.argv[++i]; else plantas.push(a); }
-if (Object.keys(opt).some((k) => !['segundos', 'saida', 'qualidade'].includes(k)) || !Object.hasOwn(LEVELS, opt.qualidade) || !(Number(opt.segundos) > 0)) { console.error('Uso: node tools/medir.mjs [planta ...] [--qualidade alta|media|baixa|minima] [--segundos 40] [--saida resultado.json]'); process.exit(1); }
+const opt = { segundos: '40', qualidade: 'alta', sombras: 'webgl' }, plantas = []; for (let i = 2; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) opt[a.slice(2)] = process.argv[++i]; else plantas.push(a); }
+if (Object.keys(opt).some((k) => !['segundos', 'saida', 'qualidade', 'sombras'].includes(k)) || !['webgl', 'webgpu'].includes(opt.sombras) || !Object.hasOwn(LEVELS, opt.qualidade) || !(Number(opt.segundos) > 0)) { console.error('Uso: node tools/medir.mjs [planta ...] [--qualidade alta|media|baixa|minima] [--sombras webgl|webgpu] [--segundos 40] [--saida resultado.json]'); process.exit(1); }
 if (!plantas.length) plantas.push('apartamento', 'estudio', 'academia', 'garagem', 'lazer');
 
 // ---------- servidor que comprime texto como o GitHub Pages, conta os bytes e, se pedido, limita a rede (um só cano para todos os pedidos)
@@ -45,7 +45,7 @@ async function abrir(nav, id, qualidade, rede) {
   await nav.pedir('Page.navigate', { url: 'about:blank' });
   ({ identifier: script } = await nav.pedir('Page.addScriptToEvaluateOnNewDocument', { source: `if(location.protocol==='http:'){localStorage.clear();sessionStorage.clear();localStorage.setItem('qualidade',JSON.stringify('${qualidade}'));
     new MutationObserver((_,o)=>{const e=document.querySelector('#enter');if(e&&!e.hidden){window.entrouEm=performance.now();o.disconnect();}}).observe(document,{subtree:true,childList:true,attributes:true});}` }));
-  mbps = rede; enviados = 0; livreEm = 0; await nav.pedir('Page.navigate', { url: `${base}?planta=${id}` });
+  mbps = rede; enviados = 0; livreEm = 0; await nav.pedir('Page.navigate', { url: `${base}?planta=${id}&sombras=${opt.sombras}` });
   for (let i = 0; i < 1200; i++) { const t = await nav.js('window.entrouEm ?? 0').catch(() => 0); if (t) return { s: t / 1000, mb: enviados / 1e6 }; if (nav.falhas.length) break; await espera(100); }
   throw new Error(nav.falhas[0] ?? `${id}: o botão Entrar não apareceu em 2 minutos`);
 }
@@ -76,7 +76,7 @@ const sistema = (c, a) => { try { return execFileSync(c, a, { encoding: 'utf8' }
 const aparelho = { processador: cpus()[0].model, carga: +loadavg()[0].toFixed(1), tomada: /AC Power/.test(sistema('pmset', ['-g', 'batt'])), poupanca: /lowpowermode\s+1/.test(sistema('pmset', ['-g'])), sistema: sistema('sw_vers', ['-productVersion']), data: new Date().toLocaleDateString('pt-BR') };
 if (aparelho.carga > cpus().length / 2 || !aparelho.tomada || aparelho.poupanca) console.log(`Atenção: carga ${aparelho.carga}, ${aparelho.tomada ? 'na tomada' : 'na bateria'}${aparelho.poupanca ? ', com economia de energia' : ''}. O resultado pode sair pior do que o do computador livre.`);
 
-const resultado = { aparelho, qualidade: opt.qualidade, plantas: {} };
+const resultado = { aparelho, qualidade: opt.qualidade, sombras: opt.sombras, plantas: {} };
 let nav; try {
   nav = await abrirNavegador(RAIZ, 'modelo'); const { js, pedir } = nav;
   await pedir('Page.enable'); await pedir('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
@@ -89,6 +89,10 @@ let nav; try {
     // o passeio começa como na visita: botão Entrar, com o resto da luz ainda chegando a 10 Mbps
     await js(`(()=>{const c=document.querySelector('#c');c.requestPointerLock=null;document.querySelector('#enter').click();return 1})()`);
     r.passeio = await js(passeio(trajeto(casa), Number(opt.segundos)));
+    if (opt.sombras === 'webgpu') {
+      r.sombrasAtivas = await js('casa.R.limitesSol ? "webgpu" : "webgl"');
+      console.log(id + ' · sombras ao fim do passeio em ' + r.sombrasAtivas);
+    }
     const p = r.passeio; console.log(`${id}: Automática ${r.automatica} · Entrar ${local.s.toFixed(1)} s (${lenta.s.toFixed(1)} s a 10 Mbps, ${lenta.mb.toFixed(1)} MB) · ${LEVELS[opt.qualidade].name} ${p.imagem}: ${p.fps.toFixed(1)} FPS, ${p.atrasados} de ${p.quadros} quadros atrasados, pior ${p.pior.toFixed(0)} ms, ${(p.cheia * 100).toFixed(0)}% na resolução cheia (mínimo ${p.menor * 100}%), GPU ${p.gpu?.toFixed(1) ?? "?"} ms`);
   }
   if (nav.falhas.length) throw new Error(nav.falhas.join('\n'));

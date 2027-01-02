@@ -35,7 +35,7 @@ vec3 tvPic(vec2 u,float t){ // mar ao pôr do sol
  return c;}`;
 
 // q: nível de qualidade (taps, bumps); casa: número de circuitos e de camadas de luz e direção do sol
-export const MAIN_FS = (q, casa, natural = false, difusa = false) => `#version 300 es
+export const MAIN_FS = (q, casa, natural = false, difusa = false, sombrasGPU = false) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir,uCon;uniform vec4 uConR;uniform mat4 uSunM;uniform vec2 uRes;
@@ -58,6 +58,7 @@ uniform vec3 uPotencia[${casa.grupos}];
 ${difusa ? 'const bool uHibrida=false,uNatural=false,uGravarDifusa=true;' :
   'uniform bool uHibrida,uNatural,uGravarDifusa;'}
 uniform bool uDirecional;
+${sombrasGPU ? 'uniform bool uTemLimites;uniform highp sampler2DArray uLimites;' : ''}
 uniform highp sampler2D uDifusa;
 uniform vec4 uFontes[16];
 uniform int uTotalFontes;
@@ -152,6 +153,18 @@ const vec2 PD[12]=vec2[](vec2(-.326,-.406),vec2(-.84,-.074),vec2(-.696,.457),vec
 // rente ao teto também: sem moldura, o canto de cima ficava com um ponto de sol
 float sunVis(vec3 n){float c=dot(n,SD);if(c<=0.){if(!TH[vM])return 0.;n=-n;c=-c;}vec3 o=vP+n*(MB[vM].w>.2?.012:.004)+SD*.003;${casa.sois.length > 1 ? 'vec2 a0=o.xz-uB0.xz,a1=uB1.xz-o.xz;o.xz+=mix(vec2(0),.03-a0,vec2(greaterThan(a0,vec2(-.02)))*vec2(lessThan(a0,vec2(.03))))-mix(vec2(0),.03-a1,vec2(greaterThan(a1,vec2(-.02)))*vec2(lessThan(a1,vec2(.03))));' : 'o.z=clamp(o.z,uB0.z+.012,uB1.z-.012);'}o.y=min(o.y,uB1.y-.012);vec4 q=uSunM*vec4(o,1);vec3 s=q.xyz*.5+.5;
  if(any(lessThan(s.xy,vec2(0)))||any(greaterThan(s.xy,vec2(1))))return 0.;
+ ${sombrasGPU ? `// Se toda a região está do mesmo lado do receptor, cada comparação
+ // do filtro daria o mesmo valor. Na dúvida, executa todas as amostras.
+ if(uTemLimites&&s.z>=0.&&s.z<=1.){
+  ivec2 lado=textureSize(uLimites,0).xy;
+  ivec2 bloco=min(ivec2(s.xy*vec2(lado)),lado-1);
+  vec2 faixa=texelFetch(uLimites,ivec3(bloco,int(uSunL)),0).rg;
+  if(s.z>faixa.y+.00001)return 0.;
+  if(s.z<faixa.x-.00001){
+   if(MB[vM].w>.2)c*=min(pow(c/max(SD.y,.1),.6),1.2);
+   return c;
+  }
+ }` : ''}
  // Busca bloqueadores no mapa ortográfico. O raio aparente do sol é de 0,27 grau.
  float penumbra=1.;
  if(uDirecional){

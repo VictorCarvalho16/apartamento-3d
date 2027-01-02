@@ -1,3 +1,4 @@
+import { prepararSombras } from './sombras-gpu.js';
 import { program, mat4, FULL_VS, track } from './gl.js';
 import * as S from './shaders.js';
 import { PANO_FS, SKY_FS, sementeDe, alturaDoOlho } from './paisagem.js';
@@ -47,7 +48,8 @@ export class Renderer {
     gl.getExtension('OES_texture_float_linear');
     this.canvas = canvas; this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.queries = []; this.gpuMs = 0;
     const P = (a, b) => program(gl, a, b);
-    this.p = { main: P(S.MAIN_VS, S.MAIN_FS(Q, casa)), depth: P(S.DEPTH_VS(casa.sois.length > 1), S.DEPTH_FS), sky: P(S.SKY_VS, SKY_FS(casa.momentos.length)), pano: P(FULL_VS, PANO_FS(Q, sementeDe(casa.id))), glass: P(S.GLASS_VS, S.GLASS_FS), filter: P(FULL_VS, S.FILTER_FS), sum: P(FULL_VS, S.SUM_FS(casa.layers)), down: P(FULL_VS, S.DOWN_FS), up: P(FULL_VS, S.UP_FS), lum: P(FULL_VS, S.LUM_FS), con: P(S.CON_VS, S.CON_FS), conBlur: P(FULL_VS, S.CON_BLUR), post: P(FULL_VS, S.POST_FS) };
+    this.sombrasGPU = Q.light === 'alta' && new URLSearchParams(globalThis.location?.search).get('sombras') === 'webgpu' && !!globalThis.navigator?.gpu;
+    this.p = { main: P(S.MAIN_VS, S.MAIN_FS(Q, casa, false, false, this.sombrasGPU)), depth: P(S.DEPTH_VS(casa.sois.length > 1), S.DEPTH_FS), sky: P(S.SKY_VS, SKY_FS(casa.momentos.length)), pano: P(FULL_VS, PANO_FS(Q, sementeDe(casa.id))), glass: P(S.GLASS_VS, S.GLASS_FS), filter: P(FULL_VS, S.FILTER_FS), sum: P(FULL_VS, S.SUM_FS(casa.layers)), down: P(FULL_VS, S.DOWN_FS), up: P(FULL_VS, S.UP_FS), lum: P(FULL_VS, S.LUM_FS), con: P(S.CON_VS, S.CON_FS), conBlur: P(FULL_VS, S.CON_BLUR), post: P(FULL_VS, S.POST_FS) };
     // A comparação com ?aa=msaa também dispensa os buffers de histórico.
     if (Q.samples >= 4 && new URLSearchParams(globalThis.location?.search).get('aa') !== 'msaa')
       this.p.temporal = P(FULL_VS, S.TAA_FS);
@@ -58,7 +60,7 @@ export class Renderer {
     this.exposure = 4; this.scale = 0; this.envStep = 0; this.envZone = 0; this.envDirty = casa.zones.map(() => 2); this.eyeZone = 0; this.empty = gl.createVertexArray();
   }
 
-  dispose() { const gl = this.gl; if (this.sync) gl.deleteSync(this.sync); this.queries = []; gl.bindVertexArray(null); gl.freeAll(); }
+  dispose() { this.sun = null; const gl = this.gl; if (this.sync) gl.deleteSync(this.sync); this.queries = []; gl.bindVertexArray(null); gl.freeAll(); }
 
   // averages[z]: luz média de cada camada (RGB), usada enquanto o cômodo não carrega
   setScene(s, averages) {
@@ -123,6 +125,7 @@ export class Renderer {
   usarSol(i) { if (i === this.sol) return; this.sol = i; this._sun(); this.envDirty.fill(2); }
   _sun() { // um mapa de sombra por abertura, ajustado ao feixe que entra por ela; desenhados uma vez por sol
     const gl = this.gl, { dir: z, beams } = this.casa.sois[this.sol], x = V.norm(V.cross([0, 1, 0], z)), y = V.cross(z, x), T = gl.TEXTURE_2D_ARRAY;
+    if (this.limitesSol) { gl.deleteTexture(this.limitesSol); this.limitesSol = null; }
     if (!this.sunTex) { this.sunTex = gl.createTexture(); gl.bindTexture(T, this.sunTex); gl.texStorage3D(T, 1, gl.DEPTH_COMPONENT32F, this.Q.sun, this.Q.sun, Math.max(1, ...this.casa.sois.map((s) => s.beams.length))); } else gl.bindTexture(T, this.sunTex);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(T, k, v);
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.drawBuffers([gl.NONE]);
@@ -134,6 +137,7 @@ export class Renderer {
       return { M, soft: [0.0105 / (hi[0] - lo[0]), 0.0085 / (hi[1] - lo[1])] };
     });
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb);
+    if (this.sombrasGPU && this.momentos) this.preparoSol = prepararSombras(this);
   }
 
   _contato() { // sombra de contato no chão de cada cômodo, desenhada uma única vez
@@ -264,6 +268,7 @@ export class Renderer {
     this.amostraSol = gl.createSampler();
     for (const chave of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.samplerParameteri(this.amostraSol,chave,gl.NEAREST);
     for (const chave of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.samplerParameteri(this.amostraSol,chave,gl.CLAMP_TO_EDGE);
+    if (this.sombrasGPU) this.preparoSol = prepararSombras(this);
   }
 
   _profundidade(st,vp,cam,zones) {
@@ -338,7 +343,7 @@ export class Renderer {
     let p = this.p.main;
     if (natural || difusa) {
       const etapa = natural ? 'natural' : 'difusa';
-      p = this.p[etapa] ??= program(gl, S.MAIN_VS, S.MAIN_FS(this.Q, this.casa, natural, difusa));
+      p = this.p[etapa] ??= program(gl, S.MAIN_VS, S.MAIN_FS(this.Q, this.casa, natural, difusa, this.sombrasGPU));
     }
     gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (natural || difusa) {
@@ -366,6 +371,10 @@ export class Renderer {
     this._bind(p,'uMomentos',8,gl.TEXTURE_2D_ARRAY,this.momentos ?? null);
     this._bind(p,'uBloqueios',9,gl.TEXTURE_2D_ARRAY,this.momentos ? this.sunTex : null);
     gl.bindSampler(9,this.amostraSol ?? null);
+    if (this.sombrasGPU) {
+      gl.uniform1i(p.u.uTemLimites, +!!this.limitesSol);
+      this._bind(p,'uLimites',12,gl.TEXTURE_2D_ARRAY,this.limitesSol ?? null);
+    }
     this._bind(p,'uProf',10,gl.TEXTURE_2D,hibrida ? this.prof.t : null);
     if (hibrida) {
       gl.uniform1f(p.u.uFocal,this.focal);

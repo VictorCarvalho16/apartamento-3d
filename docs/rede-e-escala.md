@@ -92,6 +92,29 @@ A meta de 60 FPS exige 16,7 ms por quadro. O teste sincronizado com a GPU em tr�
 
 O pré-passe grava a profundidade das superfícies opacas no próprio destino antes do cálculo dos materiais. A passagem difusa e a principal mantêm suas respectivas amostras de profundidade. A busca de luz indireta termina quando a trajetória sai da tela, pois todos os pontos seguintes dariam a mesma contribuição de borda. A comparação entre os dois renderizadores com o mesmo estado de câmera e iluminação deu pixels idênticos em três vistas a 1920 × 1080 (sala de dia, quarto à tarde e sala à noite). Um giro de 0,004 radiano por quadro seguido de uma parada também teve pixels idênticos nos 16 quadros comparados com TAA. Em capturas independentes da sala, a diferença máxima foi de 1 em 255 por canal.
 
+## Experimento de iluminação híbrida em 01/01/2027
+
+O WebGL2 continua como padrão. Para testar a pré-computação de sombras, abra `?planta=apartamento&sombras=webgpu` e selecione Alta. O recurso depende do atlas direcional e de WebGPU por hardware. Sem esses recursos, o WebGL2 calcula as sombras como antes.
+
+O motor extrai os extremos da profundidade de cada bloco de 4 × 4 do mapa de sombra. Uma passagem em WebGPU expande esses limites para abranger toda a região que o filtro pode consultar, incluindo a penumbra máxima. O resultado só vale para o sol atual. Se todos os pontos do filtro dariam a mesma resposta, o fragmento usa essa resposta. Nas regiões ambíguas ele executa o filtro completo. Os dois feixes do apartamento usam 4 MiB adicionais para guardar os limites em RG32F.
+
+No M1 na tomada, macOS 27.3 e Chrome 159, cada passeio durou 40 segundos com todas as luzes acesas e 100% dos quadros em 1920 × 1080. Para repetir, rode `node tools/medir.mjs apartamento --qualidade alta --sombras webgl` e depois `node tools/medir.mjs apartamento --qualidade alta --sombras webgpu`. Confira o caminho ativo informado no fim.
+
+| Caminho | FPS | Quadros acima de 25 ms | Percentil 99 | Pior quadro |
+| --- | ---: | ---: | ---: | ---: |
+| WebGL2 em `10add28` | 15,7 | 299 de 629 | 317 ms | 450 ms |
+| Sombras com pré-cálculo WebGPU | 15,6 | 292 de 626 | 300 ms | 417 ms |
+
+O teste não demonstrou ganho de FPS. Nas comparações com o mesmo estado, os pixels coincidiram nas três vistas e nos 16 quadros de giro e parada com TAA. As fotos independentes da sala diferiram no máximo 1 em 255 por canal.
+
+### Luz rebatida e oclusão
+
+`node tools/medir-webgpu.mjs apartamento` testa o cálculo das 108 amostras de horizonte em WGSL na câmera inicial. O teste captura posição, normal, profundidade e cor difusa da cena real. Nos contornos com MSAA, o shader usa o resultado do WebGPU apenas quando a posição e a normal coincidem com as do fragmento. O restante segue no shader original.
+
+O ensaio cronometra cinco repetições após aquecimento e informa a mediana de cada etapa em ms. O envio inclui rasterização, leitura e transferência. O retorno inclui o mapeamento e a submissão da textura ao WebGL2. O ensaio transfere 132.710.400 bytes por quadro entre as APIs e não inclui o restante da renderização nos tempos. Ele fica separado do passeio.
+
+Em duas rodadas isoladas, o envio levou 75,6 e 67,7 ms, o cálculo com cor e profundidade agrupadas em RGBA32F levou 28,5 e 30,8 ms e o retorno levou 6,6 e 6,5 ms. A primeira comparação diferiu em um canal de um pixel por 1 em 255. A segunda foi idêntica. Mesmo sem transferência, o cálculo já excedeu os 16,7 ms disponíveis por quadro a 60 FPS.
+
 ## O que foi testado, e o que falta
 
 - **Falhas:** erros do servidor, quedas no meio do download, perda da placa de vídeo e trocas rápidas de nível.
