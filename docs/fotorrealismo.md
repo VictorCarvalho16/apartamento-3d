@@ -19,6 +19,7 @@ Junta as issues #10 (paisagem), #11 (brancos e exposição), #12 (madeira, tecid
 | F7 Luz | a luz calculada é desta geometria, na qualidade final | conferidor |
 | F8 Chegada | o modelo abre com sofá e janela à vista | conferidor |
 | F9 Sol real | a posição do sol fica a até 0,05 grau da referência em nove datas e horas; cada hora usa o seu sol e a tela inicial diz data e limites | conferidor |
+| F10 Shaders | o Direct3D do Chrome no Windows aceita todos os programas, na Alta e na Mínima; em outros sistemas, só a busca por `sign()` junto de inteiro sem ponto no mesmo `vec` | conferidor, de preferência no Windows |
 | O1 Paisagem | da varanda se distinguem copas próximas, prédios no meio e horizonte; fachadas vizinhas não se repetem no centro do quadro; caixilhos legíveis contra o céu; à noite as luzes não piscam ao girar | olhar: varanda, varanda-lado, sala-varanda, 3 horários |
 | O2 Tecido e sombra | dobras do edredom visíveis ao sol; tapete e manta distinguíveis do piso; pés de cadeira com sombra de contato, sem halo preto; banheiro apagado com orientação possível | olhar: cama, cama-perto, sofa, jantar, box com `--luzes nenhuma` |
 | O3 Madeira | portas vizinhas não repetem o mesmo nó na mesma posição; o veio segue a direção em que a peça seria fabricada | olhar: cozinha, jantar, cama, estudio/cozinha |

@@ -93,7 +93,7 @@ vec3 predio(vec2 rd,float el,float px){
    float on=vn(P*.9+r*50.);vec3 te=mix(vec3(.42,.17,.09),vec3(.5,.26,.16),on)*mix(.75,1.15,r);if(r3>.75)te=vec3(.4,.39,.37)*(.8+.4*on);te*=.86+.14*sin((H.x>H.y?P.x:P.y)*9.)*(1.-smoothstep(.1,.3,fp));
    return te*(LA*.8+LS*ndl*sombra(ORI+rd*t0,v+.2))*(1.-.4*faixa(abs(ag),.93,1.2,.05));}
   float bd=max(abs(P.x)-H.x,abs(P.y)-H.y);return mix(vec3(.4,.39,.37)*(.75+.4*vn(P*.5+r*9.)),tinta,smoothstep(-.7,-.4,bd)*(1.-smoothstep(.1,.3,fp)))*(LA*.9+LS*SOL.y*sombra(ORI+rd*t0,v+.2));}
- vec3 n=face==0?vec3(-sign(rd.x),0,0):vec3(0,0,-sign(rd.y));float ndl=max(dot(n,SOL),0.),w=2.*(face==0?H.y:H.x),u=(face==0?P.y:P.x)+w*.5,co=abs(face==0?rd.x:rd.y);if(ndl>.01)ndl*=sombra(ORI+rd*t0+n.xz*.3,v);
+ vec3 n=face==0?vec3(-sign(rd.x),0.,0.):vec3(0.,0.,-sign(rd.y));float ndl=max(dot(n,SOL),0.),w=2.*(face==0?H.y:H.x),u=(face==0?P.y:P.x)+w*.5,co=abs(face==0?rd.x:rd.y);if(ndl>.01)ndl*=sombra(ORI+rd*t0+n.xz*.3,v);
  vec3 luz=LA*(.62-.18*n.x)*mix(.72,1.,smoothstep(0.,22.,v))+LS*ndl;
  if(tipo==1.)return tinta*.9*luz*(1.-.5*faixa(u/w,.25,.45,fp/w/co)*faixa(y-topo,-1.9,-.9,fp)); // casa de máquinas e caixa-d'água
  float nb=max(1.,floor(w/3.3+.5)),bw=w/nb,cx=u/bw,col=floor(cx),m=min(col,nb-1.-col),an=floor(v/3.);vec2 c=vec2(fract(cx),fract(v/3.)),e=vec2(fp/(bw*max(co,.12)),fp/3.);

@@ -16,14 +16,35 @@ export async function abrirNavegador(raiz, id, qualidade) {
   const porta = await new Promise((ok) => { const t = createServer().listen(0, '127.0.0.1', () => { const { port } = t.address(); t.close(() => ok(port)); }); }), perfil = mkdtempSync(join(tmpdir(), 'foto-'));
   const servidor = spawn(process.execPath, [join(raiz, 'server.mjs')], { env: { ...process.env, PORT: String(porta) }, stdio: ['ignore', 'pipe', 'ignore'] });
   const chrome = spawn(programa, ['--headless=new', '--remote-debugging-port=0', '--no-first-run', '--no-default-browser-check', '--disable-extensions', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), `--user-data-dir=${perfil}`, '--window-size=1280,800', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const fechar = async () => { servidor.kill(); const fim = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await Promise.race([fim, espera(4000)]); try { rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* o sistema limpa depois */ } };
+  const fechar = async () => { servidor.kill(); const fim = new Promise((ok) => chrome.once('exit', ok)); chrome.kill(); await Promise.race([fim, espera(4000)]);
+    // Um subprocesso do Chrome pode herdar o canal de diagnóstico e manter o teste aberto.
+    chrome.stderr.destroy();
+    servidor.stdout.destroy();
+    try { rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* o sistema limpa depois */ } };
   try {
     const [base, ws] = await Promise.all([achar(servidor.stdout, /http:\/\/localhost:\d+/, 'O servidor'), achar(chrome.stderr, /ws:\/\/\S+/, 'O Chrome')]);
-    const aba = (await (await fetch(`http://127.0.0.1:${new URL(ws).port}/json`)).json()).find((t) => t.type === 'page'), s = new WebSocket(aba.webSocketDebuggerUrl); await new Promise((ok, erro) => { s.onopen = ok; s.onerror = erro; });
+    // O canal de diagnóstico pode abrir antes da primeira aba.
+    let aba;
+    for (let i = 0; i < 100 && !aba; i++) {
+      aba = (await (await fetch(`http://127.0.0.1:${new URL(ws).port}/json`)).json()).find(t => t.type === 'page');
+      if (!aba) await espera(50);
+    }
+    if (!aba) throw Error('O Chrome não abriu uma aba');
+    const s = new WebSocket(aba.webSocketDebuggerUrl); await new Promise((ok, erro) => { s.onopen = ok; s.onerror = erro; });
     let n = 0; const pend = new Map(), falhas = [], ouvintes = []; s.onmessage = (e) => { const m = JSON.parse(e.data); if (m.method) for (const f of ouvintes) f(m); if (m.id) { const [ok, erro] = pend.get(m.id); pend.delete(m.id); m.error ? erro(new Error(m.error.message)) : ok(m.result); } else if (m.method === 'Runtime.exceptionThrown') falhas.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); };
     const pedir = (method, params = {}) => new Promise((ok, erro) => { pend.set(++n, [ok, erro]); s.send(JSON.stringify({ id: n, method, params })); });
     const js = async (expression) => { const q = await pedir('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (q.exceptionDetails) throw new Error(q.exceptionDetails.exception?.description ?? q.exceptionDetails.text); return q.result.value; };
     await pedir('Runtime.enable');
+    // Para gerar texturas sem iniciar a visita, basta uma página na origem do servidor.
+    if (id === null) {
+      await pedir('Page.navigate', { url: base + '/README.md' });
+      for (let i = 0; i < 100; i++) {
+        if (await js("location.pathname === '/README.md' && document.readyState === 'complete'").catch(() => false))
+          return { js, pedir, falhas, fechar };
+        await espera(50);
+      }
+      throw Error('Não foi possível abrir a origem das texturas');
+    }
     // o nível já vale na primeira carga: assim as texturas são baixadas no tamanho dele, como na visita de quem o escolheu
     if (qualidade) { await pedir('Page.enable'); await pedir('Page.addScriptToEvaluateOnNewDocument', { source: `if(location.protocol==='http:')localStorage.setItem('qualidade',JSON.stringify('${qualidade}'))` }); }
     const carregar = () => pedir('Page.navigate', { url: `${base}/?planta=${id}` }); await carregar();

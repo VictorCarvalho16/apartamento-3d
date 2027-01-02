@@ -120,6 +120,12 @@ meta('F9', 'Sol real: a posição bate com a referência e cada hora usa o seu s
   } finally { await p.fechar(); } return [ruim, `${SOL_REF.length} posições e 4 momentos`];
 });
 
+meta('F10', 'Shaders: o Direct3D do Windows aceita todos', async () => {
+  const { conferirShaders } = await import('./conferir-shaders.mjs'), ruim = []; let n = 0, real = true;
+  for (const id of ids) for (const q of ['alta', 'minima']) try { const r = await conferirShaders(RAIZ, id, q); n += r.programas; real &&= r.direct3d; ruim.push(...r.falhas.map((f) => `${id}/${q}: ${f}`)); } catch (e) { ruim.push(`${id}/${q}: ${e.message}`); }
+  return [ruim, `${n} programas${real ? ', compilados no Direct3D' : '; sem Direct3D neste computador, só a busca no texto: rode também no Windows'}`];
+});
+
 const so = opt.so?.split(','); let falhou = false;
 const rodar = metas.filter((m) => !so || so.includes(m.id)); for (const [n, m] of rodar.entries()) { if (m.precisa && !base) { console.log(`–  ${m.id} ${m.nome}: não testada, falta --base`); continue; } console.log(`[${n + 1}/${rodar.length}] ${m.id} rodando...`); let ruim, nota; try { [ruim, nota] = await m.fn(); } catch (e) { ruim = [e.message]; } falhou ||= ruim.length > 0; console.log(`${ruim.length ? '✗ ' : '✓ '} ${m.id} ${m.nome}${nota ? `\n     ${nota}` : ''}${ruim.map((r) => `\n     FALHA: ${r}`).join('')}`); }
 process.exit(falhou ? 1 : 0);
