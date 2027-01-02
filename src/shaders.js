@@ -35,7 +35,7 @@ vec3 tvPic(vec2 u,float t){ // mar ao pôr do sol
  return c;}`;
 
 // q: nível de qualidade (taps, bumps); casa: número de circuitos e de camadas de luz e direção do sol
-export const MAIN_FS = (q, casa, natural = false) => `#version 300 es
+export const MAIN_FS = (q, casa, natural = false, difusa = false) => `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;
 in vec3 vP;in vec3 vN;in vec2 vUV;in vec2 vLM;in vec4 vT;flat in int vM;flat in int vG;out vec4 oC;
 uniform sampler2DArray uLM,uAlb,uNrm;uniform sampler2D uSum;uniform highp sampler2DArrayShadow uSun;uniform sampler2D uMir,uCon;uniform vec4 uConR;uniform mat4 uSunM;uniform vec2 uRes;
@@ -54,7 +54,10 @@ uniform bool uCupula;
 uniform int uCamadaCupula[${casa.grupos}];
 uniform float uCargaCupula;
 uniform vec3 uPotencia[${casa.grupos}];
-uniform bool uHibrida,uDirecional,uNatural,uGravarDifusa;
+// A passada difusa não usa o horizonte, o vidro ou o reflexo final.
+${difusa ? 'const bool uHibrida=false,uNatural=false,uGravarDifusa=true;' :
+  'uniform bool uHibrida,uNatural,uGravarDifusa;'}
+uniform bool uDirecional;
 uniform highp sampler2D uDifusa;
 uniform vec4 uFontes[16];
 uniform int uTotalFontes;
@@ -100,7 +103,8 @@ float horizonte(vec3 P,vec3 N,out vec3 retorno){
     // sem consultar profundidade nem reconstruir um ponto distante.
     if(any(lessThan(pixel,vec2(0)))||any(greaterThanEqual(pixel,uRes))){
      maximo=max(maximo,limite);
-     continue;
+     // Os próximos passos seguem a mesma semirreta e só se afastam.
+     break;
     }
     float z=texelFetch(uProf,ivec2(pixel),0).r;
     z=2.4/(60.-z*59.96);

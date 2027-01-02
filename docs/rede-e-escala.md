@@ -41,7 +41,7 @@ Os tempos são de sete vistas em uma janela 4:3; para 60 FPS, o limite é 16,7 m
 - **Automática** é o padrão. Ela mede o aparelho antes de baixar a luz e escolhe o nível. Se depois o aparelho não acompanhar nem com a resolução reduzida, desce um nível e lembra disso por um dia.
 - **iPhone:** o Safari não informa a memória e diz 4 núcleos em qualquer modelo. Por isso a escolha começa na Média e quem decide é a medição.
 - **Economia de bateria:** se a tela fica limitada a 30 quadros, a página percebe que reduzir a imagem não ajuda e mantém a nitidez.
-- Em qualquer nível, a resolução interna continua caindo e subindo sozinha para manter 60 FPS.
+- Ao escolher Alta manualmente, a resolução fica na escala de 100%, respeitando o limite de 1920 × 1080. A Automática, inclusive quando escolhe Alta, e os outros níveis ajustam a escala para tentar manter 60 FPS.
 - Se faltar memória de vídeo, a página recarrega na Automática, um nível abaixo.
 - Os ajustes de cada nível estão em `src/quality.js`.
 
@@ -76,6 +76,21 @@ Apple M1 na tomada, sem economia de energia, macOS 27.3 e Chrome 159. Uma rodada
 A Automática escolheu Baixa em todas essas rodadas. Os dois níveis manuais chegaram a 960 × 540. A carga inicial da máquina na Alta variou de 4,0 para 7,1. A medição isolada da câmera inicial a 960 × 535 passou de cerca de 60 para 40 ms por quadro com a GPU sincronizada. A Alta ainda tem pausas perceptíveis. A meta F6 da Média passou nas 21 vistas, com máximo de 25,9 ms a 1600 × 900.
 
 O atlas direcional da Alta passou de 9.248.474 para 5.181.130 bytes. O empacotador guarda a diferença vertical por canal antes do gzip. A descompressão recuperou os mesmos 26.214.400 bytes. Em três comparações a 800 × 450, com o estado da cena fixo, trocar o cálculo de horizonte pelo anterior produziu os mesmos pixels na sala de dia, no quarto à tarde e na sala à noite.
+
+## Alta manual com resolução fixa em 01/01/2027
+
+Para medir o apartamento, rode `node tools/medir.mjs apartamento --qualidade alta --segundos 40`. Compare rodadas com a mesma resolução interna ao longo do passeio. O teste F6 continua avaliando a Média com câmeras paradas.
+
+Apple M1 na tomada, macOS 27.3, Chrome 159, 1920 × 1080 em todos os quadros. Na referência `3b81804`, o ensaio travou a escala em 1 antes de entrar. A nova versão mantém essa escala na Alta manual. Uma rodada por versão com todas as luzes ligadas.
+
+| Versão | FPS | Quadros acima de 25 ms | Percentil 99 | Pior quadro |
+| --- | ---: | ---: | ---: | ---: |
+| Referência em escala fixa | 13,9 | 273 de 558 | 350 ms | 417 ms |
+| Pré-passe de profundidade e programa difuso especializado | 15,5 | 294 de 619 | 317 ms | 383 ms |
+
+A meta de 60 FPS exige 16,7 ms por quadro. O teste sincronizado com a GPU em três câmeras levou de 81 a 110 ms por quadro na versão nova. A leitura sincronizada força a conclusão de cada quadro, enquanto o passeio mede os intervalos entre callbacks do navegador.
+
+O pré-passe grava a profundidade das superfícies opacas no próprio destino antes do cálculo dos materiais. A passagem difusa e a principal mantêm suas respectivas amostras de profundidade. A busca de luz indireta termina quando a trajetória sai da tela, pois todos os pontos seguintes dariam a mesma contribuição de borda. A comparação entre os dois renderizadores com o mesmo estado de câmera e iluminação deu pixels idênticos em três vistas a 1920 × 1080 (sala de dia, quarto à tarde e sala à noite). Um giro de 0,004 radiano por quadro seguido de uma parada também teve pixels idênticos nos 16 quadros comparados com TAA. Em capturas independentes da sala, a diferença máxima foi de 1 em 255 por canal.
 
 ## O que foi testado, e o que falta
 

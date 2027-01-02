@@ -335,8 +335,24 @@ export class Renderer {
     const gl = this.gl;
     const hibrida = !!(this.contato60 && !mirror && !raw && !difusa);
     const natural = hibrida && !!this.natural60;
-    const p = natural ? (this.p.natural ??= program(gl, S.MAIN_VS, S.MAIN_FS(this.Q, this.casa, true))) : this.p.main;
+    let p = this.p.main;
+    if (natural || difusa) {
+      const etapa = natural ? 'natural' : 'difusa';
+      p = this.p[etapa] ??= program(gl, S.MAIN_VS, S.MAIN_FS(this.Q, this.casa, natural, difusa));
+    }
     gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (natural || difusa) {
+      // A mesma projeção e o mesmo MSAA do destino preservam as bordas.
+      // LEQUAL mantém a ordem de desenho quando duas faces coincidem.
+      const profundidade = this.p.visibilidade ??= program(gl, S.MAIN_VS, S.DEPTH_FS);
+      gl.frontFace(gl.CCW);
+      gl.colorMask(false, false, false, false);
+      gl.useProgram(profundidade.id);
+      gl.uniformMatrix4fv(profundidade.u.uVP, false, vp);
+      gl.bindVertexArray(this.vao);
+      for (const z of zones) this._drawZone(z, true);
+      gl.colorMask(true, true, true, true);
+    }
     gl.useProgram(p.id); gl.uniformMatrix4fv(p.u.uVP, false, vp); gl.uniform3fv(p.u.uEye, eye); gl.uniform1f(p.u.uExp, this.exposure); gl.uniform1i(p.u.uRaw, raw); gl.uniform2f(p.u.uRes, w, h); gl.uniform3fv(p.u.uE, st.E); gl.uniform1f(p.u.uTime, st.time);
     this._bind(p, 'uAlb', 1, gl.TEXTURE_2D_ARRAY, this.tex.alb); this._bind(p, 'uNrm', 2, gl.TEXTURE_2D_ARRAY, this.tex.nrm); this._bind(p, 'uSun', 4, gl.TEXTURE_2D_ARRAY, this.sunTex); this._bind(p, 'uMir', 5, gl.TEXTURE_2D, mirror || raw || !this.mir ? null : this.mir.t);
     if (p.u.uCupula) gl.uniform1i(p.u.uCupula, +(!!this.natural60 && this.cupula60 !== false));

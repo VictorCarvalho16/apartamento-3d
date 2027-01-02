@@ -209,6 +209,9 @@ const dims = () => {
   const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(Q.pixels / (innerWidth * innerHeight))); return [Math.round(innerWidth * d), Math.round(innerHeight * d)]; };
 const setStep = (n, wait) => { step = n; slow = fast = 0; hold = wait; avgMs = 0; };
 function adapt(ms) {
+  // Alta manual mantém a resolução integral. A Automática ainda pode
+  // começar na Alta e ajustar a escala conforme o aparelho.
+  if (picked === 'alta') return;
   if (document.hidden || ms > 1500 || st.time < warm) return; hold = Math.max(0, hold - 1); const g = R.timer ? R.gpuMs : 0, last = Q.steps.length - 1; avgMs = avgMs ? avgMs + (ms - avgMs) * 0.08 : ms; if (avgMs < capMs * 0.7) capMs = 0;
   // sobe de volta quando a conta mostra que a próxima resolução ainda cabe em 16,7 ms
   const next = step > 0 ? g * (Q.steps[step - 1] / Q.steps[step]) ** 2 : 0;
